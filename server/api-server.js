@@ -1,0 +1,1299 @@
+import express from 'express';
+import cors from 'cors';
+import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
+import axios from 'axios';
+import { fileURLToPath } from 'url';
+import stripJsonComments from 'strip-json-comments';
+
+// 获取当前文件的目录路径 (ES模块中的__dirname替代)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = process.env.API_PORT || 3001;
+
+// 24小时缓存系统
+const cache = {
+  guestPlans: {
+    data: null,
+    timestamp: 0,
+    ttl: 24 * 60 * 60 * 1000 // 24小时 = 86400000毫秒
+  },
+  guestStats: {
+    data: null,
+    timestamp: 0,
+    ttl: 24 * 60 * 60 * 1000 // 24小时 = 86400000毫秒
+  }
+};
+
+// 缓存检查函数
+function getCachedData(cacheKey) {
+  const cacheEntry = cache[cacheKey];
+  if (!cacheEntry || !cacheEntry.data) {
+    return null;
+  }
+
+  const now = Date.now();
+  const isExpired = (now - cacheEntry.timestamp) > cacheEntry.ttl;
+
+  if (isExpired) {
+    console.log(`[Cache] ${cacheKey} 缓存已过期，需要重新获取数据`);
+    return null;
+  }
+
+  const remainingTime = Math.round((cacheEntry.ttl - (now - cacheEntry.timestamp)) / 1000 / 60);
+  console.log(`[Cache] 使用 ${cacheKey} 缓存数据，剩余有效时间: ${remainingTime} 分钟`);
+  return cacheEntry.data;
+}
+
+// 缓存更新函数
+function setCachedData(cacheKey, data) {
+  cache[cacheKey] = {
+    data: data,
+    timestamp: Date.now(),
+    ttl: cache[cacheKey].ttl
+  };
+  console.log(`[Cache] ${cacheKey} 缓存已更新，有效期: 24小时`);
+}
+
+// 配置Express信任代理，以正确获取客户端真实IP
+app.set('trust proxy', true);
+
+// AES加密配置
+const ENCRYPTION_KEY = crypto.createHash('sha256').update(process.env.ENCRYPTION_KEY || 'v2board-secret-key').digest();
+const ALGORITHM = 'aes-256-cbc';
+
+// AES加密函数
+function encrypt(text) {
+  try {
+    if (!text || typeof text !== 'string') {
+      throw new Error('加密内容必须是非空字符串');
+    }
+    const iv = crypto.randomBytes(16);
+    const cipher = crypto.createCipheriv(ALGORITHM, ENCRYPTION_KEY, iv);
+    let encrypted = cipher.update(text, 'utf8', 'hex');
+    encrypted += cipher.final('hex');
+    return iv.toString('hex') + ':' + encrypted;
+  } catch (error) {
+    console.error('加密失败:', error.message);
+    throw new Error('数据加密失败');
+  }
+}
+
+// AES解密函数
+function decrypt(encryptedData) {
+  try {
+    if (!encryptedData || typeof encryptedData !== 'string') {
+      throw new Error('解密数据必须是非空字符串');
+    }
+    const parts = encryptedData.split(':');
+    if (parts.length !== 2) {
+      throw new Error('加密数据格式错误');
+    }
+    const iv = Buffer.from(parts[0], 'hex');
+    const encrypted = parts[1];
+    const decipher = crypto.createDecipheriv(ALGORITHM, ENCRYPTION_KEY, iv);
+    let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+    return decrypted;
+  } catch (error) {
+    console.error('解密失败:', error.message);
+    throw new Error('数据解密失败');
+  }
+}
+
+// 检测是否为生产环境（优先使用环境变量）
+const isProduction = process.env.NODE_ENV === 'production' || __dirname.includes('dist');
+
+// 中间件配置
+if (isProduction) {
+  // 生产环境：允许所有来源，安全控制交给NGINX
+  app.use(cors({
+    origin: true,
+    credentials: true
+  }));
+} else {
+  // 开发环境：限制来源
+  app.use(cors({
+    origin: ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5173', 'http://127.0.0.1:5173'],
+    credentials: true
+  }));
+}
+
+app.use(express.json({ limit: '10mb' })); // 限制请求体大小
+
+// 安全头设置
+app.use((req, res, next) => {
+  // 基本安全头
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+
+  // 生产环境额外安全头
+  if (isProduction) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  next();
+});
+
+// 智能请求频率限制
+const requestCounts = new Map();
+const RATE_LIMIT_WINDOW = 60000; // 1分钟
+
+// 可通过环境变量调整的限制配置
+const RATE_LIMITS = {
+  '/api/config': parseInt(process.env.RATE_LIMIT_CONFIG) || 500,        // 配置接口
+  '/api/clients': parseInt(process.env.RATE_LIMIT_CLIENTS) || 500,      // 客户端接口
+  '/api/health': parseInt(process.env.RATE_LIMIT_HEALTH) || 500,        // 健康检查
+  '/api/guest/plans': parseInt(process.env.RATE_LIMIT_PLANS) || 500,   // 游客套餐
+  '/api/guest/stats': parseInt(process.env.RATE_LIMIT_STATS) || 500,   // 游客统计
+  'default': parseInt(process.env.RATE_LIMIT_DEFAULT) || 500           // 其他接口
+};
+
+// 是否启用频率限制（可通过环境变量禁用）
+const RATE_LIMIT_ENABLED = process.env.DISABLE_RATE_LIMIT !== 'true';
+
+app.use((req, res, next) => {
+  // 如果禁用了频率限制，直接跳过
+  if (!RATE_LIMIT_ENABLED) {
+    return next();
+  }
+
+  // 跳过静态文件的限制
+  if (req.path.includes('.') || req.path.startsWith('/assets/')) {
+    return next();
+  }
+
+  const clientIP = req.ip || req.socket.remoteAddress;
+  const now = Date.now();
+  const path = req.path;
+
+  // 获取该路径的限制
+  const limit = RATE_LIMITS[path] || RATE_LIMITS.default;
+
+  // 清理过期记录（每100个请求清理一次，减少性能影响）
+  if (requestCounts.size > 100 && Math.random() < 0.01) {
+    for (const [key, data] of requestCounts.entries()) {
+      if (now - data.firstRequest > RATE_LIMIT_WINDOW) {
+        requestCounts.delete(key);
+      }
+    }
+  }
+
+  // 使用 IP + 路径作为键，更精确的限制
+  const key = `${clientIP}:${path}`;
+  const clientData = requestCounts.get(key);
+
+  if (clientData) {
+    if (now - clientData.firstRequest < RATE_LIMIT_WINDOW) {
+      clientData.count++;
+      if (clientData.count > limit) {
+        console.warn(`⚠️ 请求频率限制触发: ${clientIP} ${path} (${clientData.count}/${limit})`);
+        return res.status(429).json({
+          success: false,
+          message: `请求过于频繁，请稍后再试 (限制: ${limit}/分钟)`,
+          retryAfter: Math.ceil((RATE_LIMIT_WINDOW - (now - clientData.firstRequest)) / 1000)
+        });
+      }
+    } else {
+      // 重置计数
+      requestCounts.set(key, { firstRequest: now, count: 1 });
+    }
+  } else {
+    requestCounts.set(key, { firstRequest: now, count: 1 });
+  }
+
+  next();
+});
+
+// 配置文件路径（优先读取 server/config.json，不存在时回退读取项目根目录 config.json）
+const SERVER_CONFIG_PATH = path.join(__dirname, 'config.json');
+const ROOT_CONFIG_PATH = path.join(__dirname, '..', 'config.json');
+const CLIENTS_PATH = path.join(__dirname, 'clients.json');
+
+function getConfigPath() {
+  return fs.existsSync(SERVER_CONFIG_PATH) ? SERVER_CONFIG_PATH : ROOT_CONFIG_PATH;
+}
+
+// 读取配置文件（支持注释）
+function readConfig() {
+  try {
+    const configPath = getConfigPath();
+    if (fs.existsSync(configPath)) {
+      const configData = fs.readFileSync(configPath, 'utf8');
+      // 移除JSON注释后解析
+      const cleanedData = stripJsonComments(configData);
+      return JSON.parse(cleanedData);
+    }
+    return getDefaultConfig();
+  } catch (error) {
+    console.error('读取配置文件失败:', error);
+    return getDefaultConfig();
+  }
+}
+
+// 读取客户端配置（支持注释）
+function readClients() {
+  try {
+    if (fs.existsSync(CLIENTS_PATH)) {
+      const clientsData = fs.readFileSync(CLIENTS_PATH, 'utf8');
+      // 移除JSON注释后解析
+      const cleanedData = stripJsonComments(clientsData);
+      return JSON.parse(cleanedData);
+    }
+    return getDefaultClients();
+  } catch (error) {
+    console.error('读取客户端配置失败:', error);
+    return getDefaultClients();
+  }
+}
+
+// 默认配置
+function getDefaultConfig() {
+  return {
+    DEFAULT_API_URL: 'https://your-v2board-backend.com/',
+    BACKEND_TYPE: 'v2board',
+    LOGO: {
+      CONTENT: 'V2Board',
+      SIZE: 32
+    },
+    LANDING_PAGE: {
+      ENABLED: false,
+      THEME: ''
+    },
+    FEATURES: {
+      ENABLE_REGISTRATION: true,
+      ENABLE_EMAIL_VERIFICATION: false,
+      ENABLE_INVITE_SYSTEM: true,
+      ENABLE_COUPON_SYSTEM: true,
+      ENABLE_TELEGRAM_BOT: false,
+      ENABLE_KNOWLEDGE_BASE: true,
+      ENABLE_TICKET_SYSTEM: true,
+      ENABLE_AFFILIATE_SYSTEM: true,
+      ENABLE_CUSTOM_THEME: true,
+      ENABLE_MULTI_LANGUAGE: true,
+      ENABLE_MOBILE_RESPONSIVE: true,
+      ENABLE_PWA: false,
+      ENABLE_ANALYTICS: false,
+      ENABLE_MAINTENANCE_MODE: false
+    }
+  };
+}
+
+// 默认客户端配置
+function getDefaultClients() {
+  return {
+    windows: {
+      name: 'Windows 客户端',
+      description: '适用于 Windows 系统的客户端',
+      icon: 'windows',
+      downloads: []
+    },
+    android: {
+      name: 'Android 客户端',
+      description: '适用于 Android 系统的客户端',
+      icon: 'android',
+      downloads: []
+    },
+    ios: {
+      name: 'iOS 客户端',
+      description: '适用于 iOS 系统的客户端',
+      icon: 'ios',
+      downloads: []
+    }
+  };
+}
+
+// API 路由
+
+// 获取公开联系信息（来自 config.json -> CONTACT，供落地页共用）
+app.get('/api/contact-info', (req, res) => {
+  try {
+    const config = readConfig();
+    const contact = config.CONTACT || {};
+    res.json({
+      success: true,
+      data: {
+        support_email: String(contact.EMAIL || '').trim(),
+        telegram_username: String(contact.TELEGRAM || '').trim()
+      }
+    });
+  } catch (error) {
+    console.error('获取联系信息失败:', error);
+    res.json({
+      success: true,
+      data: {
+        support_email: '',
+        telegram_username: ''
+      }
+    });
+  }
+});
+
+// 获取前端配置（AES加密返回，过滤所有敏感凭据字段，避免下发到浏览器）
+app.get('/api/config', (req, res) => {
+  try {
+    const config = readConfig();
+    const safeConfig = { ...config };
+    if (safeConfig.GUEST_PLANS_API && typeof safeConfig.GUEST_PLANS_API === 'object') {
+      const {
+        USER_EMAIL: _ue,
+        USER_PASSWORD: _up,
+        ADMIN_EMAIL: _ae,
+        ADMIN_PASSWORD: _ap,
+        AUTH_DATA: _ad,
+        ...safeGuestApi
+      } = safeConfig.GUEST_PLANS_API;
+      safeConfig.GUEST_PLANS_API = safeGuestApi;
+    }
+    if (safeConfig.CAPTCHA && typeof safeConfig.CAPTCHA === 'object') {
+      safeConfig.CAPTCHA = { ...safeConfig.CAPTCHA };
+      if (safeConfig.CAPTCHA.TURNSTILE && typeof safeConfig.CAPTCHA.TURNSTILE === 'object') {
+        const { SECRET_KEY: _ts, ...safeTurnstile } = safeConfig.CAPTCHA.TURNSTILE;
+        safeConfig.CAPTCHA.TURNSTILE = safeTurnstile;
+      }
+      if (safeConfig.CAPTCHA.RECAPTCHA && typeof safeConfig.CAPTCHA.RECAPTCHA === 'object') {
+        const { SECRET_KEY: _rs, ...safeRecaptcha } = safeConfig.CAPTCHA.RECAPTCHA;
+        safeConfig.CAPTCHA.RECAPTCHA = safeRecaptcha;
+      }
+    }
+
+    console.log('🔧 配置API调用 - LOGIN_POPUP配置:', {
+      enabled: safeConfig.LOGIN_POPUP?.ENABLED,
+      title: safeConfig.LOGIN_POPUP?.TITLE,
+      hasContent: !!safeConfig.LOGIN_POPUP?.CONTENT
+    });
+
+    // 将脱敏后的配置数据进行AES加密
+    const configString = JSON.stringify(safeConfig);
+    const encryptedConfig = encrypt(configString);
+
+    res.json({
+      success: true,
+      data: encryptedConfig,
+      encrypted: true,
+      algorithm: 'aes-256-cbc'
+    });
+  } catch (error) {
+    console.error('获取配置失败:', error);
+    res.status(500).json({
+      success: false,
+      message: '获取配置失败'
+    });
+  }
+});
+
+// 获取客户端配置（AES加密返回）
+app.get('/api/clients', (req, res) => {
+  try {
+    const clients = readClients();
+
+    // 将客户端配置数据进行AES加密
+    const clientsString = JSON.stringify(clients);
+    const encryptedClients = encrypt(clientsString);
+
+    res.json({
+      success: true,
+      data: encryptedClients,
+      encrypted: true,
+      algorithm: 'aes-256-cbc'
+    });
+  } catch (error) {
+    console.error('获取客户端配置失败:', error);
+    res.status(500).json({
+      success: false,
+      message: '获取客户端配置失败'
+    });
+  }
+});
+
+// axios已在顶部导入，移除重复声明
+
+/**
+ * 仅允许使用普通用户账号获取游客只读凭据（严格拒绝管理员账号，防止权限泄露）
+ */
+async function resolveGuestUserAuthData(v2boardApiUrl, guestApiConfig, logPrefix) {
+  if (guestApiConfig.AUTH_DATA) {
+    return guestApiConfig.AUTH_DATA;
+  }
+
+  const userEmail = (guestApiConfig.USER_EMAIL || '').trim();
+  const userPassword = (guestApiConfig.USER_PASSWORD || '').trim();
+  if (!userEmail || !userPassword) {
+    return null;
+  }
+
+  try {
+    const loginResponse = await axios.post(`${v2boardApiUrl}/api/v1/passport/auth/login`, {
+      email: userEmail,
+      password: userPassword
+    }, {
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'V2Board-Frontend-Proxy/1.0'
+      },
+      timeout: guestApiConfig.TIMEOUT || 10000
+    });
+
+    const data = loginResponse.data?.data;
+    if (!data?.auth_data) {
+      return null;
+    }
+
+    // 严禁将管理员账号用于游客接口
+    if (data.is_admin === true || data.is_admin === 1) {
+      console.warn(`${logPrefix} 安全拦截：检测到配置的是管理员账号，已拒绝用于游客接口，请改用普通用户账号`);
+      return null;
+    }
+
+    console.log(`${logPrefix} 普通游客账号登录成功`);
+    return data.auth_data;
+  } catch (loginError) {
+    console.warn(`${logPrefix} 游客账号登录失败，已静默降级:`, loginError.message);
+    return null;
+  }
+}
+
+// 游客套餐接口 - 免登录获取公开套餐信息
+app.get('/api/guest/plans', async (req, res) => {
+  try {
+    // 检查缓存
+    const cachedData = getCachedData('guestPlans');
+    if (cachedData) {
+      return res.json({
+        success: true,
+        data: cachedData,
+        cached: true,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // 从config.json读取配置
+    const config = readConfig();
+    const guestApiConfig = config.GUEST_PLANS_API || {};
+
+    if (!guestApiConfig.ENABLED) {
+      return res.status(503).json({
+        success: false,
+        message: '游客套餐API功能未启用'
+      });
+    }
+
+    const V2BOARD_API_URL = (config.DEFAULT_API_URL || '').replace(/\/+$/, '');
+
+    console.log(`[Guest Plans] 缓存未命中，正在从 ${V2BOARD_API_URL} 获取套餐信息...`);
+
+    // 1. 优先尝试公开/无认证套餐接口，未配置游客账号时也能直接生效
+    let response = null;
+    for (const publicEndpoint of ['/api/v1/guest/plan/fetch', '/api/v1/user/plan/fetch']) {
+      try {
+        const resPublic = await axios.get(`${V2BOARD_API_URL}${publicEndpoint}`, {
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'V2Board-Frontend-Proxy/1.0'
+          },
+          timeout: guestApiConfig.TIMEOUT || 10000
+        });
+        if (resPublic.data && Array.isArray(resPublic.data.data)) {
+          response = resPublic;
+          break;
+        }
+      } catch (_publicErr) {
+        // 静默尝试下一个接口
+      }
+    }
+
+    // 2. 公开接口不可用时，若配置了普通游客账号，再尝试认证拉取
+    if (!response) {
+      const authData = await resolveGuestUserAuthData(V2BOARD_API_URL, guestApiConfig, '[Guest Plans]');
+      if (authData) {
+        try {
+          response = await axios.get(`${V2BOARD_API_URL}/api/v1/user/plan/fetch`, {
+            headers: {
+              'Authorization': authData,
+              'Content-Type': 'application/json',
+              'User-Agent': 'V2Board-Frontend-Proxy/1.0'
+            },
+            timeout: guestApiConfig.TIMEOUT || 10000
+          });
+        } catch (authFetchError) {
+          console.warn(`[Guest Plans] 认证拉取套餐失败，已静默降级:`, authFetchError.message);
+        }
+      }
+    }
+
+    // 未配置游客账号或后端暂不可访问时，绝不向访客透出内部报错，优雅返回空列表由前端降级展示
+    if (!response || !response.data || !Array.isArray(response.data.data)) {
+      console.log(`[Guest Plans] 未获取到公开套餐数据（如需展示实时套餐请在 config.json 配置普通用户 GUEST_PLANS_API.USER_EMAIL/USER_PASSWORD）`);
+      return res.json({
+        success: true,
+        data: [],
+        unconfigured: true,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // 过滤只显示公开的套餐 (show = 1)
+    const publicPlans = response.data.data.filter(plan => plan.show === 1);
+
+    // 移除敏感信息，只保留展示需要的字段
+    const safePlans = publicPlans.map(plan => ({
+      id: plan.id,
+      name: plan.name,
+      content: plan.content,
+      month_price: plan.month_price,
+      quarter_price: plan.quarter_price,
+      half_year_price: plan.half_year_price,
+      year_price: plan.year_price,
+      two_year_price: plan.two_year_price,
+      three_year_price: plan.three_year_price,
+      onetime_price: plan.onetime_price,
+      reset_price: plan.reset_price,
+      transfer_enable: plan.transfer_enable,
+      device_limit: plan.device_limit,
+      speed_limit: plan.speed_limit,
+      sort: plan.sort,
+      group_id: plan.group_id
+    }));
+
+    console.log(`[Guest Plans] 成功获取 ${safePlans.length} 个公开套餐`);
+
+    // 更新缓存
+    setCachedData('guestPlans', safePlans);
+
+    res.json({
+      success: true,
+      data: safePlans,
+      total: safePlans.length,
+      cached: false,
+      timestamp: new Date().toISOString()
+    });
+
+  } catch (error) {
+    console.error('[Guest Plans] 获取套餐信息失败:', error.message);
+
+    // 根据错误类型返回不同的错误信息
+    let errorMessage = '获取套餐信息失败';
+    let statusCode = 500;
+
+    if (error.code === 'ECONNREFUSED') {
+      errorMessage = '无法连接到V2Board后端服务';
+    } else if (error.response?.status === 401) {
+      errorMessage = '认证数据无效或已过期';
+      statusCode = 401;
+    } else if (error.response?.status === 403) {
+      errorMessage = '权限不足，请检查认证数据权限';
+      statusCode = 403;
+    } else if (error.code === 'ENOTFOUND') {
+      errorMessage = 'V2Board后端地址无法解析';
+    }
+
+    res.status(statusCode).json({
+      success: false,
+      message: errorMessage,
+      error: isProduction ? undefined : error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// 游客统计接口 - 免登录获取公开统计数据
+app.get('/api/guest/stats', async (req, res) => {
+  try {
+    // 检查缓存
+    const cachedData = getCachedData('guestStats');
+    if (cachedData) {
+      return res.json({
+        success: true,
+        data: cachedData,
+        cached: true,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // 从config.json读取配置
+    const config = readConfig();
+    const guestApiConfig = config.GUEST_PLANS_API || {};
+
+    if (!guestApiConfig.ENABLED) {
+      return res.status(503).json({
+        success: false,
+        message: '游客统计API功能未启用'
+      });
+    }
+
+    const V2BOARD_API_URL = (config.DEFAULT_API_URL || '').replace(/\/+$/, '');
+    const AUTH_DATA = await resolveGuestUserAuthData(V2BOARD_API_URL, guestApiConfig, '[Guest Stats]');
+
+    console.log(`[Guest Stats] 缓存未命中，正在生成统计信息...`);
+
+    let totalNodes = 50;
+    let totalCountries = 10;
+    const onlineUsers = 50;
+
+    // 落地页用户数完全使用 config.json 中的自定义配置，不再调用管理员接口
+    const configuredUserCount = Number(guestApiConfig.CUSTOM_USER_COUNT);
+    const totalUsers = Number.isFinite(configuredUserCount) && configuredUserCount > 0
+      ? Math.floor(configuredUserCount)
+      : 6500;
+
+    // 若配置了普通游客账号，尝试拉取真实节点和国家/地区数
+    if (AUTH_DATA) {
+      try {
+        console.log(`[Guest Stats] 尝试获取服务器列表...`);
+        const serverResponse = await axios.get(`${V2BOARD_API_URL}/api/v1/user/server/fetch`, {
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'V2Board-Frontend-Proxy/1.0',
+            'Authorization': AUTH_DATA
+          },
+          timeout: guestApiConfig.TIMEOUT || 10000
+        });
+
+        console.log(`[Guest Stats] 服务器API响应状态:`, serverResponse.status);
+
+        if (serverResponse.data && Array.isArray(serverResponse.data.data)) {
+          const servers = serverResponse.data.data;
+          totalNodes = servers.length;
+          console.log(`[Guest Stats] 获取到 ${totalNodes} 个服务器节点`);
+
+          // 统计国家数量 - 分析服务器名称
+          const countries = new Set();
+          const countryKeywords = [
+            '香港', '新加坡', '美国', '韩国', '日本', '台湾', '英国', '德国', '法国', '荷兰',
+            '加拿大', '澳大利亚', '俄罗斯', '印度', '巴西', '南非', '土耳其', '意大利',
+            '西班牙', '瑞士', '瑞典', '挪威', '丹麦', '芬兰', '波兰', '捷克', '匈牙利',
+            'HK', 'SG', 'US', 'KR', 'JP', 'TW', 'UK', 'DE', 'FR', 'NL', 'CA', 'AU', 'RU'
+          ];
+
+          servers.forEach(server => {
+            const serverName = server.name || '';
+            countryKeywords.forEach(keyword => {
+              if (serverName.includes(keyword)) {
+                let countryName = keyword;
+                if (keyword === 'HK') countryName = '香港';
+                else if (keyword === 'SG') countryName = '新加坡';
+                else if (keyword === 'US') countryName = '美国';
+                else if (keyword === 'KR') countryName = '韩国';
+                else if (keyword === 'JP') countryName = '日本';
+                else if (keyword === 'TW') countryName = '台湾';
+                else if (keyword === 'UK') countryName = '英国';
+                else if (keyword === 'DE') countryName = '德国';
+                else if (keyword === 'FR') countryName = '法国';
+                else if (keyword === 'NL') countryName = '荷兰';
+                else if (keyword === 'CA') countryName = '加拿大';
+                else if (keyword === 'AU') countryName = '澳大利亚';
+                else if (keyword === 'RU') countryName = '俄罗斯';
+
+                countries.add(countryName);
+              }
+            });
+          });
+
+          totalCountries = countries.size || 10;
+          console.log(`[Guest Stats] 识别到 ${totalCountries} 个国家/地区`);
+        }
+      } catch (serverError) {
+        console.log(`[Guest Stats] 获取服务器信息失败，使用默认统计:`, serverError.message);
+      }
+    }
+
+    // 处理和格式化统计数据
+    const statsData = {
+      total_users: totalUsers,
+      online_users: onlineUsers,
+      total_nodes: totalNodes,
+      total_countries: totalCountries,
+      month_register_total: 100
+    };
+
+    console.log(`[Guest Stats] 最终统计数据:`, statsData);
+
+    // 更新缓存
+    setCachedData('guestStats', statsData);
+
+    res.json({
+      success: true,
+      data: statsData,
+      cached: false,
+      timestamp: new Date().toISOString()
+    });
+
+  } catch (error) {
+    console.error('[Guest Stats] 获取统计信息失败:', error.message);
+
+    // 根据错误类型返回不同的错误信息
+    let errorMessage = '获取统计信息失败';
+    let statusCode = 500;
+
+    if (error.code === 'ECONNREFUSED') {
+      errorMessage = '无法连接到V2Board后端服务';
+    } else if (error.response?.status === 401) {
+      errorMessage = '认证数据无效或已过期';
+      statusCode = 401;
+    } else if (error.response?.status === 403) {
+      errorMessage = '权限不足，请检查认证数据权限';
+      statusCode = 403;
+    } else if (error.code === 'ENOTFOUND') {
+      errorMessage = 'V2Board后端地址无法解析';
+    }
+
+    // 返回错误信息，不使用默认数据
+    res.status(statusCode).json({
+      success: false,
+      message: errorMessage,
+      error: isProduction ? undefined : error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// 通用API代理 - 代理所有V2Board API请求，隐藏真实后端地址
+app.all('/api/v1/*', async (req, res) => {
+  try {
+    const config = readConfig();
+    const targetUrl = (config.DEFAULT_API_URL || 'https://your-v2board-backend.com').replace(/\/+$/, '');
+    const fullUrl = `${targetUrl}${req.path}`;
+
+    // 获取客户端真实IP地址
+    const clientIP = req.ip || req.socket.remoteAddress || 'unknown';
+
+    // 详细的IP调试信息
+    const ipDebugInfo = {
+      'req.ip': req.ip,
+      'req.socket.remoteAddress': req.socket.remoteAddress,
+      'x-forwarded-for': req.headers['x-forwarded-for'],
+      'x-real-ip': req.headers['x-real-ip'],
+      'cf-connecting-ip': req.headers['cf-connecting-ip'],
+      'x-client-ip': req.headers['x-client-ip']
+    };
+
+    console.log(`🔄 代理API请求: ${req.method} ${req.path} [客户端IP: ${clientIP}]`);
+
+    // 对注册接口进行特别的IP调试
+    if (req.path.includes('/passport/auth/register')) {
+      console.log(`🔍 注册请求IP调试信息:`, ipDebugInfo);
+    }
+
+    // 判断是否为本地回环地址，避免把 127.0.0.1 等回环 IP 转发给上游 Cloudflare/后端
+    const isLocalIP = !clientIP ||
+      clientIP === 'unknown' ||
+      clientIP === '127.0.0.1' ||
+      clientIP === '::1' ||
+      clientIP === '::ffff:127.0.0.1';
+
+    // 准备请求配置（绝不发送 CF-Connecting-IP / True-Client-IP / X-Forwarded-Host，避免触发 Cloudflare Error 1000 环路拦截）
+    const proxyHeaders = {
+      'Content-Type': req.headers['content-type'] || 'application/json',
+      'User-Agent': req.headers['user-agent'] || 'V2Board-Frontend-Proxy/1.0',
+      'Accept': req.headers.accept || 'application/json',
+      'Accept-Language': req.headers['accept-language'] || 'zh-CN,zh;q=0.9,en;q=0.8',
+      'Origin': targetUrl,
+      'Referer': `${targetUrl}/`
+    };
+
+    if (!isLocalIP) {
+      proxyHeaders['X-Real-IP'] = clientIP;
+      proxyHeaders['X-Forwarded-For'] = clientIP;
+      proxyHeaders['X-Proxy-Real-IP'] = clientIP;
+      proxyHeaders['X-V2Board-Client-IP'] = clientIP;
+    }
+
+    const axiosConfig = {
+      method: req.method.toLowerCase(),
+      url: fullUrl,
+      headers: proxyHeaders,
+      timeout: 15000,
+      validateStatus: () => true // 接收所有 HTTP 状态码，无损透传后端错误状态码与响应体
+    };
+
+    // 转发认证头
+    if (req.headers.authorization) {
+      axiosConfig.headers.Authorization = req.headers.authorization;
+    }
+
+    // 添加查询参数
+    if (Object.keys(req.query).length > 0) {
+      axiosConfig.params = req.query;
+    }
+
+    // 添加请求体（POST/PUT等）
+    if (req.body && Object.keys(req.body).length > 0) {
+      axiosConfig.data = req.body;
+    }
+
+    // 发起代理请求
+    const response = await axios(axiosConfig);
+
+    // 透传后端响应状态码和安全的响应头（跳过压缩/分块头避免浏览器解码冲突）
+    const skipResponseHeaders = new Set([
+      'connection',
+      'keep-alive',
+      'transfer-encoding',
+      'content-encoding',
+      'content-length'
+    ]);
+    Object.entries(response.headers || {}).forEach(([key, value]) => {
+      if (!skipResponseHeaders.has(key.toLowerCase()) && value !== undefined) {
+        res.setHeader(key, value);
+      }
+    });
+
+    if (response.status >= 400) {
+      console.warn(`⚠️ 后端返回错误 ${req.method} ${req.path} [${response.status}]:`, response.data);
+    }
+
+    // 为 /guest/comm/config 响应注入 BACKEND_TYPE 并剥离敏感的 app_url（避免暴露真实后端域名）
+    if (
+      req.path.endsWith('/guest/comm/config') &&
+      response.status === 200 &&
+      response.data &&
+      typeof response.data === 'object' &&
+      response.data.data &&
+      typeof response.data.data === 'object'
+    ) {
+      const normalizedBackendType = String(config.BACKEND_TYPE || 'v2board').trim().toLowerCase() === 'xboard'
+        ? 'xboard'
+        : 'v2board';
+      const sanitizedData = { ...response.data.data, BACKEND_TYPE: normalizedBackendType };
+      delete sanitizedData.app_url;
+      return res.status(response.status).json({
+        ...response.data,
+        data: sanitizedData
+      });
+    }
+
+    res.status(response.status);
+    if (response.data !== null && typeof response.data === 'object' && !Buffer.isBuffer(response.data)) {
+      return res.json(response.data);
+    }
+    return res.send(response.data);
+
+  } catch (error) {
+    console.error(`❌ 代理请求失败 ${req.method} ${req.path}:`, error.message);
+
+    if (error.response) {
+      // 兜底透传后端错误响应
+      res.status(error.response.status);
+      if (error.response.data !== null && typeof error.response.data === 'object' && !Buffer.isBuffer(error.response.data)) {
+        return res.json(error.response.data);
+      }
+      return res.send(error.response.data);
+    }
+
+    // 仅上游不可达/超时等网络错误由代理返回 502
+    const isTimeout = error.code === 'ECONNABORTED' || String(error.message || '').toLowerCase().includes('timeout');
+    console.error(`   网络错误详情:`, error.code, error.errno);
+    return res.status(isTimeout ? 504 : 502).json({
+      success: false,
+      message: isTimeout ? '后端服务器响应超时，请稍后重试' : '无法连接到后端服务器，请稍后重试'
+    });
+  }
+});
+
+// IP调试接口 - 帮助诊断IP传递问题
+app.get('/api/debug/ip', (req, res) => {
+  try {
+    const clientIP = req.ip || req.socket.remoteAddress || 'unknown';
+
+    const ipInfo = {
+      success: true,
+      message: 'IP调试信息',
+      timestamp: new Date().toISOString(),
+      detected_ip: clientIP,
+      headers: {
+        'x-forwarded-for': req.headers['x-forwarded-for'],
+        'x-real-ip': req.headers['x-real-ip'],
+        'x-client-ip': req.headers['x-client-ip'],
+        'cf-connecting-ip': req.headers['cf-connecting-ip'],
+        'true-client-ip': req.headers['true-client-ip'],
+        'x-proxy-real-ip': req.headers['x-proxy-real-ip'],
+        'x-v2board-client-ip': req.headers['x-v2board-client-ip']
+      },
+      connection: {
+        'req.ip': req.ip,
+        'req.socket.remoteAddress': req.socket.remoteAddress,
+        'req.connection.remoteAddress': req.connection?.remoteAddress
+      },
+      user_agent: req.headers['user-agent'],
+      origin: req.headers.origin,
+      referer: req.headers.referer
+    };
+
+    console.log('🔍 IP调试请求:', ipInfo);
+    res.json(ipInfo);
+  } catch (error) {
+    console.error('IP调试失败:', error);
+    res.status(500).json({
+      success: false,
+      message: 'IP调试失败',
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// 缓存管理接口 - 清除缓存
+app.post('/api/cache/clear', (req, res) => {
+  try {
+    const { type } = req.body;
+
+    if (type === 'all') {
+      // 清除所有缓存
+      cache.guestPlans.data = null;
+      cache.guestPlans.timestamp = 0;
+      cache.guestStats.data = null;
+      cache.guestStats.timestamp = 0;
+      console.log('[Cache] 已清除所有缓存');
+
+      res.json({
+        success: true,
+        message: '已清除所有缓存',
+        timestamp: new Date().toISOString()
+      });
+    } else if (type === 'plans') {
+      // 清除套餐缓存
+      cache.guestPlans.data = null;
+      cache.guestPlans.timestamp = 0;
+      console.log('[Cache] 已清除套餐缓存');
+
+      res.json({
+        success: true,
+        message: '已清除套餐缓存',
+        timestamp: new Date().toISOString()
+      });
+    } else if (type === 'stats') {
+      // 清除统计缓存
+      cache.guestStats.data = null;
+      cache.guestStats.timestamp = 0;
+      console.log('[Cache] 已清除统计缓存');
+
+      res.json({
+        success: true,
+        message: '已清除统计缓存',
+        timestamp: new Date().toISOString()
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        message: '无效的缓存类型，支持: all, plans, stats'
+      });
+    }
+  } catch (error) {
+    console.error('[Cache] 清除缓存失败:', error.message);
+    res.status(500).json({
+      success: false,
+      message: '清除缓存失败',
+      error: error.message
+    });
+  }
+});
+
+// 缓存状态查询接口
+app.get('/api/cache/status', (req, res) => {
+  try {
+    const now = Date.now();
+
+    const status = {
+      guestPlans: {
+        cached: !!cache.guestPlans.data,
+        timestamp: cache.guestPlans.timestamp,
+        remainingTime: cache.guestPlans.data ?
+          Math.max(0, Math.round((cache.guestPlans.ttl - (now - cache.guestPlans.timestamp)) / 1000 / 60)) : 0,
+        expired: cache.guestPlans.data ?
+          (now - cache.guestPlans.timestamp) > cache.guestPlans.ttl : true
+      },
+      guestStats: {
+        cached: !!cache.guestStats.data,
+        timestamp: cache.guestStats.timestamp,
+        remainingTime: cache.guestStats.data ?
+          Math.max(0, Math.round((cache.guestStats.ttl - (now - cache.guestStats.timestamp)) / 1000 / 60)) : 0,
+        expired: cache.guestStats.data ?
+          (now - cache.guestStats.timestamp) > cache.guestStats.ttl : true
+      }
+    };
+
+    res.json({
+      success: true,
+      data: status,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('[Cache] 获取缓存状态失败:', error.message);
+    res.status(500).json({
+      success: false,
+      message: '获取缓存状态失败',
+      error: error.message
+    });
+  }
+});
+
+// 健康检查
+app.get('/api/health', (req, res) => {
+  try {
+    // 检查关键组件状态
+    const health = {
+      success: true,
+      message: 'API服务器运行正常',
+      timestamp: new Date().toISOString(),
+      environment: isProduction ? 'production' : 'development',
+      uptime: process.uptime(),
+      memory: {
+        used: Math.round(process.memoryUsage().heapUsed / 1024 / 1024) + 'MB',
+        total: Math.round(process.memoryUsage().heapTotal / 1024 / 1024) + 'MB'
+      },
+      checks: {
+        config: fs.existsSync(getConfigPath()),
+        clients: fs.existsSync(CLIENTS_PATH),
+        axios: !!axios
+      },
+      cache: {
+        guestPlans: {
+          cached: !!cache.guestPlans.data,
+          remainingMinutes: cache.guestPlans.data ?
+            Math.max(0, Math.round((cache.guestPlans.ttl - (Date.now() - cache.guestPlans.timestamp)) / 1000 / 60)) : 0
+        },
+        guestStats: {
+          cached: !!cache.guestStats.data,
+          remainingMinutes: cache.guestStats.data ?
+            Math.max(0, Math.round((cache.guestStats.ttl - (Date.now() - cache.guestStats.timestamp)) / 1000 / 60)) : 0
+        }
+      }
+    };
+
+    // 如果关键组件有问题，返回警告状态
+    if (!health.checks.config || !health.checks.clients || !health.checks.axios) {
+      health.success = false;
+      health.message = '部分组件状态异常';
+      return res.status(503).json(health);
+    }
+
+    res.json(health);
+  } catch (error) {
+    console.error('健康检查失败:', error);
+    res.status(500).json({
+      success: false,
+      message: '健康检查失败',
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// V2Board API 代理转发（处理登录、注册等所有 V2Board 后端请求）
+app.all('/api/*', async (req, res) => {
+  try {
+    const config = readConfig();
+    const V2BOARD_API_URL = config.DEFAULT_API_URL || 'https://your-v2board-backend.com';
+
+    // 构造完整的目标 URL
+    const targetUrl = `${V2BOARD_API_URL.replace(/\/$/, '')}${req.path}${req.url.includes('?') ? req.url.substring(req.url.indexOf('?')) : ''}`;
+
+    console.log(`🔄 代理请求: ${req.method} ${req.path} -> ${targetUrl}`);
+
+    // 准备请求配置
+    const axiosConfig = {
+      method: req.method,
+      url: targetUrl,
+      headers: {
+        ...req.headers
+      },
+      timeout: 30000,
+      validateStatus: () => true // 接受所有状态码
+    };
+
+    // 删除可能导致 Cloudflare Error 1000 或代理冲突的头
+    const strippedHeaders = [
+      'host',
+      'connection',
+      'content-length',
+      'cf-connecting-ip',
+      'true-client-ip',
+      'cf-ray',
+      'cf-visitor',
+      'cf-ipcountry',
+      'cdn-loop',
+      'x-forwarded-host',
+      'x-forwarded-for',
+      'x-real-ip',
+      'origin',
+      'referer'
+    ];
+    for (const headerName of strippedHeaders) {
+      delete axiosConfig.headers[headerName];
+    }
+    const cleanTargetOrigin = V2BOARD_API_URL.replace(/\/+$/, '');
+    axiosConfig.headers['origin'] = cleanTargetOrigin;
+    axiosConfig.headers['referer'] = `${cleanTargetOrigin}/`;
+
+    // 如果有请求体，添加到配置中
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      axiosConfig.data = req.body;
+    }
+
+    // 发送请求到 V2Board 后端
+    const response = await axios(axiosConfig);
+
+    // 转发响应头（排除压缩/分块/长度头，避免前端解码冲突）
+    const excludeHeaders = ['connection', 'keep-alive', 'transfer-encoding', 'content-encoding', 'content-length'];
+    Object.keys(response.headers).forEach(key => {
+      if (!excludeHeaders.includes(key.toLowerCase())) {
+        res.setHeader(key, response.headers[key]);
+      }
+    });
+
+    // 无损透传状态码和响应体
+    res.status(response.status);
+    if (response.data !== null && typeof response.data === 'object' && !Buffer.isBuffer(response.data)) {
+      return res.json(response.data);
+    }
+    return res.send(response.data);
+
+  } catch (error) {
+    console.error('❌ 代理请求失败:', error.message);
+    const isTimeout = error.code === 'ECONNABORTED' || String(error.message || '').toLowerCase().includes('timeout');
+    return res.status(isTimeout ? 504 : 502).json({
+      success: false,
+      message: isTimeout ? '后端服务器响应超时，请稍后重试' : '无法连接到后端服务器，请稍后重试'
+    });
+  }
+});
+
+// 生产环境静态文件服务
+if (isProduction) {
+  // 提供静态文件服务（前端构建文件）
+  const staticPath = path.join(__dirname, '..');
+  app.use(express.static(staticPath));
+
+  // SPA路由支持 - 所有非API路由都返回index.html
+  app.get('*', (req, res) => {
+    // 排除API路由
+    if (req.path.startsWith('/api/')) {
+      return res.status(404).json({ error: 'API endpoint not found' });
+    }
+
+    const indexPath = path.join(staticPath, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath);
+    } else {
+      res.status(404).send('Frontend files not found');
+    }
+  });
+}
+
+// 获取服务器地址信息
+function getServerInfo() {
+  const config = readConfig();
+  let baseUrl = 'http://localhost';
+  let localUrl = `http://localhost:${PORT}`;
+
+  // 尝试从配置中获取域名
+  if (config.DEFAULT_API_URL) {
+    try {
+      const url = new URL(config.DEFAULT_API_URL);
+      baseUrl = `${url.protocol}//${url.hostname}`;
+      // 生产环境不显示端口号（通过反向代理访问）
+    } catch (error) {
+      console.warn('解析配置中的API URL失败，使用默认地址');
+    }
+  }
+
+  return { baseUrl, localUrl };
+}
+
+// 启动服务器（只监听本地，通过nginx代理访问）
+const server = app.listen(PORT, '127.0.0.1', () => {
+  const { baseUrl, localUrl } = getServerInfo();
+
+  console.log(`🚀 V2Board代理服务器已启动`);
+  console.log(`📡 监听端口: ${PORT}`);
+  console.log(`🌐 外部访问: ${baseUrl}`);
+  console.log(`🏠 本地访问: ${localUrl}`);
+  console.log(`🔗 配置接口: ${baseUrl}/api/config`);
+  console.log(`🔗 客户端接口: ${baseUrl}/api/clients`);
+  console.log(`🔗 健康检查: ${baseUrl}/api/health`);
+  console.log(`🔒 API代理: ${baseUrl}/api/v1/* (隐藏真实后端地址)`);
+
+  // 启动内存监控
+  startMemoryMonitoring();
+});
+
+// 内存监控
+function startMemoryMonitoring() {
+  const MEMORY_CHECK_INTERVAL = 5 * 60 * 1000; // 5分钟检查一次
+  const MEMORY_THRESHOLD = 500; // 500MB 阈值
+
+  setInterval(() => {
+    const memUsage = process.memoryUsage();
+    const heapUsedMB = Math.round(memUsage.heapUsed / 1024 / 1024);
+
+    if (heapUsedMB > MEMORY_THRESHOLD) {
+      console.warn(`⚠️ 内存使用过高: ${heapUsedMB}MB (阈值: ${MEMORY_THRESHOLD}MB)`);
+
+      // 强制垃圾回收（如果可用）
+      if (global.gc) {
+        console.log('🧹 执行垃圾回收...');
+        global.gc();
+      }
+    }
+  }, MEMORY_CHECK_INTERVAL);
+}
+
+// 服务器错误处理
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.log(`❌ 端口 ${PORT} 被占用`);
+    console.log('💡 解决方案:');
+    console.log(`   1. 停止占用端口的进程: lsof -ti:${PORT} | xargs kill -9`);
+    console.log(`   2. 或使用其他端口: API_PORT=3002 node server/api-server.js`);
+    process.exit(1);
+  } else {
+    console.log(`❌ 服务器启动失败: ${error.message}`);
+    process.exit(1);
+  }
+});
+
+// 未捕获异常处理
+process.on('uncaughtException', (error) => {
+  console.error('❌ 未捕获异常:', error);
+  console.log('🔄 服务器将在 3 秒后重启...');
+  setTimeout(() => {
+    process.exit(1);
+  }, 3000);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('❌ 未处理的Promise拒绝:', reason);
+  console.log('🔄 服务器将在 3 秒后重启...');
+  setTimeout(() => {
+    process.exit(1);
+  }, 3000);
+});
+
+// 优雅关闭
+const gracefulShutdown = (signal) => {
+  console.log(`📴 收到 ${signal} 信号，API服务器正在关闭...`);
+
+  // 设置关闭超时
+  const shutdownTimeout = setTimeout(() => {
+    console.log('⚠️ 优雅关闭超时，强制退出');
+    process.exit(1);
+  }, 10000); // 10秒超时
+
+  server.close((err) => {
+    clearTimeout(shutdownTimeout);
+    if (err) {
+      console.error('❌ 关闭服务器时出错:', err);
+      process.exit(1);
+    } else {
+      console.log('✅ 服务器已优雅关闭');
+      process.exit(0);
+    }
+  });
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

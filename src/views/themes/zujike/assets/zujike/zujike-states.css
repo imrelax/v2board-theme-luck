@@ -1,0 +1,235 @@
+/* Zujike主题 - 步骤激活状态样式 */
+
+/* 滚动提示样式 */
+.zujike-theme .tip {
+  position: fixed;
+  bottom: 2em;
+  left: 50%;
+  width: 120px;
+  margin-left: -60px;
+  color: #222;
+  font-size: 24px;
+  text-align: center;
+  -webkit-animation: shell 5s infinite;
+  animation: shell 5s infinite;
+  opacity: 0;
+  -webkit-transition: opacity 0.3s ease;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+/* 步骤激活状态 */
+.zujike-theme[step="1"] .tip-1,
+.zujike-theme[step="2"] .tip-2,
+.zujike-theme[step="3"] .tip-3 {
+  opacity: 1;
+  -webkit-transition: opacity 3s ease;
+  transition: opacity 3s ease;
+}
+
+/* 步骤2激活状态 */
+.zujike-theme[step="2"] .step-2 .content {
+  -webkit-transform: scale(1);
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* 步骤3激活状态 */
+.zujike-theme[step="3"] .step-3 {
+  opacity: 1;
+  -webkit-transform: scale(1);
+  transform: scale(1);
+}
+
+/* 步骤4激活状态 */
+.zujike-theme[step="4"] .step-4 .content {
+  -webkit-transform: scale(1);
+  transform: scale(1);
+  opacity: 1;
+}
+
+.zujike-theme[step="4"] .step-4 .shell-2 {
+  opacity: 1;
+  -webkit-transform: translateX(0);
+  transform: translateX(0);
+}
+
+/* 响应式设计 */
+@media (max-height: 900px) {
+  .zujike-theme .tip {
+    display: none;
+  }
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .zujike-theme .layout {
+    width: 100%;
+    padding: 0 20px;
+  }
+  
+  .zujike-theme .step-1 h2 {
+    font-size: 2.5em;
+    margin-left: -200px;
+  }
+  
+  .zujike-theme .step-1 h2 .line-1 {
+    width: 400px;
+    height: 85px;
+    left: 0;
+  }
+  
+  .zujike-theme .step-1 h2 .line-1 .moji-1 {
+    left: 150px;
+    width: 150px;
+    height: 80px;
+  }
+  
+  .zujike-theme .step-1 h2 .line-2 {
+    width: 340px;
+    height: 65px;
+    left: 60px;
+    top: 100px;
+  }
+  
+  .zujike-theme .step-2 ul li {
+    width: 100%;
+    margin: 0.5em 0;
+  }
+  
+  .zujike-theme .step-3 > ul > li {
+    width: 100%;
+    margin: 0.5em 0;
+  }
+  
+  .zujike-theme .ui-h {
+    font-size: 40px;
+    line-height: 50px;
+    min-width: 300px;
+  }
+  
+  .zujike-theme header h1 {
+    font-size: 1.8em;
+    width: 150px;
+  }
+  
+  .zujike-theme header nav {
+    padding: 10px;
+  }
+  
+  .zujike-theme .step-1 .link-reg {
+    font-size: 1.2em;
+    line-height: 60px;
+  }
+}
+
+@media (max-width: 480px) {
+  .zujike-theme .step-1 h2 {
+    font-size: 2em;
+    margin-left: -150px;
+  }
+  
+  .zujike-theme .step-1 h2 .line-1 {
+    width: 300px;
+    height: 65px;
+  }
+  
+  .zujike-theme .step-1 h2 .line-1 .moji-1 {
+    left: 100px;
+    width: 120px;
+    height: 60px;
+  }
+  
+  .zujike-theme .step-1 h2 .line-2 {
+    width: 250px;
+    height: 50px;
+    left: 40px;
+    top: 80px;
+  }
+  
+  .zujike-theme .ui-h {
+    font-size: 30px;
+    line-height: 40px;
+    min-width: 250px;
+  }
+  
+  .zujike-theme .step-2 ul li .icon {
+    font-size: 30px;
+    line-height: 60px;
+  }
+  
+  .zujike-theme .step-2 ul li .icon i {
+    width: 60px;
+    height: 60px;
+  }
+  
+  .zujike-theme .step-2 ul li .icon big {
+    font-size: 40px;
+  }
+  
+  .zujike-theme .step-2 ul li .icon cite {
+    font-size: 24px;
+  }
+  
+  .zujike-theme .step-2 ul li h4 {
+    font-size: 24px;
+  }
+  
+  .zujike-theme .step-2 ul li p {
+    font-size: 16px;
+  }
+}
+
+/* 高分辨率屏幕适配 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .zujike-theme .step-1 .light {
+    background-image: url('./images/light@2x.png');
+  }
+}
+
+/* 保持 Zujike 原生科技蓝白斜切拼接，禁止系统深色模式将白色斜切区改黑导致黑三角断层 */
+
+/* 减少动画效果 (用户偏好) */
+@media (prefers-reduced-motion: reduce) {
+  .zujike-theme .step-1 .step-1-in,
+  .zujike-theme .step-1 h2,
+  .zujike-theme .step-1 .link-reg,
+  .zujike-theme .step-1 .shell,
+  .zujike-theme .step-1 .shell-box,
+  .zujike-theme header,
+  .zujike-theme .tip {
+    animation: none;
+  }
+  
+  .zujike-theme .step-2 ul li,
+  .zujike-theme .step-3 > ul > li,
+  .zujike-theme .step-4 .content,
+  .zujike-theme .step-4 .shell-2 {
+    transition: none;
+  }
+}
+
+/* 打印样式 */
+@media print {
+  .zujike-theme .step-1,
+  .zujike-theme .step-2,
+  .zujike-theme .step-3,
+  .zujike-theme .step-4,
+  .zujike-theme footer {
+    background: none !important;
+    color: #000 !important;
+  }
+  
+  .zujike-theme .step-1 .bg,
+  .zujike-theme .step-1 .hr,
+  .zujike-theme .step-1 .light,
+  .zujike-theme .step-1 .shell-box,
+  .zujike-theme .step-2 .after,
+  .zujike-theme .step-4 .shell-2 {
+    display: none !important;
+  }
+  
+  .zujike-theme .tip {
+    display: none !important;
+  }
+}

@@ -1,0 +1,343 @@
+/* 全局移动端优化样式 */
+
+/* 基础移动端设置 */
+* {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* 允许文本选择的元素 */
+input, textarea, [contenteditable] {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+/* 移动端滚动优化 */
+body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* 移动端断点 - 小屏手机 (< 480px) */
+@media (max-width: 479px) {
+  /* 页面容器 */
+  .dashboard-page,
+  .plans-page,
+  .content {
+    padding: 12px !important;
+  }
+
+  /* 卡片间距 */
+  .main-layout {
+    gap: 12px !important;
+  }
+
+  .left-column,
+  .right-column {
+    gap: 12px !important;
+  }
+
+  /* 用户信息卡片 */
+  .user-card {
+    padding: 20px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .user-main-info {
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .balance-cards {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .balance-card {
+    transform: none !important;
+    min-width: auto !important;
+  }
+
+  /* 通知区域 */
+  .notice-section {
+    padding: 16px !important;
+    height: 300px !important;
+  }
+
+  /* 流量仪表盘 */
+  .traffic-dashboard {
+    padding: 16px !important;
+  }
+
+  .dashboard-container {
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .gauge-chart {
+    padding: 12px !important;
+  }
+
+  .traffic-stats-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .stat-item {
+    padding: 10px 12px !important;
+    min-height: 50px !important;
+  }
+
+  /* 客户端下载 */
+  .platform-cards {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .platform-card {
+    padding: 20px 16px !important;
+    min-height: 120px !important;
+  }
+
+  .app-buttons {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  /* 订阅链接 */
+  .subscription-container {
+    padding: 16px !important;
+  }
+
+  .subscription-cards {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* 字体大小调整 */
+  .user-details h2 {
+    font-size: 18px !important;
+  }
+
+  .card-value {
+    font-size: 16px !important;
+  }
+
+  .gauge-percentage {
+    font-size: 28px !important;
+  }
+
+  .stat-value {
+    font-size: 14px !important;
+  }
+
+  .platform-card h3 {
+    font-size: 16px !important;
+  }
+}
+
+/* 移动端断点 - 大屏手机 (480px - 767px) */
+@media (min-width: 480px) and (max-width: 767px) {
+  /* 页面容器 */
+  .dashboard-page,
+  .plans-page,
+  .content {
+    padding: 16px !important;
+  }
+
+  /* 卡片间距 */
+  .main-layout {
+    gap: 16px !important;
+  }
+
+  .left-column,
+  .right-column {
+    gap: 16px !important;
+  }
+
+  /* 用户信息卡片 */
+  .user-card {
+    padding: 24px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .user-main-info {
+    flex-direction: column !important;
+    gap: 20px !important;
+  }
+
+  .balance-cards {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+
+  .balance-card {
+    transform: none !important;
+    flex: 1 1 calc(50% - 6px) !important;
+    min-width: 140px !important;
+  }
+
+  /* 通知区域 */
+  .notice-section {
+    padding: 20px !important;
+    height: 350px !important;
+  }
+
+  /* 流量仪表盘 */
+  .traffic-dashboard {
+    padding: 20px !important;
+  }
+
+  .dashboard-container {
+    flex-direction: column !important;
+    gap: 20px !important;
+  }
+
+  .traffic-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  /* 客户端下载 */
+  .platform-cards {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .platform-card {
+    padding: 24px 20px !important;
+    min-height: 140px !important;
+  }
+
+  .app-buttons {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+
+  /* 订阅链接 */
+  .subscription-container {
+    padding: 20px !important;
+  }
+
+  .subscription-cards {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 16px !important;
+  }
+}
+
+/* 平板端断点 (768px - 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* 主布局调整为单列 */
+  .main-layout {
+    flex-direction: column !important;
+  }
+
+  .left-column,
+  .right-column {
+    flex: none !important;
+  }
+
+  /* 用户信息卡片 */
+  .user-card {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .balance-cards {
+    justify-content: center !important;
+  }
+
+  .balance-card {
+    transform: none !important;
+  }
+
+  /* 流量仪表盘 */
+  .dashboard-container {
+    gap: 24px !important;
+  }
+
+  /* 客户端下载 */
+  .platform-cards {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+
+  /* 订阅链接 */
+  .subscription-cards {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+/* 触摸优化 */
+@media (hover: none) and (pointer: coarse) {
+  /* 增大可点击区域 */
+  .notice-item,
+  .balance-card,
+  .platform-card,
+  .subscription-card,
+  .app-button {
+    min-height: 44px !important;
+    padding: 12px !important;
+  }
+
+  /* 按钮触摸优化 */
+  button,
+  .n-button {
+    min-height: 44px !important;
+    padding: 8px 16px !important;
+  }
+
+  /* 移除悬停效果 */
+  .notice-item:hover,
+  .balance-card:hover,
+  .platform-card:hover,
+  .subscription-card:hover,
+  .stat-item:hover {
+    transform: none !important;
+  }
+
+  /* 添加点击反馈 */
+  .notice-item:active,
+  .balance-card:active,
+  .platform-card:active,
+  .subscription-card:active {
+    transform: scale(0.98) !important;
+    transition: transform 0.1s ease !important;
+  }
+}
+
+/* 横屏模式优化 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .notice-section {
+    height: 200px !important;
+  }
+
+  .traffic-dashboard .dashboard-container {
+    flex-direction: row !important;
+  }
+
+  .gauge-chart {
+    flex-shrink: 0 !important;
+  }
+}
+
+/* 高DPI屏幕优化 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  /* 细线边框 */
+  .notice-item,
+  .balance-card,
+  .platform-card,
+  .subscription-card,
+  .stat-item {
+    border-width: 0.5px !important;
+  }
+}

@@ -1,0 +1,372 @@
+/* Malio主题 - 响应式样式 */
+
+/* 基础响应式断点 */
+/* xs: <576px */
+/* sm: ≥576px */
+/* md: ≥768px */
+/* lg: ≥992px */
+/* xl: ≥1200px */
+
+/* 超小屏幕 (<576px) */
+@media (max-width: 575.98px) {
+  .container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  
+  /* 字体大小调整 */
+  h1 { font-size: 1.75rem; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.25rem; }
+  h4 { font-size: 1.125rem; }
+  h5 { font-size: 1rem; }
+  h6 { font-size: 0.875rem; }
+  
+  /* 按钮调整 */
+  .btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+  }
+  
+  .btn-lg {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+  }
+  
+  /* 卡片调整 */
+  .card {
+    margin-bottom: 1rem;
+  }
+  
+  .card-body {
+    padding: 1rem;
+  }
+  
+  /* 间距调整 */
+  .section-item {
+    padding: 40px 0 !important;
+  }
+  
+  /* 导航栏调整 */
+  .navbar-brand-text {
+    font-size: 1rem;
+  }
+  
+  /* Hero区域调整 */
+  .hero-title {
+    font-size: 1.75rem !important;
+    line-height: 1.3;
+  }
+  
+  .hero-description {
+    font-size: 0.875rem;
+  }
+  
+  /* 功能卡片调整 */
+  .feature-card,
+  .callout-card,
+  .support-card {
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+  
+  .feature-icon,
+  .callout-icon,
+  .support-icon {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 1rem;
+  }
+  
+  .feature-icon i,
+  .callout-icon i,
+  .support-icon i {
+    font-size: 20px;
+  }
+  
+  /* 价格卡片调整 */
+  .pricing-card {
+    margin-bottom: 1rem;
+  }
+  
+  .plan-price .amount {
+    font-size: 2rem;
+  }
+  
+  /* 评价卡片调整 */
+  .review-card {
+    padding: 1rem;
+  }
+  
+  .review-text {
+    font-size: 0.875rem;
+  }
+  
+  /* 页脚调整 */
+  .footer-widget {
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+  
+  .footer-bottom {
+    flex-direction: column;
+    gap: 1rem;
+  }
+}
+
+/* 小屏幕 (576px-767.98px) */
+@media (min-width: 576px) and (max-width: 767.98px) {
+  /* Hero区域调整 */
+  .hero-title {
+    font-size: 2.25rem;
+  }
+  
+  /* 功能卡片调整 */
+  .feature-card,
+  .callout-card {
+    display: flex;
+    align-items: center;
+    text-align: left;
+  }
+  
+  .feature-icon,
+  .callout-icon {
+    margin-right: 1rem;
+    margin-bottom: 0;
+  }
+}
+
+/* 中等屏幕 (768px-991.98px) */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  /* 导航栏调整 */
+  .navbar-nav {
+    flex-direction: row;
+  }
+  
+  .nav-item {
+    margin: 0 0.25rem;
+  }
+  
+  /* Hero区域调整 */
+  .hero-title {
+    font-size: 2.75rem;
+  }
+  
+  /* 价格卡片调整 */
+  .pricing-card.featured {
+    transform: none;
+  }
+  
+  /* 功能区域调整 */
+  .section-item {
+    padding: 60px 0;
+  }
+}
+
+/* 大屏幕 (992px-1199.98px) */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .container {
+    max-width: 960px;
+  }
+  
+  /* Hero区域调整 */
+  .hero-title {
+    font-size: 3rem;
+  }
+  
+  /* 功能卡片调整 */
+  .feature-card {
+    height: 100%;
+  }
+}
+
+/* 超大屏幕 (≥1200px) */
+@media (min-width: 1200px) {
+  .container {
+    max-width: 1140px;
+  }
+  
+  /* Hero区域增强 */
+  .hero-title {
+    font-size: 3.5rem;
+  }
+  
+  .hero-description {
+    font-size: 1.25rem;
+  }
+  
+  /* 功能区域增强 */
+  .section-title {
+    font-size: 2.75rem;
+  }
+  
+  .section-subtitle {
+    font-size: 1.25rem;
+  }
+}
+
+/* 超宽屏幕 (≥1400px) */
+@media (min-width: 1400px) {
+  .container {
+    max-width: 1320px;
+  }
+  
+  /* 进一步优化大屏体验 */
+  .hero-section {
+    min-height: 100vh;
+  }
+  
+  .section-item {
+    padding: 120px 0;
+  }
+}
+
+/* 高度响应式 */
+@media (max-height: 600px) {
+  .hero-section {
+    min-height: 600px;
+  }
+  
+  .hero-skew {
+    padding: 80px 0 40px;
+  }
+}
+
+@media (min-height: 900px) {
+  .hero-section {
+    min-height: 100vh;
+  }
+}
+
+/* 横屏手机优化 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero-section {
+    min-height: 500px;
+  }
+  
+  .hero-title {
+    font-size: 1.5rem !important;
+  }
+  
+  .hero-description {
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+  
+  .hero-actions {
+    gap: 0.5rem;
+  }
+  
+  .btn {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* 打印样式 */
+@media print {
+  .navbar,
+  .hero-actions,
+  .cta-actions,
+  .slider-navigation,
+  .footer-social {
+    display: none !important;
+  }
+  
+  .hero-section,
+  .pricing-section,
+  .reviews-section,
+  .footer-section {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  
+  .hero-skew,
+  .pricing-skew,
+  .footer-skew {
+    transform: none !important;
+  }
+  
+  .section-item {
+    padding: 20px 0 !important;
+  }
+  
+  .card,
+  .feature-card,
+  .pricing-card,
+  .review-card {
+    box-shadow: none !important;
+    border: 1px solid #ddd !important;
+  }
+}
+
+/* 减少动画效果 (用户偏好) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  
+  .hero-skew,
+  .pricing-skew,
+  .footer-skew {
+    transform: none !important;
+  }
+  
+  .feature-card:hover,
+  .pricing-card:hover,
+  .callout-card:hover,
+  .support-card:hover {
+    transform: none !important;
+  }
+}
+
+/* 高对比度模式 */
+@media (prefers-contrast: high) {
+  .btn {
+    border: 2px solid currentColor;
+  }
+  
+  .card,
+  .feature-card,
+  .pricing-card,
+  .review-card {
+    border: 2px solid #000;
+  }
+  
+  .text-muted {
+    color: #000 !important;
+  }
+}
+
+/* 深色模式支持 */
+@media (prefers-color-scheme: dark) {
+  .bg-grey {
+    background-color: #1a1a1a !important;
+  }
+  
+  .card,
+  .feature-card,
+  .pricing-card,
+  .review-card {
+    background-color: #2a2a2a;
+    color: #fff;
+  }
+  
+  .section-title,
+  .feature-title,
+  .plan-name,
+  .author-name {
+    color: #fff;
+  }
+  
+  .section-subtitle,
+  .feature-description,
+  .plan-description,
+  .review-text {
+    color: #ccc;
+  }
+}

@@ -1,0 +1,340 @@
+/* Cool主题动画效果 */
+/* 基于原版Cool主题的动画，优化性能并移除JavaScript依赖 */
+
+/* 关键帧动画定义 */
+@keyframes cool-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cool-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cool-fade-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cool-fade-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cool-fade-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cool-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cool-bounce-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cool-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cool-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes cool-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes cool-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  10%, 30%, 50%, 70%, 90% {
+    transform: translateX(-2px);
+  }
+  20%, 40%, 60%, 80% {
+    transform: translateX(2px);
+  }
+}
+
+/* 动画类 */
+.cool-animate-fade-in {
+  animation: cool-fade-in 0.6s ease-out forwards;
+}
+
+.cool-animate-fade-in-up {
+  animation: cool-fade-in-up 0.8s ease-out forwards;
+}
+
+.cool-animate-fade-in-down {
+  animation: cool-fade-in-down 0.8s ease-out forwards;
+}
+
+.cool-animate-fade-in-left {
+  animation: cool-fade-in-left 0.8s ease-out forwards;
+}
+
+.cool-animate-fade-in-right {
+  animation: cool-fade-in-right 0.8s ease-out forwards;
+}
+
+.cool-animate-scale-in {
+  animation: cool-scale-in 0.5s ease-out forwards;
+}
+
+.cool-animate-bounce-in {
+  animation: cool-bounce-in 0.8s ease-out forwards;
+}
+
+.cool-animate-rotate {
+  animation: cool-rotate 20s linear infinite;
+}
+
+.cool-animate-float {
+  animation: cool-float 3s ease-in-out infinite;
+}
+
+.cool-animate-pulse {
+  animation: cool-pulse 2s ease-in-out infinite;
+}
+
+.cool-animate-shake {
+  animation: cool-shake 0.5s ease-in-out;
+}
+
+/* 延迟动画类 */
+.cool-animate-delay-100 { animation-delay: 0.1s; }
+.cool-animate-delay-200 { animation-delay: 0.2s; }
+.cool-animate-delay-300 { animation-delay: 0.3s; }
+.cool-animate-delay-400 { animation-delay: 0.4s; }
+.cool-animate-delay-500 { animation-delay: 0.5s; }
+.cool-animate-delay-600 { animation-delay: 0.6s; }
+.cool-animate-delay-700 { animation-delay: 0.7s; }
+.cool-animate-delay-800 { animation-delay: 0.8s; }
+
+/* 滚动触发动画 */
+.cool-scroll-animate {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.8s ease-out;
+}
+
+.cool-scroll-animate.cool-in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 悬停动画效果 */
+.cool-hover-lift {
+  transition: transform var(--cool-transition-base), box-shadow var(--cool-transition-base);
+}
+
+.cool-hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--cool-shadow-lg);
+}
+
+.cool-hover-scale {
+  transition: transform var(--cool-transition-base);
+}
+
+.cool-hover-scale:hover {
+  transform: scale(1.05);
+}
+
+.cool-hover-rotate {
+  transition: transform var(--cool-transition-base);
+}
+
+.cool-hover-rotate:hover {
+  transform: rotate(5deg);
+}
+
+.cool-hover-glow {
+  transition: box-shadow var(--cool-transition-base);
+}
+
+.cool-hover-glow:hover {
+  box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+}
+
+/* 加载动画 */
+.cool-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(102, 126, 234, 0.2);
+  border-left-color: var(--cool-primary);
+  border-radius: 50%;
+  animation: cool-rotate 1s linear infinite;
+}
+
+.cool-loading-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.cool-loading-dots span {
+  width: 8px;
+  height: 8px;
+  background: var(--cool-primary);
+  border-radius: 50%;
+  animation: cool-pulse 1.4s ease-in-out infinite both;
+}
+
+.cool-loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+.cool-loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+.cool-loading-dots span:nth-child(3) { animation-delay: 0s; }
+
+/* 进入/离开过渡动画 */
+.cool-enter-active,
+.cool-leave-active {
+  transition: all 0.3s ease;
+}
+
+.cool-enter-from {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.cool-leave-to {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+/* 列表过渡动画 */
+.cool-list-enter-active,
+.cool-list-leave-active {
+  transition: all 0.5s ease;
+}
+
+.cool-list-enter-from,
+.cool-list-leave-to {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+.cool-list-move {
+  transition: transform 0.5s ease;
+}
+
+/* 性能优化 */
+.cool-animate-fade-in,
+.cool-animate-fade-in-up,
+.cool-animate-fade-in-down,
+.cool-animate-fade-in-left,
+.cool-animate-fade-in-right,
+.cool-animate-scale-in,
+.cool-animate-bounce-in {
+  /* 初始状态隐藏，避免闪烁 */
+  opacity: 0;
+  /* 启用硬件加速 */
+  will-change: transform, opacity;
+  /* 优化渲染 */
+  backface-visibility: hidden;
+}
+
+/* 减少动画在移动设备上的性能影响 */
+@media (prefers-reduced-motion: reduce) {
+  .cool-animate-fade-in,
+  .cool-animate-fade-in-up,
+  .cool-animate-fade-in-down,
+  .cool-animate-fade-in-left,
+  .cool-animate-fade-in-right,
+  .cool-animate-scale-in,
+  .cool-animate-bounce-in,
+  .cool-animate-rotate,
+  .cool-animate-float,
+  .cool-animate-pulse,
+  .cool-scroll-animate {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 移动端动画优化 */
+@media (max-width: 768px) {
+  .cool-animate-fade-in,
+  .cool-animate-fade-in-up,
+  .cool-animate-fade-in-down,
+  .cool-animate-fade-in-left,
+  .cool-animate-fade-in-right,
+  .cool-animate-scale-in,
+  .cool-animate-bounce-in {
+    animation-duration: 0.4s;
+  }
+  
+  .cool-hover-lift:hover,
+  .cool-hover-scale:hover,
+  .cool-hover-rotate:hover {
+    transform: none;
+  }
+}

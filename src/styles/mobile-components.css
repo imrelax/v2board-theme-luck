@@ -1,0 +1,249 @@
+/* 移动端通用组件样式 */
+
+/* 区块组件 */
+.mobile-section {
+  margin-bottom: var(--mobile-spacing-xl);
+}
+
+.mobile-section-title {
+  font-size: var(--mobile-font-md);
+  font-weight: var(--mobile-font-semibold);
+  color: var(--mobile-text-primary);
+  margin: 0 0 var(--mobile-spacing-md) 0;
+  font-family: var(--mobile-font-family-display);
+}
+
+.mobile-section-content {
+  background: white;
+  border-radius: var(--mobile-radius-md);
+  overflow: hidden;
+}
+
+/* 选项列表组件 */
+.mobile-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mobile-spacing-sm);
+}
+
+.mobile-option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mobile-spacing-md) var(--mobile-spacing-lg);
+  background: var(--mobile-background);
+  border-radius: var(--mobile-radius-md);
+  cursor: pointer;
+  transition: all var(--mobile-duration-normal) ease;
+  border: 2px solid transparent;
+}
+
+.mobile-option-item:active {
+  transform: scale(0.98);
+}
+
+.mobile-option-item.selected {
+  background: var(--mobile-primary-light);
+  border-color: var(--mobile-primary);
+}
+
+.mobile-option-info {
+  flex: 1;
+}
+
+.mobile-option-name {
+  display: block;
+  font-weight: var(--mobile-font-semibold);
+  color: var(--mobile-text-primary);
+  margin-bottom: 4px;
+}
+
+.mobile-option-desc {
+  display: block;
+  font-size: var(--mobile-font-sm);
+  color: var(--mobile-text-secondary);
+}
+
+.mobile-option-check {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mobile-primary);
+}
+
+/* 输入组件 */
+.mobile-input-group {
+  display: flex;
+  gap: var(--mobile-spacing-sm);
+  margin-bottom: var(--mobile-spacing-sm);
+}
+
+.mobile-input {
+  flex: 1;
+  padding: var(--mobile-spacing-sm) var(--mobile-spacing-md);
+  border: 1px solid var(--mobile-border);
+  border-radius: var(--mobile-radius-sm);
+  font-size: var(--mobile-font-md);
+  background: white;
+  font-family: var(--mobile-font-family);
+  transition: border-color var(--mobile-duration-normal) ease;
+}
+
+.mobile-input:focus {
+  outline: none;
+  border-color: var(--mobile-primary);
+  box-shadow: 0 0 0 3px var(--mobile-primary-light);
+}
+
+.mobile-input:disabled {
+  background: var(--mobile-background);
+  color: var(--mobile-text-tertiary);
+}
+
+.mobile-input-btn {
+  padding: var(--mobile-spacing-sm) var(--mobile-spacing-lg);
+  background: var(--mobile-primary);
+  color: white;
+  border: none;
+  border-radius: var(--mobile-radius-sm);
+  font-size: var(--mobile-font-md);
+  font-weight: var(--mobile-font-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--mobile-duration-normal) ease;
+}
+
+.mobile-input-btn:disabled {
+  background: var(--mobile-text-tertiary);
+  cursor: not-allowed;
+}
+
+/* 价格显示组件 */
+.mobile-price-display {
+  padding: var(--mobile-spacing-lg);
+  background: var(--mobile-background);
+  border-radius: var(--mobile-radius-md);
+  margin-bottom: var(--mobile-spacing-xl);
+}
+
+.mobile-price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--mobile-spacing-sm);
+  font-size: var(--mobile-font-md);
+}
+
+.mobile-price-row:last-child {
+  margin-bottom: 0;
+}
+
+.mobile-price-row.discount {
+  color: var(--mobile-error);
+}
+
+.mobile-price-row.total {
+  font-size: var(--mobile-font-lg);
+  font-weight: var(--mobile-font-bold);
+  padding-top: var(--mobile-spacing-sm);
+  border-top: 1px solid var(--mobile-border);
+}
+
+/* 按钮组件 */
+.mobile-button-group {
+  display: flex;
+  gap: var(--mobile-spacing-sm);
+  padding-top: var(--mobile-spacing-lg);
+}
+
+.mobile-btn {
+  flex: 1;
+  padding: var(--mobile-spacing-md) var(--mobile-spacing-xl);
+  border-radius: var(--mobile-radius-md);
+  font-size: var(--mobile-font-md);
+  font-weight: var(--mobile-font-semibold);
+  cursor: pointer;
+  border: none;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--mobile-duration-normal) ease;
+  font-family: var(--mobile-font-family);
+}
+
+.mobile-btn:active {
+  transform: scale(0.98);
+}
+
+.mobile-btn.primary {
+  background: var(--mobile-primary);
+  color: white;
+}
+
+.mobile-btn.primary:disabled {
+  background: var(--mobile-text-tertiary);
+  cursor: not-allowed;
+}
+
+.mobile-btn.secondary {
+  background: var(--mobile-background);
+  color: var(--mobile-text-primary);
+  border: 1px solid var(--mobile-border);
+}
+
+/* 状态提示组件 */
+.mobile-status {
+  display: flex;
+  align-items: center;
+  gap: var(--mobile-spacing-xs);
+  padding: var(--mobile-spacing-sm) var(--mobile-spacing-md);
+  border-radius: var(--mobile-radius-sm);
+  font-size: var(--mobile-font-sm);
+  margin-top: var(--mobile-spacing-sm);
+}
+
+.mobile-status.success {
+  background: var(--mobile-success-light);
+  color: var(--mobile-success);
+}
+
+.mobile-status.warning {
+  background: var(--mobile-warning-light);
+  color: var(--mobile-warning);
+}
+
+.mobile-status.error {
+  background: var(--mobile-error-light);
+  color: var(--mobile-error);
+}
+
+/* 规格显示组件 */
+.mobile-specs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mobile-spacing-sm);
+}
+
+.mobile-spec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--mobile-spacing-sm) var(--mobile-spacing-md);
+  background: var(--mobile-background);
+  border-radius: var(--mobile-radius-sm);
+}
+
+.mobile-spec-label {
+  font-size: var(--mobile-font-sm);
+  color: var(--mobile-text-secondary);
+}
+
+.mobile-spec-value {
+  font-size: var(--mobile-font-sm);
+  font-weight: var(--mobile-font-semibold);
+  color: var(--mobile-text-primary);
+}

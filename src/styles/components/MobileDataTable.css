@@ -1,0 +1,332 @@
+/* 
+ * 移动端数据表格样式
+ * 专为移动设备优化的表格显示组件
+ */
+
+/* 移动端表格容器 */
+.mobile-data-table {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* 移动端表格行（卡片） */
+.mobile-data-row {
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mobile-data-row:active {
+  transform: scale(0.98);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.mobile-data-row.no-hover {
+  cursor: default;
+}
+
+.mobile-data-row.no-hover:active {
+  transform: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* 移动端表格头部 */
+.mobile-data-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.mobile-data-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d1d1f;
+  flex: 1;
+  margin-right: 12px;
+  line-height: 1.3;
+}
+
+.mobile-data-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+/* 状态徽章颜色 */
+.mobile-data-badge.status-pending {
+  background: rgba(255, 149, 0, 0.1);
+  color: #FF9500;
+}
+
+.mobile-data-badge.status-processing {
+  background: rgba(0, 122, 255, 0.1);
+  color: #007AFF;
+}
+
+.mobile-data-badge.status-completed {
+  background: rgba(52, 199, 89, 0.1);
+  color: #34C759;
+}
+
+.mobile-data-badge.status-cancelled {
+  background: rgba(255, 59, 48, 0.1);
+  color: #FF3B30;
+}
+
+.mobile-data-badge.status-refunded {
+  background: rgba(142, 142, 147, 0.1);
+  color: #8E8E93;
+}
+
+/* 移动端表格内容区域 */
+.mobile-data-content {
+  margin-bottom: 16px;
+}
+
+.mobile-data-content.no-actions {
+  margin-bottom: 0;
+}
+
+/* 移动端数据行 */
+.mobile-data-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  min-height: 32px;
+}
+
+.mobile-data-item:last-child {
+  border-bottom: none;
+}
+
+.mobile-data-label {
+  font-size: 14px;
+  color: #8e8e93;
+  font-weight: 500;
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+
+.mobile-data-value {
+  font-size: 14px;
+  color: #1d1d1f;
+  font-weight: 600;
+  text-align: right;
+  flex: 1;
+  word-break: break-all;
+}
+
+/* 特殊值类型 */
+.mobile-data-value.primary {
+  color: #007AFF;
+  font-weight: 700;
+}
+
+.mobile-data-value.success {
+  color: #34C759;
+  font-weight: 700;
+}
+
+.mobile-data-value.warning {
+  color: #FF9500;
+  font-weight: 700;
+}
+
+.mobile-data-value.danger {
+  color: #FF3B30;
+  font-weight: 700;
+}
+
+.mobile-data-value.secondary {
+  color: #8e8e93;
+  font-weight: 500;
+}
+
+.mobile-data-value.monospace {
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+  font-size: 13px;
+}
+
+/* 复合值显示 */
+.mobile-data-value-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.mobile-data-value-primary {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+
+.mobile-data-value-secondary {
+  font-size: 12px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+/* 移动端操作区域 */
+.mobile-data-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.mobile-data-btn {
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.mobile-data-btn.primary {
+  background: #007AFF;
+  color: white;
+}
+
+.mobile-data-btn.primary:active {
+  background: #0056CC;
+  transform: scale(0.96);
+}
+
+.mobile-data-btn.secondary {
+  background: rgba(0, 122, 255, 0.1);
+  color: #007AFF;
+}
+
+.mobile-data-btn.secondary:active {
+  background: rgba(0, 122, 255, 0.2);
+  transform: scale(0.96);
+}
+
+.mobile-data-btn.success {
+  background: #34C759;
+  color: white;
+}
+
+.mobile-data-btn.success:active {
+  background: #28A745;
+  transform: scale(0.96);
+}
+
+.mobile-data-btn.danger {
+  background: rgba(255, 59, 48, 0.1);
+  color: #FF3B30;
+}
+
+.mobile-data-btn.danger:active {
+  background: rgba(255, 59, 48, 0.2);
+  transform: scale(0.96);
+}
+
+.mobile-data-btn.warning {
+  background: rgba(255, 149, 0, 0.1);
+  color: #FF9500;
+}
+
+.mobile-data-btn.warning:active {
+  background: rgba(255, 149, 0, 0.2);
+  transform: scale(0.96);
+}
+
+/* 小尺寸按钮 */
+.mobile-data-btn.small {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* 图标按钮 */
+.mobile-data-btn.icon-only {
+  padding: 8px;
+  border-radius: 8px;
+}
+
+/* 加载状态 */
+.mobile-data-loading {
+  text-align: center;
+  padding: 40px 20px;
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+/* 空数据状态 */
+.mobile-data-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+/* 错误状态 */
+.mobile-data-error {
+  text-align: center;
+  padding: 40px 20px;
+  color: #FF3B30;
+  font-size: 14px;
+}
+
+/* 响应式调整 */
+@media (max-width: 480px) {
+  .mobile-data-row {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .mobile-data-title {
+    font-size: 15px;
+  }
+
+  .mobile-data-label,
+  .mobile-data-value {
+    font-size: 13px;
+  }
+
+  .mobile-data-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .mobile-data-btn.small {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+}
+
+/* 工具类 */
+.mobile-data-divider {
+  height: 1px;
+  background: rgba(0, 0, 0, 0.04);
+  margin: 12px 0;
+}
+
+.mobile-data-section {
+  margin-bottom: 12px;
+}
+
+.mobile-data-section:last-child {
+  margin-bottom: 0;
+}
+
+.mobile-data-highlight {
+  background: rgba(0, 122, 255, 0.05);
+  border-left: 3px solid #007AFF;
+  padding-left: 12px;
+}

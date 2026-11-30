@@ -1,0 +1,93 @@
+/* 移动端设计系统 - CSS变量定义 */
+:root {
+  /* 颜色系统 */
+  --mobile-primary: #007AFF;
+  --mobile-primary-light: rgba(0, 122, 255, 0.1);
+  --mobile-success: #34C759;
+  --mobile-success-light: rgba(52, 199, 89, 0.1);
+  --mobile-warning: #FF9500;
+  --mobile-warning-light: rgba(255, 149, 0, 0.1);
+  --mobile-error: #FF3B30;
+  --mobile-error-light: rgba(255, 59, 48, 0.1);
+  
+  /* 中性色 */
+  --mobile-text-primary: #1d1d1f;
+  --mobile-text-secondary: #666;
+  --mobile-text-tertiary: #999;
+  --mobile-background: rgba(0, 0, 0, 0.04);
+  --mobile-background-light: rgba(0, 0, 0, 0.02);
+  --mobile-border: rgba(0, 0, 0, 0.1);
+  --mobile-border-light: rgba(0, 0, 0, 0.05);
+  
+  /* 间距系统 */
+  --mobile-spacing-xs: 8px;
+  --mobile-spacing-sm: 12px;
+  --mobile-spacing-md: 16px;
+  --mobile-spacing-lg: 20px;
+  --mobile-spacing-xl: 24px;
+  --mobile-spacing-xxl: 32px;
+  
+  /* 圆角系统 */
+  --mobile-radius-xs: 8px;
+  --mobile-radius-sm: 12px;
+  --mobile-radius-md: 16px;
+  --mobile-radius-lg: 20px;
+  --mobile-radius-xl: 24px;
+  
+  /* 字体系统 */
+  --mobile-font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --mobile-font-family-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  
+  /* 字体大小 */
+  --mobile-font-xs: 12px;
+  --mobile-font-sm: 14px;
+  --mobile-font-md: 16px;
+  --mobile-font-lg: 18px;
+  --mobile-font-xl: 20px;
+  --mobile-font-xxl: 24px;
+  
+  /* 字体权重 */
+  --mobile-font-normal: 400;
+  --mobile-font-medium: 500;
+  --mobile-font-semibold: 600;
+  --mobile-font-bold: 700;
+  
+  /* 阴影系统 */
+  --mobile-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --mobile-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --mobile-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  
+  /* 动画时长 */
+  --mobile-duration-fast: 0.15s;
+  --mobile-duration-normal: 0.2s;
+  --mobile-duration-slow: 0.3s;
+  
+  /* Z-index层级 */
+  --mobile-z-dropdown: 1000;
+  --mobile-z-modal: 9999;
+  --mobile-z-toast: 99999;
+}
+
+/* 移动端基础重置 */
+.mobile-reset {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: var(--mobile-font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 移动端触摸优化 */
+.mobile-touch {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 移动端滚动优化 */
+.mobile-scroll {
+  -webkit-overflow-scrolling: touch;
+  overflow-scrolling: touch;
+}

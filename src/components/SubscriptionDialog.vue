@@ -1,0 +1,618 @@
+<template>
+  <Teleport to="body">
+    <div v-if="show" class="v2b-subscription-overlay" @click="handleOverlayClick">
+      <div class="v2b-subscription-modal" @click.stop>
+      <!-- 对话框头部 -->
+      <div class="dialog-header">
+        <div class="dialog-icon">
+          <img v-if="clientIcon" :src="clientIcon" :alt="title" class="client-icon" />
+          <svg v-else width="32" height="32" viewBox="0 0 1000 1000" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M951.4799 920.1581l0.1989-19.8945c0-472.4627-383.0224-855.469-855.5049-855.469l-19.8953 0.1989v139.06271547890532c406.5584 0 736.1318 329.5656 736.1318 736.1009H951.479858809797zM632.9544 920.1581l0.3967-19.8945c0-296.6659-240.498-537.1548-537.1774-537.1548l-19.8953 0.3967v138.86484963194954c230.7492 0 417.8053 187.0472 417.8053 417.7877H632.9544409755396zM76.2795 800.7881c0 65.9293 53.443 119.3701 119.3721 119.3701 65.9321 0 119.3721-53.4408 119.3721-119.3701 0-65.9203-53.44-119.3641-119.3721-119.3641C129.7225 681.423 76.2795 734.8678 76.2795 800.7881z" fill="#88C152"/>
+          </svg>
+        </div>
+        <h3 class="dialog-title">{{ title }}</h3>
+        <p class="dialog-subtitle">{{ subtitle }}</p>
+      </div>
+
+      <!-- 对话框内容 -->
+      <div class="dialog-content">
+        <!-- 普通模式内容 -->
+        <div v-if="mode === 'normal'">
+          <!-- 复制订阅链接按钮 -->
+          <div class="subscription-copy-section">
+            <button @click="copySubscriptionUrl" class="btn-base btn-large btn-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
+              </svg>
+              复制订阅链接
+            </button>
+          </div>
+
+          <!-- 二维码区域 -->
+          <div class="qrcode-section">
+            <div class="qrcode-label">扫描二维码</div>
+            <div class="qrcode-container">
+              <canvas ref="qrcodeCanvas" class="qrcode-canvas"></canvas>
+            </div>
+            <div class="qrcode-tip">使用客户端扫描二维码快速导入</div>
+          </div>
+
+          <!-- 一键导入区域 -->
+          <div class="import-section" v-if="supportedClients.length > 0">
+            <div class="import-header">
+              <div class="import-label">一键导入到客户端</div>
+              <div class="import-tip">点击下方按钮直接导入订阅到对应客户端</div>
+            </div>
+            <div class="import-buttons">
+              <button
+                v-for="client in supportedClients"
+                :key="client.name"
+                @click="importToClient(client)"
+                class="btn-base btn-medium btn-secondary"
+                :title="`导入订阅到 ${client.name}`"
+              >
+                <img :src="client.img" :alt="client.name" class="import-icon" />
+                <span>导入到 {{ client.name }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 手动导入模式内容 -->
+        <div v-else-if="mode === 'manual'" class="manual-import-content">
+          <!-- 导入说明 -->
+          <div class="manual-instructions">
+            <div class="instructions-label">导入步骤</div>
+            <div class="instructions-text">{{ manualInstructions }}</div>
+          </div>
+
+          <!-- 复制订阅链接按钮 -->
+          <div class="subscription-copy-section">
+            <button @click="copySubscriptionUrl" class="btn-base btn-large btn-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
+              </svg>
+              复制订阅链接
+            </button>
+          </div>
+
+          <!-- 订阅链接显示 -->
+          <div class="subscription-url-display">
+            <div class="url-label">订阅链接</div>
+            <div class="url-text">{{ subscriptionUrl }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 对话框按钮 -->
+      <div class="dialog-actions">
+        <button class="btn-base btn-large btn-secondary" @click="handleClose">
+          关闭
+        </button>
+      </div>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { ref, watch, nextTick, onMounted, Teleport } from 'vue'
+import QRCode from 'qrcode'
+
+// Props定义
+interface Props {
+  show: boolean
+  title: string
+  subtitle?: string
+  subscriptionUrl: string
+  supportedClients?: any[]
+  maskClosable?: boolean
+  mode?: 'normal' | 'manual'
+  manualInstructions?: string
+  clientIcon?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  subtitle: '',
+  supportedClients: () => [],
+  maskClosable: true,
+  mode: 'normal',
+  manualInstructions: '',
+  clientIcon: ''
+})
+
+// Emits定义
+const emit = defineEmits<{
+  'update:show': [value: boolean]
+  'copy': [url: string]
+  'import': [client: any, url: string]
+}>()
+
+// 响应式数据
+const qrcodeCanvas = ref<HTMLCanvasElement>()
+
+// 生成二维码
+const generateQRCode = async () => {
+  if (!qrcodeCanvas.value || !props.subscriptionUrl) return
+  
+  try {
+    await QRCode.toCanvas(qrcodeCanvas.value, props.subscriptionUrl, {
+      width: 200,
+      margin: 2,
+      color: {
+        dark: '#000000',
+        light: '#FFFFFF'
+      }
+    })
+  } catch (error) {
+    console.error('生成二维码失败:', error)
+  }
+}
+
+// 监听订阅链接变化
+watch(() => props.subscriptionUrl, () => {
+  if (props.show) {
+    nextTick(() => {
+      generateQRCode()
+    })
+  }
+})
+
+
+
+// 事件处理
+const handleOverlayClick = () => {
+  if (props.maskClosable) {
+    emit('update:show', false)
+  }
+}
+
+const handleClose = () => {
+  emit('update:show', false)
+}
+
+const copySubscriptionUrl = () => {
+  emit('copy', props.subscriptionUrl)
+}
+
+const importToClient = (client: any) => {
+  emit('import', client, props.subscriptionUrl)
+}
+
+// 监听显示状态变化
+watch(() => props.show, (newShow) => {
+  if (newShow) {
+    nextTick(() => {
+      generateQRCode()
+    })
+  }
+}, { immediate: true })
+
+// 组件挂载时生成二维码
+onMounted(() => {
+  if (props.show) {
+    nextTick(() => {
+      generateQRCode()
+    })
+  }
+})
+</script>
+
+<style scoped>
+@import '@/styles/components/buttons.scss';
+
+/* V2B订阅对话框样式 - 使用Teleport到body，确保正确定位 */
+.v2b-subscription-overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: rgba(0, 0, 0, 0.4) !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+  /* 强制覆盖任何可能的父级定位影响 */
+  transform: none !important;
+  margin: 0 !important;
+  inset: 0 !important;
+  box-sizing: border-box !important;
+  /* 确保相对于视口定位，不受任何父级影响 */
+  contain: layout style paint !important;
+  /* Teleport到body后，确保定位基准正确 */
+  isolation: isolate !important;
+}
+
+.v2b-subscription-modal {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
+  max-width: 480px !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  position: relative !important;
+  /* 暂时禁用动画，确保没有移动 */
+  /* animation: v2bDialogSlideIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important; */
+  /* 确保内容不会移动 */
+  transform-origin: center center !important;
+  transform: none !important;
+}
+
+@keyframes v2bDialogSlideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.dialog-header {
+  padding: 32px 24px 24px;
+  text-align: center;
+  border-bottom: 1px solid rgba(142, 142, 147, 0.2);
+  /* 确保头部不会移动 */
+  transform: none !important;
+  position: relative !important;
+}
+
+.dialog-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  background: white;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  /* 确保图标不会移动 */
+  transform: none !important;
+  position: relative !important;
+}
+
+.client-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  object-fit: cover;
+  /* 禁止右键保存和拖拽 */
+  pointer-events: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  -webkit-context-menu: none;
+  -moz-context-menu: none;
+  context-menu: none;
+  /* 确保客户端图标不会移动 */
+  transform: none !important;
+  position: static !important;
+}
+
+/* 禁止对话框中的所有图标被右键保存或拖拽 */
+.dialog-icon svg,
+.dialog-icon img {
+  pointer-events: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  -webkit-context-menu: none;
+  -moz-context-menu: none;
+  context-menu: none;
+  /* 确保SVG和图片图标不会移动 */
+  transform: none !important;
+  position: static !important;
+}
+
+.dialog-title {
+  margin: 0 0 8px 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1d1d1f;
+}
+
+.dialog-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #8e8e93;
+  font-weight: 500;
+}
+
+.dialog-content {
+  padding: 24px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* 复制订阅链接区域 */
+.subscription-copy-section {
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.copy-subscription-button {
+  padding: 14px 24px;
+  background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+}
+
+.copy-subscription-button:hover {
+  background: linear-gradient(135deg, #0056CC 0%, #4C44D6 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 122, 255, 0.4);
+}
+
+.copy-subscription-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
+}
+
+/* 二维码区域 */
+.qrcode-section {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.qrcode-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 12px;
+}
+
+.qrcode-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+  /* 确保二维码容器不会移动 */
+  transform: none !important;
+  position: relative !important;
+}
+
+.qrcode-canvas {
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  /* 确保二维码画布不会移动 */
+  transform: none !important;
+  position: static !important;
+}
+
+.qrcode-tip {
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+/* 一键导入区域 */
+.import-section {
+  margin-bottom: 8px;
+}
+
+.import-header {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.import-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 6px;
+}
+
+.import-tip {
+  font-size: 12px;
+  color: #8e8e93;
+  line-height: 1.4;
+}
+
+.import-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.import-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(142, 142, 147, 0.1);
+  border: 1px solid rgba(142, 142, 147, 0.2);
+  border-radius: 8px;
+  font-size: 12px;
+  color: #1d1d1f;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.import-button:hover {
+  background: rgba(142, 142, 147, 0.15);
+  border-color: rgba(142, 142, 147, 0.3);
+}
+
+.import-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: cover;
+  /* 禁止右键保存和拖拽 */
+  pointer-events: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  -webkit-context-menu: none;
+  -moz-context-menu: none;
+  context-menu: none;
+}
+
+.dialog-actions {
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid rgba(142, 142, 147, 0.2);
+}
+
+.dialog-btn {
+  padding: 14px 32px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid;
+}
+
+.dialog-btn.secondary {
+  background: rgba(142, 142, 147, 0.1);
+  border-color: rgba(142, 142, 147, 0.2);
+  color: #8e8e93;
+}
+
+.dialog-btn.secondary:hover {
+  background: rgba(142, 142, 147, 0.15);
+  border-color: rgba(142, 142, 147, 0.3);
+}
+
+/* 手动导入模式样式 */
+.manual-import-content {
+  padding: 8px 0;
+}
+
+.manual-instructions {
+  margin-bottom: 24px;
+}
+
+.instructions-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 12px;
+}
+
+.instructions-text {
+  font-size: 14px;
+  color: #1d1d1f;
+  line-height: 1.6;
+  white-space: pre-line;
+  background: rgba(142, 142, 147, 0.05);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(142, 142, 147, 0.2);
+}
+
+.subscription-url-display {
+  margin-top: 24px;
+}
+
+.url-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 8px;
+}
+
+.url-text {
+  font-size: 12px;
+  color: #8e8e93;
+  background: rgba(142, 142, 147, 0.05);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(142, 142, 147, 0.2);
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .v2b-subscription-overlay {
+    padding: 10px !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding-top: max(20px, env(safe-area-inset-top)) !important;
+    /* 强制使用视口定位，忽略任何父级影响 */
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 99999 !important;
+    display: flex !important;
+    /* 强制覆盖任何可能的父级样式 */
+    transform: none !important;
+    margin: 0 !important;
+    inset: 0 !important;
+    contain: layout style paint !important;
+  }
+
+  .v2b-subscription-modal {
+    max-width: 90vw !important;
+    max-height: calc(100vh - max(40px, env(safe-area-inset-top)) - max(20px, env(safe-area-inset-bottom))) !important;
+    margin: 0 !important;
+    /* 确保模态框本身不受任何定位影响 */
+    position: relative !important;
+    transform: none !important;
+    /* 防止内容移动 */
+    transform-origin: center center !important;
+  }
+
+  .dialog-content {
+    max-height: calc(50vh - 60px);
+  }
+
+  .url-input-group {
+    flex-direction: column;
+  }
+
+  .import-buttons {
+    justify-content: center;
+  }
+
+  .dialog-actions {
+    padding: 16px 24px;
+    padding-bottom: max(16px, calc(16px + env(safe-area-inset-bottom)));
+  }
+}
+</style>

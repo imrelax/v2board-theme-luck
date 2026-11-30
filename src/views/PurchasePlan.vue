@@ -1,0 +1,2023 @@
+<template>
+  <div class="purchase-plan-page">
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <div class="header-content">
+        <button class="back-button" @click="goBack">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>返回套餐列表</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- 加载状态 -->
+    <div v-if="loading" class="loading-container">
+      <n-spin size="large" />
+      <p>正在加载套餐信息...</p>
+    </div>
+
+    <!-- 主要内容 -->
+    <div v-else-if="selectedPlan" class="purchase-content">
+      <!-- 套餐信息卡片 -->
+      <div class="plan-info-card">
+        <div class="plan-header">
+          <h2>{{ selectedPlan.name }}</h2>
+          <div class="plan-badges">
+            <span v-if="isCurrentPlan(selectedPlan)" class="current-badge">当前套餐</span>
+            <span v-if="selectedPlan.renew" class="renewable-badge">支持续费</span>
+          </div>
+        </div>
+        
+        <div class="plan-specs">
+          <div class="spec-item">
+            <span class="spec-label">流量配额</span>
+            <span class="spec-value">{{ formatTraffic(selectedPlan.transfer_enable || 0) }}</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">设备限制</span>
+            <span class="spec-value">{{ selectedPlan.device_limit || '无限制' }}</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">速度限制</span>
+            <span class="spec-value">{{ selectedPlan.speed_limit ? formatSpeed(selectedPlan.speed_limit) : '无限速' }}</span>
+          </div>
+        </div>
+
+        <!-- 套餐介绍 -->
+        <div v-if="selectedPlan.content" class="plan-description">
+          <h3>套餐介绍</h3>
+          <div class="description-content" v-html="selectedPlan.content"></div>
+        </div>
+      </div>
+
+      <!-- 购买选项 -->
+      <div class="purchase-options">
+        <!-- 订阅周期选择 -->
+        <div class="option-section">
+          <h3>选择订阅周期</h3>
+
+          <!-- 当前选择提示 -->
+          <div v-if="selectedPeriodInfo" class="current-selection-card">
+            <div class="selection-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="selection-info">
+              <span class="selection-label">当前已选择</span>
+              <div class="selection-details">
+                <span class="selection-period">{{ selectedPeriodInfo.name }}</span>
+                <span class="selection-price">¥{{ formatPrice(selectedPeriodInfo.price) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="period-grid">
+            <div
+              v-for="period in availablePeriods"
+              :key="period.key"
+              class="period-option"
+              :class="{ 'selected': selectedPeriod === period.key, 'disabled': !period.available, 'recommended': period.recommended }"
+              @click="selectPeriod(period.key)"
+            >
+              <div v-if="period.recommended" class="recommended-badge">推荐</div>
+              <div class="period-info">
+                <span class="period-name">{{ period.name }}</span>
+                <span class="period-price">¥{{ formatPrice(period.price) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 优惠券输入 -->
+        <div class="option-section">
+          <div class="coupon-header">
+            <svg class="coupon-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+              <path d="M593.41247 393.109798l-66.647147 66.647147-66.647147-66.647147c-6.682776-6.682776-19.958021-6.682776-26.640797 0-6.682776 10.024164-6.682776 19.958021 0 26.640797l46.689126 46.689126h-23.299409c-10.024164 0-19.958021 10.024164-19.958021 19.958021 0 10.024164 10.024164 19.958021 19.958021 19.958021h50.030514V536.428256h-50.030514c-10.024164 0-19.958021 10.024164-19.958021 19.958021 0 10.024164 10.024164 19.958021 19.958021 19.958021h50.030514v43.347738c0 10.024164 10.024164 19.958021 20.048329 19.958021s19.958021-10.024164 19.958021-19.958021v-43.347738H596.934474c10.024164 0 19.958021-10.024164 19.958021-19.958021C616.892495 546.362113 606.868331 536.428256 596.934474 536.428256h-50.030514v-29.982185H596.934474c10.024164 0 19.958021-10.024164 19.958021-19.958021 0-10.024164-10.024164-19.958021-19.958021-19.958021h-23.480025l46.689126-46.689126c6.682776-6.682776 6.682776-16.706941 0-26.640797-6.682776-6.773084-20.048329-6.773084-26.731105-0.090308z" fill="currentColor"/>
+              <path d="M526.765323 39.554811c-261.531352 0-473.574037 212.042685-473.574036 473.574036 0 261.531352 212.042685 473.574037 473.574036 473.574037s473.574037-212.042685 473.574037-473.574037c0-261.531352-212.042685-473.574037-473.574037-473.574036z m266.678896 396.902725c0 10.024164 0 16.706941-13.365552 26.640797-33.323574 13.365553-46.689126 26.640797-43.347738 50.030514 0 26.640797 10.024164 40.00635 43.347738 53.371903 10.024164 6.682776 13.365553 13.365553 13.365552 26.640797v76.671311c0 23.299409-19.958021 40.00635-43.347738 40.00635H303.434165c-23.299409 0-43.347738-19.958021-43.347738-40.00635v-76.671311c0-6.682776 3.341388-19.958021 16.706941-26.640797 16.706941-6.682776 43.347738-16.706941 43.347738-53.371903 0-26.640797-26.640797-43.347738-46.689126-50.030514-13.365553-6.682776-13.365553-16.706941-13.365553-29.982185v-76.671312c0-20.048329 19.958021-36.664962 43.347738-40.006349h446.752624c23.299409 0 43.347738 19.958021 43.347738 40.006349v80.0127z" fill="currentColor"/>
+            </svg>
+            <h3>优惠券</h3>
+          </div>
+
+          <div class="coupon-input-container">
+            <div class="coupon-input-group">
+              <n-input
+                v-model:value="couponCode"
+                placeholder="请输入优惠券代码"
+                :disabled="couponApplied"
+                @keyup.enter="applyCoupon"
+                class="coupon-input"
+              />
+              <button
+                :class="['coupon-apply-button', { 'btn-loading': couponLoading }]"
+                :disabled="!couponCode.trim() || couponApplied || couponLoading"
+                @click="applyCoupon"
+              >
+                {{ couponApplied ? '已应用' : '应用' }}
+              </button>
+            </div>
+
+            <!-- 优惠券信息显示 -->
+            <div v-if="couponApplied && couponInfo" class="coupon-success-card">
+              <div class="coupon-success-header">
+                <svg class="success-icon" viewBox="0 0 24 24" fill="none">
+                  <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="success-text">优惠券已应用</span>
+              </div>
+              <div class="coupon-details">
+                <div class="coupon-name">{{ couponInfo.name }}</div>
+                <div class="coupon-discount">优惠金额：¥{{ formatPrice(couponDiscount) }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 价格汇总 -->
+        <div class="price-summary">
+          <div class="price-row">
+            <span class="price-label">原价</span>
+            <span class="price-value">¥{{ formatPrice(getSelectedPrice()) }}</span>
+          </div>
+          <div v-if="couponApplied && couponDiscount > 0" class="price-row discount-row">
+            <span class="price-label">优惠券折扣</span>
+            <span class="price-value discount">-¥{{ formatPrice(couponDiscount) }}</span>
+          </div>
+          <div class="price-row total-row">
+            <span class="price-label">最终价格</span>
+            <span class="price-value total">¥{{ formatPrice(calculateFinalPrice(getSelectedPrice())) }}</span>
+          </div>
+        </div>
+
+        <!-- 购买按钮 -->
+        <div class="purchase-actions">
+          <button
+            :class="['purchase-button', { 'btn-loading': purchasing }]"
+            :disabled="!selectedPeriod || !hasAnyPrice(selectedPlan) || purchasing"
+            @click="confirmPurchase"
+          >
+            <span v-if="isCurrentPlan(selectedPlan) && selectedPlan.renew">确认续费</span>
+            <span v-else>确认购买</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 错误状态 -->
+    <div v-else class="error-container">
+      <n-empty description="套餐不存在或已下架">
+        <template #extra>
+          <n-button @click="goBack">返回套餐列表</n-button>
+        </template>
+      </n-empty>
+    </div>
+
+    <!-- 购买确认对话框 -->
+    <PurchaseConfirmDialog
+      v-model:show="showConfirmModal"
+      :plan="confirmModalData.plan"
+      :period="confirmModalData.period"
+      :original-price="confirmModalData.originalPrice"
+      :final-price="confirmModalData.finalPrice"
+      :coupon-code="confirmModalData.couponCode"
+      :coupon-discount="confirmModalData.couponDiscount"
+      :loading="loading"
+      @confirm="handleConfirmPurchase"
+      @cancel="handleCancelPurchase"
+    />
+
+    <!-- 支付方式选择模态框 -->
+    <Teleport to="body">
+      <div v-if="showPaymentMethodModal" class="modal-overlay" @click="showPaymentMethodModal = false">
+        <div class="modal-content payment-modal" @click.stop>
+          <div class="modal-header">
+            <h3>选择支付方式</h3>
+            <button class="modal-close-btn" @click="showPaymentMethodModal = false">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <div class="payment-order-info">
+              <div class="order-summary">
+                <div class="summary-row">
+                  <span class="summary-label">订单号</span>
+                  <span class="summary-value">{{ paymentTradeNo }}</span>
+                </div>
+                <div class="summary-row">
+                  <span class="summary-label">支付金额</span>
+                  <span class="payment-amount">¥{{ (paymentAmount / 100).toFixed(2) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="payment-methods-section">
+              <h4>请选择支付方式</h4>
+              <div class="payment-methods-grid">
+                <button
+                  v-for="method in paymentMethods"
+                  :key="method.id"
+                  :class="['payment-method-item', { 'selected': selectedPaymentMethod?.id === method.id }]"
+                  @click="handlePaymentMethodSelect(method)"
+                  :disabled="paymentLoading"
+                >
+                  <div class="payment-method-icon">
+                    <img v-if="method.icon" :src="method.icon" :alt="method.name" />
+                    <div v-else class="payment-method-placeholder">
+                      {{ method.name.charAt(0) }}
+                    </div>
+                  </div>
+                  <div class="payment-method-info">
+                    <div class="payment-method-name">{{ method.name }}</div>
+                    <div v-if="method.handling_fee_fixed || method.handling_fee_percent" class="payment-method-fee">
+                      <span v-if="method.handling_fee_fixed">手续费: ¥{{ (method.handling_fee_fixed / 100).toFixed(2) }}</span>
+                      <span v-if="method.handling_fee_percent">手续费: {{ method.handling_fee_percent }}%</span>
+                    </div>
+                  </div>
+                  <div v-if="selectedPaymentMethod?.id === method.id" class="payment-method-check">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <path d="M20 6L9 17L4 12" stroke="#66c9b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer payment-modal-footer">
+            <button class="btn-base btn-large btn-danger" @click="showPaymentMethodModal = false">
+              取消支付
+            </button>
+            <button
+              class="btn-base btn-large btn-primary"
+              @click="confirmPayment"
+              :disabled="!selectedPaymentMethod || paymentLoading"
+            >
+              {{ paymentLoading ? '处理中...' : '确认支付' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- 支付二维码模态框 - 桌面端 -->
+    <DesktopModal
+      v-if="showPaymentModal && !shouldUseMobileLayout()"
+      :show="true"
+      title="扫码支付"
+      max-width="400px"
+      @update:show="showPaymentModal = false"
+      @close="showPaymentModal = false"
+    >
+      <div class="payment-info">
+        <div class="payment-amount">
+          <span class="amount-label">支付金额</span>
+          <span class="amount-value">¥{{ formatPrice(paymentAmount) }}</span>
+        </div>
+        <div class="payment-order">
+          <span class="order-label">订单号</span>
+          <span class="order-value">{{ paymentTradeNo }}</span>
+        </div>
+      </div>
+      <div class="qrcode-container">
+        <div class="qrcode-wrapper">
+          <img
+            v-if="qrCodeImageUrl"
+            :src="qrCodeImageUrl"
+            alt="支付二维码"
+            class="qrcode-image"
+
+            @error="handleQrCodeError"
+          />
+          <div v-if="!paymentQrCode" class="qrcode-error">
+            二维码URL为空
+          </div>
+          <div v-if="qrCodeError" class="qrcode-error">
+            二维码生成失败
+            <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+          </div>
+          <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" class="qrcode-loading">
+            正在生成二维码...
+          </div>
+        </div>
+        <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+        <div class="qrcode-fallback">
+          <p class="fallback-text">如果二维码无法显示，请点击下方链接：</p>
+          <button @click="openPaymentUrl" class="btn-base btn-medium btn-primary">
+            打开支付链接
+          </button>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="qrcode-modal-actions">
+          <button class="qrcode-btn qrcode-btn-secondary" @click="showPaymentModal = false">
+            关闭支付
+          </button>
+          <button class="qrcode-btn qrcode-btn-primary" @click="checkPaymentStatus">
+            检查支付状态
+          </button>
+        </div>
+      </template>
+    </DesktopModal>
+
+    <!-- 支付二维码模态框 - 移动端 -->
+    <MobileSheet
+      v-if="showPaymentModal && shouldUseMobileLayout()"
+      :show="true"
+      title="扫码支付"
+      @update:show="showPaymentModal = false"
+      @close="showPaymentModal = false"
+    >
+      <div class="mobile-qrcode-content">
+        <div class="payment-info">
+          <div class="payment-amount">
+            <span class="amount-label">支付金额</span>
+            <span class="amount-value">¥{{ formatPrice(paymentAmount) }}</span>
+          </div>
+          <div class="payment-order">
+            <span class="order-label">订单号</span>
+            <span class="order-value">{{ paymentTradeNo }}</span>
+          </div>
+        </div>
+        <div class="qrcode-container">
+          <div class="qrcode-wrapper">
+            <img
+              v-if="qrCodeImageUrl"
+              :src="qrCodeImageUrl"
+              alt="支付二维码"
+              class="qrcode-image"
+
+              @error="handleQrCodeError"
+            />
+            <div v-if="!paymentQrCode" class="qrcode-error">
+              二维码URL为空
+            </div>
+            <div v-if="qrCodeError" class="qrcode-error">
+              二维码生成失败
+              <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+            </div>
+            <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" class="qrcode-loading">
+              正在生成二维码...
+            </div>
+          </div>
+          <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+          <div class="qrcode-fallback">
+            <button @click="openPaymentUrl" class="btn-base btn-large btn-success btn-block">
+              打开支付宝APP
+            </button>
+          </div>
+        </div>
+        <div class="mobile-qrcode-actions">
+          <button class="qrcode-btn qrcode-btn-secondary qrcode-btn-mobile" @click="showPaymentModal = false">
+            关闭支付
+          </button>
+          <button class="qrcode-btn qrcode-btn-primary qrcode-btn-mobile" @click="checkPaymentStatus">
+            检查支付状态
+          </button>
+        </div>
+      </div>
+    </MobileSheet>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useMessage } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
+import { apiClient, type Plan, type CouponCheckResponse } from '@/api/client'
+import { shouldUseMobileLayout } from '@/utils/deviceDetection'
+import PurchaseConfirmDialog from '@/components/PurchaseConfirmDialog.vue'
+import DesktopModal from '@/components/DesktopModal.vue'
+import MobileSheet from '@/components/MobileSheet.vue'
+import QRCode from 'qrcode'
+
+const router = useRouter()
+const route = useRoute()
+const message = useMessage()
+const authStore = useAuthStore()
+
+// 状态
+const loading = ref(true)
+const purchasing = ref(false)
+const selectedPlan = ref<Plan | null>(null)
+const selectedPeriod = ref<string>('')
+const couponCode = ref('')
+const couponLoading = ref(false)
+const couponApplied = ref(false)
+const couponDiscount = ref(0)
+const couponInfo = ref<CouponCheckResponse | null>(null)
+const showConfirmModal = ref(false)
+const confirmModalData = ref({
+  type: 'purchase' as 'purchase' | 'free',
+  plan: null as Plan | null,
+  period: '',
+  originalPrice: 0,
+  finalPrice: 0,
+  couponCode: '',
+  couponDiscount: 0
+})
+
+// 支付相关状态
+const showPaymentModal = ref(false)
+const showPaymentMethodModal = ref(false)
+const paymentMethods = ref<any[]>([])
+const selectedPaymentMethod = ref<any>(null)
+const paymentLoading = ref(false)
+const paymentQrCode = ref('')
+const paymentTradeNo = ref('')
+const paymentAmount = ref(0)
+const qrCodeError = ref(false)
+const qrCodeImageUrl = ref('')
+
+// 计算属性
+const availablePeriods = computed(() => {
+  if (!selectedPlan.value) return []
+
+  const periods = []
+
+  if (selectedPlan.value.month_price !== null) {
+    periods.push({
+      key: 'month',
+      name: '月付',
+      price: selectedPlan.value.month_price,
+      discount: null,
+      available: true
+    })
+  }
+
+  if (selectedPlan.value.quarter_price !== null) {
+    periods.push({
+      key: 'quarter',
+      name: '季付',
+      price: selectedPlan.value.quarter_price,
+      discount: null,
+      available: true
+    })
+  }
+
+  if (selectedPlan.value.half_year_price !== null) {
+    periods.push({
+      key: 'half_year',
+      name: '半年付',
+      price: selectedPlan.value.half_year_price,
+      discount: null,
+      available: true
+    })
+  }
+
+  if (selectedPlan.value.year_price !== null) {
+    periods.push({
+      key: 'year',
+      name: '年付',
+      price: selectedPlan.value.year_price,
+      discount: null,
+      recommended: true,
+      available: true
+    })
+  }
+
+  if (selectedPlan.value.two_year_price !== null) {
+    periods.push({
+      key: 'two_year',
+      name: '两年付',
+      price: selectedPlan.value.two_year_price,
+      discount: null,
+      available: true
+    })
+  }
+
+  if (selectedPlan.value.three_year_price !== null) {
+    periods.push({
+      key: 'three_year',
+      name: '三年付',
+      price: selectedPlan.value.three_year_price,
+      discount: null,
+      available: true
+    })
+  }
+
+  if (selectedPlan.value.onetime_price !== null) {
+    periods.push({
+      key: 'onetime',
+      name: '一次性',
+      price: selectedPlan.value.onetime_price,
+      discount: null,
+      available: true
+    })
+  }
+
+  return periods
+})
+
+// 获取当前选择的周期信息
+const selectedPeriodInfo = computed(() => {
+  if (!selectedPeriod.value || !availablePeriods.value.length) return null
+  return availablePeriods.value.find(period => period.key === selectedPeriod.value) || null
+})
+
+// 初始化
+onMounted(async () => {
+  if (!authStore.isAuthenticated) {
+    router.push('/login')
+    return
+  }
+
+  const planId = route.params.planId as string
+  if (!planId) {
+    message.error('套餐ID无效')
+    router.push('/plans')
+    return
+  }
+
+  try {
+    await loadPlan(planId)
+  } catch (error: any) {
+    message.error(getChineseErrorMessage(error, '加载套餐失败，请重试'))
+  } finally {
+    loading.value = false
+  }
+})
+
+// 加载套餐信息
+const loadPlan = async (planId: string) => {
+  const plans = await apiClient.getPlans()
+  selectedPlan.value = plans.find(plan => plan.id.toString() === planId) || null
+
+  if (!selectedPlan.value) {
+    throw new Error('套餐不存在')
+  }
+
+  // 自动选择默认订阅周期
+  selectDefaultPeriod()
+}
+
+// 选择默认订阅周期
+const selectDefaultPeriod = () => {
+  if (!selectedPlan.value || selectedPeriod.value) return
+
+  // 优先级顺序：年付 > 季付 > 月付 > 半年付 > 两年付 > 三年付 > 一次性
+  const priorityOrder = ['year', 'quarter', 'month', 'half_year', 'two_year', 'three_year', 'onetime']
+
+  for (const period of priorityOrder) {
+    const priceField = `${period}_price` as keyof Plan
+    if (selectedPlan.value[priceField] !== null) {
+      selectedPeriod.value = period
+      break
+    }
+  }
+}
+
+// 返回套餐列表
+const goBack = () => {
+  router.push('/plans')
+}
+
+// 判断是否为当前套餐
+const isCurrentPlan = (plan: Plan) => {
+  const userPlanId = authStore.user?.plan_id
+  return userPlanId === plan.id
+}
+
+// 检查套餐是否有任何价格（包括免费）
+const hasAnyPrice = (plan: Plan) => {
+  return plan.month_price !== null ||
+         plan.quarter_price !== null ||
+         plan.half_year_price !== null ||
+         plan.year_price !== null ||
+         plan.two_year_price !== null ||
+         plan.three_year_price !== null ||
+         plan.onetime_price !== null
+}
+
+// 格式化流量
+const formatTraffic = (transferEnable: number) => {
+  if (!transferEnable) return '0 GB'
+  // 根据API文档，transfer_enable直接就是GB数值
+  return `${transferEnable} GB`
+}
+
+// 格式化价格
+const formatPrice = (price: number) => {
+  if (price === null || price === undefined) return '0.00'
+  return (price / 100).toFixed(2)
+}
+
+// 通用错误处理函数
+const getChineseErrorMessage = (error: any, defaultMessage: string = '操作失败') => {
+  const originalError = error.response?.data?.message || error.message || defaultMessage
+
+  // 错误信息中文映射
+  const errorMap: Record<string, string> = {
+    'Network Error': '网络连接失败，请检查网络连接',
+    'timeout': '请求超时，请稍后重试',
+    'Request failed with status code 400': '请求参数错误',
+    'Request failed with status code 401': '身份验证失败，请重新登录',
+    'Request failed with status code 403': '权限不足，无法执行此操作',
+    'Request failed with status code 404': '请求的资源不存在',
+    'Request failed with status code 500': '服务器内部错误，请稍后重试',
+    'Request failed with status code 502': '服务器网关错误，请稍后重试',
+    'Request failed with status code 503': '服务暂时不可用，请稍后重试',
+    'Request failed with status code 504': '服务器响应超时，请稍后重试',
+    'Payment method not found': '支付方式不存在或已停用',
+    'Order not found': '订单不存在或已失效',
+    'Order already paid': '订单已支付，无需重复支付',
+    'Insufficient balance': '余额不足，请充值后重试',
+    'Payment gateway error': '支付网关错误，请稍后重试',
+    'Invalid payment method': '无效的支付方式',
+    'Order expired': '订单已过期，请重新下单',
+    'User not found': '用户不存在',
+    'Plan not found': '套餐不存在或已下架',
+    'Coupon not found': '优惠券不存在或已失效',
+    'Coupon expired': '优惠券已过期',
+    'Coupon used': '优惠券已被使用'
+  }
+
+  // 查找匹配的中文错误信息
+  for (const [englishError, chineseMessage] of Object.entries(errorMap)) {
+    if (originalError.toLowerCase().includes(englishError.toLowerCase())) {
+      return chineseMessage
+    }
+  }
+
+  return originalError
+}
+
+// 格式化速度
+const formatSpeed = (speed: number) => {
+  if (speed >= 1000) {
+    return `${(speed / 1000).toFixed(1)}Gbps`
+  }
+  return `${speed}Mbps`
+}
+
+// 选择订阅周期
+const selectPeriod = (period: string) => {
+  if (selectedPeriod.value === period) {
+    selectedPeriod.value = ''
+  } else {
+    selectedPeriod.value = period
+  }
+}
+
+// 获取选中周期的价格
+const getSelectedPrice = () => {
+  if (!selectedPlan.value || !selectedPeriod.value) return 0
+  const priceField = `${selectedPeriod.value}_price` as keyof Plan
+  return selectedPlan.value[priceField] as number || 0
+}
+
+// 计算最终价格
+const calculateFinalPrice = (originalPrice: number) => {
+  if (couponApplied.value && couponDiscount.value > 0) {
+    return Math.max(0, originalPrice - couponDiscount.value)
+  }
+  return originalPrice
+}
+
+// 应用优惠券
+const applyCoupon = async () => {
+  if (!couponCode.value.trim()) {
+    message.warning('请输入优惠券代码')
+    return
+  }
+
+  couponLoading.value = true
+  try {
+    const response = await apiClient.checkCoupon(couponCode.value.trim())
+    couponInfo.value = response
+    couponDiscount.value = response.value || 0
+    couponApplied.value = true
+    message.success('优惠券应用成功')
+  } catch (error: any) {
+    message.error(getChineseErrorMessage(error, '优惠券无效'))
+    couponCode.value = ''
+    couponDiscount.value = 0
+    couponApplied.value = false
+    couponInfo.value = null
+  } finally {
+    couponLoading.value = false
+  }
+}
+
+// 确认购买
+const confirmPurchase = () => {
+  if (!selectedPlan.value || !selectedPeriod.value) return
+
+  const originalPrice = getSelectedPrice()
+  const finalPrice = calculateFinalPrice(originalPrice)
+
+  confirmModalData.value = {
+    type: finalPrice === 0 ? 'free' : 'purchase',
+    plan: selectedPlan.value,
+    period: selectedPeriod.value,
+    originalPrice,
+    finalPrice,
+    couponCode: couponCode.value.trim(),
+    couponDiscount: couponDiscount.value
+  }
+
+  showConfirmModal.value = true
+}
+
+// 处理确认购买
+const handleConfirmPurchase = async () => {
+  if (!selectedPlan.value || !selectedPeriod.value) return
+
+  purchasing.value = true
+
+  // 立即关闭确认模态框
+  showConfirmModal.value = false
+
+  try {
+    await purchasePlan(selectedPlan.value, selectedPeriod.value)
+    // 不在这里显示成功消息，让purchasePlan函数自己处理
+  } catch (error: any) {
+    message.error(getChineseErrorMessage(error, '购买失败，请重试'))
+  } finally {
+    purchasing.value = false
+  }
+}
+
+// 处理取消购买
+const handleCancelPurchase = () => {
+  showConfirmModal.value = false
+}
+
+// 处理支付方式选择
+const handlePaymentMethodSelect = (method: any) => {
+  selectedPaymentMethod.value = method
+}
+
+// 确认支付
+const confirmPayment = async () => {
+  if (!selectedPaymentMethod.value || !paymentTradeNo.value) {
+    message.error('请选择支付方式')
+    return
+  }
+
+  paymentLoading.value = true
+
+  try {
+    await processPayment(paymentTradeNo.value, selectedPaymentMethod.value)
+    // 关闭支付方式选择模态框
+    showPaymentMethodModal.value = false
+  } catch (error: any) {
+    const errorMessage = getChineseErrorMessage(error, '支付处理失败，请重试')
+    message.error(errorMessage)
+  } finally {
+    paymentLoading.value = false
+  }
+}
+
+// 检测是否为移动端
+const isMobileDevice = () => {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+}
+
+// 处理支付
+const processPayment = async (tradeNo: string, method: any) => {
+  try {
+
+    message.loading('正在处理支付...')
+
+    // 调用支付API
+    const paymentResult = await apiClient.checkoutOrder(tradeNo, method.id)
+
+    message.destroyAll()
+
+    // 检测设备类型
+    const isMobile = isMobileDevice()
+
+    if (paymentResult.type === 1) {
+      // 跳转支付 - 移动端和桌面端都直接跳转
+      window.location.href = paymentResult.data
+      message.info('正在跳转到支付页面，请完成支付')
+    } else if (paymentResult.type === 0) {
+      // 二维码支付
+      if (!paymentResult.data) {
+        throw new Error('支付链接为空，请重试')
+      }
+
+      if (isMobile) {
+        // 移动端直接跳转到支付链接
+        window.location.href = paymentResult.data
+        message.info('正在跳转到支付应用，请完成支付')
+      } else {
+        // 桌面端生成二维码
+        await generatePaymentQRCode(paymentResult.data)
+      }
+    } else {
+      message.error('未知的支付类型，请重试')
+    }
+
+  } catch (error: any) {
+    message.destroyAll()
+    const errorMessage = getChineseErrorMessage(error, '支付处理失败，请重试')
+    message.error(errorMessage)
+  }
+}
+
+// 生成二维码图片URL
+const generateQrCodeUrl = async (text: string): Promise<string> => {
+  try {
+    const url = await QRCode.toDataURL(text, {
+      width: 200,
+      margin: 2,
+      color: {
+        dark: '#000000',
+        light: '#FFFFFF'
+      }
+    })
+    return url
+  } catch (error) {
+    throw error
+  }
+}
+
+// 生成支付二维码并显示模态框
+const generatePaymentQRCode = async (paymentUrl: string) => {
+  try {
+    // 设置支付相关状态
+    paymentQrCode.value = paymentUrl
+
+    // 生成二维码图片
+    qrCodeImageUrl.value = await generateQrCodeUrl(paymentUrl)
+    qrCodeError.value = false
+
+    // 显示支付模态框
+    showPaymentModal.value = true
+    message.info('请使用支付宝扫描二维码完成支付')
+  } catch (error) {
+    qrCodeError.value = true
+
+    // 即使生成失败也显示模态框，用户可以使用备用方案
+    showPaymentModal.value = true
+    message.warning('二维码生成失败，请点击下方按钮直接打开支付链接')
+  }
+}
+
+// 处理二维码错误
+const handleQrCodeError = () => {
+  qrCodeError.value = true
+}
+
+// 重试生成二维码
+const retryQrCode = async () => {
+  qrCodeError.value = false
+  qrCodeImageUrl.value = ''
+
+  if (paymentQrCode.value) {
+    try {
+      const imageUrl = await generateQrCodeUrl(paymentQrCode.value)
+      qrCodeImageUrl.value = imageUrl
+    } catch (error) {
+      qrCodeError.value = true
+    }
+  }
+}
+
+// 打开支付链接
+const openPaymentUrl = () => {
+  if (!paymentQrCode.value) {
+    message.error('支付链接为空')
+    return
+  }
+
+  window.open(paymentQrCode.value, '_blank')
+  message.info('已在新窗口打开支付链接')
+}
+
+// 检查支付状态
+const checkPaymentStatus = async () => {
+  if (!paymentTradeNo.value) return
+
+  try {
+    message.loading('正在检查支付状态...')
+
+    const status = await apiClient.checkOrderStatus(paymentTradeNo.value)
+    message.destroyAll()
+
+    if (status === 1 || status === 3) {
+      // 支付成功
+      message.success('支付成功！套餐已激活')
+      showPaymentModal.value = false
+
+      // 刷新用户信息
+      await authStore.fetchUserInfo()
+      // 不跳转，留在当前页面
+    } else if (status === 0) {
+      // 仍未支付
+      message.warning('订单尚未支付，请继续扫码支付')
+    } else if (status === 2) {
+      // 订单已取消
+      message.error('订单已取消')
+      showPaymentModal.value = false
+    } else {
+      message.info('订单状态未知，请稍后再试')
+    }
+
+  } catch (error: any) {
+    message.destroyAll()
+
+    const errorMessage = getChineseErrorMessage(error, '检查支付状态失败')
+    message.error(`检查支付状态失败: ${errorMessage}`)
+  }
+}
+
+// 购买套餐逻辑（从Plans.vue复制）
+const purchasePlan = async (plan: Plan, period: string) => {
+  const cycleMap = {
+    month: 'month_price',
+    quarter: 'quarter_price',
+    half_year: 'half_year_price',
+    year: 'year_price',
+    two_year: 'two_year_price',
+    three_year: 'three_year_price',
+    onetime: 'onetime_price'
+  }
+
+  const cycle = cycleMap[period as keyof typeof cycleMap]
+  const priceField = `${period}_price` as keyof Plan
+  const price = plan[priceField] as number
+
+  const finalPrice = couponApplied.value && couponDiscount.value > 0
+    ? Math.max(0, price - couponDiscount.value)
+    : price
+
+  const orderData = {
+    plan_id: plan.id,
+    period: cycle,
+    coupon_code: couponApplied.value ? couponCode.value.trim() : undefined
+  }
+
+  message.loading('正在创建订单...')
+  const tradeNo = await apiClient.createOrder(orderData)
+  message.destroyAll()
+
+  // 如果最终价格为0（包括优惠券导致的0元），自动完成支付
+  if (finalPrice === 0) {
+    message.success(`订单创建成功！订单号: ${tradeNo}`)
+    message.loading('正在激活免费订单...')
+
+    try {
+      // 对于0元订单，尝试多种支付方式
+      // 方案1: 尝试使用余额支付 (method: 0 通常表示余额)
+      try {
+        await apiClient.checkoutOrder(tradeNo, 0)
+
+        message.destroyAll()
+        if (couponApplied.value && couponDiscount.value > 0) {
+          message.success('优惠券订单已激活！享受免费服务！')
+        } else {
+          message.success('免费套餐已激活！')
+        }
+
+        // 刷新用户信息
+        await authStore.fetchUserInfo()
+        return
+      } catch (balanceError) {
+        // 余额支付失败，尝试其他方式
+      }
+
+      // 方案2: 获取支付方式列表
+      const paymentMethods = await apiClient.getPaymentMethods()
+
+      if (paymentMethods && paymentMethods.length > 0) {
+        await apiClient.checkoutOrder(tradeNo, paymentMethods[0].id)
+
+        message.destroyAll()
+        if (couponApplied.value && couponDiscount.value > 0) {
+          message.success('优惠券订单已激活！享受免费服务！')
+        } else {
+          message.success('免费套餐已激活！')
+        }
+
+        // 刷新用户信息
+        await authStore.fetchUserInfo()
+        return
+      } else {
+        // 方案3: 提示用户手动处理
+        message.destroyAll()
+        if (couponApplied.value && couponDiscount.value > 0) {
+          message.warning('优惠券订单已创建，请到后台手动激活订单，或联系管理员配置支付方式')
+        } else {
+          message.warning('免费套餐订单已创建，请到后台手动激活订单，或联系管理员配置支付方式')
+        }
+      }
+    } catch (error: any) {
+      message.destroyAll()
+      if (couponApplied.value && couponDiscount.value > 0) {
+        message.error(`优惠券订单激活失败: ${getChineseErrorMessage(error)}`)
+      } else {
+        message.error(`免费套餐激活失败: ${getChineseErrorMessage(error)}`)
+      }
+    }
+  } else {
+    // 付费套餐，先获取订单详情检查余额使用情况
+    try {
+      const orderDetail = await apiClient.getOrderDetail(tradeNo)
+
+      if (orderDetail.balance_amount! > 0 && orderDetail.total_amount === 0) {
+        // 余额完全支付，但需要调用支付接口完成订单
+        message.loading('正在完成余额支付...')
+
+        try {
+          // 调用支付接口完成0元订单
+          await apiClient.checkoutOrder(tradeNo, 0)
+          message.destroyAll()
+          message.success(`余额支付成功！已使用余额 ¥${(orderDetail.balance_amount! / 100).toFixed(2)}`)
+          await authStore.fetchUserInfo()
+          return
+        } catch (error) {
+          message.destroyAll()
+          message.error('余额支付失败，请重试')
+          return
+        }
+      } else if (orderDetail.balance_amount! > 0 && orderDetail.total_amount > 0) {
+        // 使用了部分余额，还需要支付剩余金额
+        message.info(`已使用余额支付 ¥${(orderDetail.balance_amount! / 100).toFixed(2)}，剩余需要支付：¥${(orderDetail.total_amount / 100).toFixed(2)}`)
+
+        // 等待一下让用户看到余额使用信息，然后显示支付方式加载
+        await new Promise(resolve => setTimeout(resolve, 1500))
+
+        // 获取支付方式并显示选择模态框
+        try {
+          message.loading('正在加载支付方式，请稍候...', { duration: 0 })
+          const availablePaymentMethods = await apiClient.getPaymentMethods()
+          message.destroyAll()
+
+          if (availablePaymentMethods.length === 0) {
+            message.error('没有可用的支付方式，请联系管理员')
+            return
+          }
+
+          // 设置支付相关状态
+          paymentMethods.value = availablePaymentMethods
+          paymentTradeNo.value = tradeNo
+          paymentAmount.value = orderDetail.total_amount
+
+          // 显示支付方式选择模态框
+          showPaymentMethodModal.value = true
+          message.success('支付方式加载完成，请选择支付方式')
+          return
+
+        } catch (error: any) {
+          message.destroyAll()
+
+          const errorMessage = getChineseErrorMessage(error, '支付处理失败')
+          message.error(`支付处理失败: ${errorMessage}`)
+          return
+        }
+      } else {
+        // 没有使用余额，需要正常支付
+        message.success(`订单创建成功！订单号: ${tradeNo}`)
+
+        // 等待一下让用户看到订单创建成功信息，然后显示支付方式加载
+        await new Promise(resolve => setTimeout(resolve, 1500))
+
+        // 获取支付方式并显示选择模态框
+        message.loading('正在加载支付方式，请稍候...', { duration: 0 })
+
+        try {
+          const availablePaymentMethods = await apiClient.getPaymentMethods()
+          message.destroyAll()
+
+          if (availablePaymentMethods.length === 0) {
+            message.error('没有可用的支付方式，请联系管理员')
+            return
+          }
+
+          // 设置支付相关状态
+          paymentMethods.value = availablePaymentMethods
+          paymentTradeNo.value = tradeNo
+          paymentAmount.value = orderDetail.total_amount
+
+          // 显示支付方式选择模态框
+          showPaymentMethodModal.value = true
+          message.success('支付方式加载完成，请选择支付方式')
+          return
+        } catch (error) {
+          message.destroyAll()
+          message.error('加载支付方式失败，请重试')
+          throw error
+        }
+      }
+    } catch (error: any) {
+      message.error(getChineseErrorMessage(error, '获取订单详情失败，请重试'))
+      return
+    }
+  }
+}
+</script>
+
+<style scoped>
+@import '@/styles/components/buttons.scss';
+.purchase-plan-page {
+  min-height: 100vh;
+  background: #ffffff;
+  padding: 20px;
+}
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+/* 返回按钮样式现在使用通用样式 */
+
+
+
+.loading-container, .error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 20px;
+  text-align: center;
+}
+
+.loading-container p {
+  margin-top: 16px;
+  color: #666;
+}
+
+.purchase-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+  .purchase-content {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .purchase-plan-page {
+    padding: 16px;
+  }
+}
+
+.plan-info-card, .purchase-options {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(10px);
+}
+
+.plan-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.plan-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: #333;
+}
+
+.plan-badges {
+  display: flex;
+  gap: 8px;
+}
+
+.current-badge, .renewable-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.current-badge {
+  background: #e8f5e8;
+  color: #2e7d32;
+}
+
+.renewable-badge {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.plan-specs {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.spec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.spec-item:last-child {
+  border-bottom: none;
+}
+
+.spec-label {
+  color: #666;
+  font-size: 14px;
+}
+
+.spec-value {
+  color: #333;
+  font-weight: 500;
+}
+
+.plan-description {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.plan-description h3 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+}
+
+.description-content {
+  color: #666;
+  line-height: 1.6;
+}
+
+.option-section {
+  margin-bottom: 24px;
+}
+
+.option-section:last-child {
+  margin-bottom: 0;
+}
+
+.option-section h3 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+/* 当前选择提示卡片 */
+.current-selection-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: linear-gradient(135deg, #e3f2fd 0%, #f0f8ff 100%);
+  border: 1px solid #2196f3;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(33, 150, 243, 0.1);
+}
+
+.selection-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #2196f3;
+  border-radius: 50%;
+  color: white;
+  flex-shrink: 0;
+}
+
+.selection-info {
+  flex: 1;
+}
+
+.selection-label {
+  display: block;
+  font-size: 12px;
+  color: #1976d2;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.selection-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.selection-period {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1976d2;
+}
+
+.selection-price {
+  font-size: 16px;
+  font-weight: 600;
+  color: #66c9b3;
+}
+
+.period-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.period-option {
+  padding: 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #fff;
+}
+
+.period-option:hover {
+  border-color: #66c9b3;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 201, 179, 0.2);
+}
+
+.period-option.selected {
+  border-color: #66c9b3;
+  background: rgba(102, 201, 179, 0.1);
+}
+
+.period-option.recommended {
+  border-color: #ff9800;
+  position: relative;
+}
+
+.period-option.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.recommended-badge {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  background: #ff9800;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.period-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.period-name {
+  font-weight: 500;
+  color: #333;
+}
+
+.period-price {
+  font-weight: 600;
+  color: #66c9b3;
+  font-size: 16px;
+}
+
+
+
+.coupon-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.coupon-header h3 {
+  margin: 0;
+  line-height: 1;
+}
+
+.coupon-icon {
+  width: 20px;
+  height: 20px;
+  color: #22C67F;
+  flex-shrink: 0;
+}
+
+.coupon-input-container {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #e9ecef;
+}
+
+.coupon-input-group {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.coupon-input-group .n-input {
+  flex: 1;
+}
+
+/* 优惠券应用按钮样式现在使用通用样式 */
+
+.coupon-success-card {
+  background: linear-gradient(135deg, #e8f5e8 0%, #f0f8f0 100%);
+  border: 1px solid #22C67F;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+
+.coupon-success-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.success-icon {
+  width: 16px;
+  height: 16px;
+  color: #22C67F;
+}
+
+.success-text {
+  color: #2e7d32;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.coupon-details {
+  padding-left: 24px;
+}
+
+.coupon-name {
+  color: #2e7d32;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.coupon-discount {
+  color: #22C67F;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.price-summary {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.price-row:last-child {
+  margin-bottom: 0;
+}
+
+.price-label {
+  color: #666;
+  font-size: 14px;
+}
+
+.price-value {
+  font-weight: 500;
+  color: #333;
+}
+
+.discount-row .price-value.discount {
+  color: #f44336;
+}
+
+.total-row {
+  padding-top: 8px;
+  border-top: 1px solid #e0e0e0;
+  margin-top: 8px;
+}
+
+.total-row .price-label {
+  font-weight: 600;
+  color: #333;
+  font-size: 16px;
+}
+
+.total-row .price-value.total {
+  font-weight: 600;
+  color: #66c9b3;
+  font-size: 18px;
+}
+
+/* 购买按钮样式现在使用通用样式 */
+.purchase-actions {
+  margin-top: 20px;
+}
+
+/* 支付模态框样式 */
+.payment-info {
+  margin-bottom: 20px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.payment-amount, .payment-order {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.payment-order {
+  margin-bottom: 0;
+}
+
+.amount-label, .order-label {
+  color: #666;
+  font-size: 14px;
+}
+
+.amount-value {
+  color: #22C67F;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.order-value {
+  color: #333;
+  font-size: 12px;
+  font-family: monospace;
+}
+
+.qrcode-container {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.qrcode-wrapper {
+  margin-bottom: 16px;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.qrcode-image {
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: 8px;
+}
+
+.qrcode-error, .qrcode-loading {
+  color: #666;
+  padding: 20px;
+}
+
+.retry-btn {
+  background: #ff4d4f;
+  color: #fff;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.retry-btn:hover {
+  background: #ff7875;
+}
+
+.qrcode-fallback {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.fallback-text {
+  color: #666;
+  font-size: 12px;
+  margin: 0 0 8px 0;
+}
+
+.payment-url-btn {
+  background: #1677FF;
+  color: #fff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+.payment-url-btn:hover {
+  background: #0958d9;
+}
+
+.payment-url-btn.mobile {
+  background: #22C67F;
+  padding: 16px 32px;
+  font-size: 16px;
+}
+
+.payment-url-btn.mobile:hover {
+  background: #1ea86f;
+}
+
+.qrcode-tip {
+  color: #666;
+  font-size: 14px;
+  margin: 0;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.modal-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.modal-btn.secondary {
+  background: #f0f0f0;
+  color: #666;
+}
+
+.modal-btn.primary {
+  background: #22C67F;
+  color: #fff;
+}
+
+.modal-btn:hover {
+  opacity: 0.8;
+}
+
+.mobile-qrcode-content {
+  padding: 16px;
+}
+
+.mobile-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.mobile-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.mobile-btn.secondary {
+  background: #f0f0f0;
+  color: #666;
+}
+
+.mobile-btn.primary {
+  background: #22C67F;
+  color: #fff;
+}
+
+/* 支付方式选择模态框样式 - 与Orders.vue保持一致 */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.modal-content {
+  background: white;
+  width: 100%;
+  max-width: 600px;
+  max-height: 80vh;
+  border-radius: 16px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 32px;
+  border-bottom: 1px solid #e5e7eb;
+  background: white;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.modal-close-btn {
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+  color: #6b7280;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-close-btn:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.modal-body {
+  flex: 1;
+  padding: 32px;
+  overflow-y: auto;
+}
+
+.modal-footer {
+  padding: 24px 32px;
+  border-top: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.payment-modal {
+  max-width: 500px !important;
+  width: 500px !important;
+}
+
+.payment-order-info {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.order-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.summary-label {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.summary-value {
+  font-size: 14px;
+  color: #374151;
+  font-weight: 600;
+  font-family: monospace;
+}
+
+.payment-amount {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ef4444;
+}
+
+.payment-methods-section h4 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 16px 0;
+}
+
+.payment-methods-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.payment-method-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+.payment-method-item:hover {
+  border-color: #66c9b3;
+  background: #f0fdf4;
+}
+
+.payment-method-item:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.payment-method-item.selected {
+  border-color: #66c9b3;
+  background: #f0fdf4;
+}
+
+.payment-method-check {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.payment-method-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f4f6;
+}
+
+.payment-method-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.payment-method-placeholder {
+  font-size: 18px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.payment-method-info {
+  flex: 1;
+}
+
+.payment-method-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 4px;
+}
+
+.payment-method-fee {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.payment-modal-footer {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.payment-modal-footer .btn-base {
+  min-width: 120px;
+}
+
+/* 扫码支付模态框按钮优化 */
+.qrcode-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.mobile-qrcode-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.qrcode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 140px;
+  text-decoration: none;
+}
+
+.qrcode-btn-mobile {
+  width: 100%;
+  min-width: auto;
+  padding: 14px 20px;
+  font-size: 15px;
+}
+
+.qrcode-btn-primary {
+  background: linear-gradient(135deg, #66c9b3 0%, #5bb8a5 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(102, 201, 179, 0.3);
+}
+
+.qrcode-btn-primary:hover {
+  background: linear-gradient(135deg, #5bb8a5 0%, #4fa896 100%);
+  box-shadow: 0 4px 12px rgba(102, 201, 179, 0.4);
+  transform: translateY(-1px);
+}
+
+.qrcode-btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(102, 201, 179, 0.3);
+}
+
+.qrcode-btn-secondary {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border: none;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+.qrcode-btn-secondary:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+}
+
+.qrcode-btn-secondary:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.qrcode-btn .btn-icon {
+  flex-shrink: 0;
+}
+
+/* 移动端按钮优化 */
+@media (max-width: 768px) {
+  .qrcode-btn-mobile {
+    padding: 16px 20px;
+    font-size: 16px;
+    border-radius: 10px;
+  }
+
+  .mobile-qrcode-actions {
+    gap: 16px;
+    padding: 20px 0;
+  }
+}
+</style>

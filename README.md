@@ -1,14 +1,18 @@
-# V2Board Theme Luck
+# V2Board Theme Clover
 
 <div align="center">
 
-![V2Board Theme Luck](https://img.shields.io/badge/V2Board-Theme_Luck-blue?style=for-the-badge)
+![V2Board Theme Clover](https://img.shields.io/badge/V2Board-Theme_Clover-10b981?style=for-the-badge)
+![Open Source](https://img.shields.io/badge/%E5%B7%B2%E5%BC%80%E6%BA%90-Open_Source-22c55e?style=for-the-badge)
 ![Vue 3](https://img.shields.io/badge/Vue-3.4+-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![Naive UI](https://img.shields.io/badge/Naive_UI-2.38+-18A058?style=for-the-badge)
 
-[![Telegram](https://img.shields.io/badge/Telegram-Theme_Luck-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/fluentboard666)
+[![Telegram](https://img.shields.io/badge/Telegram-Theme_Clover-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/fluentboard666)
+
+> 🍀 **开源声明：本主题现已正式开源！**
+> 完整的前端源码（Vue 3 + TypeScript + Vite）与本地 API 代理服务代码已全部开放至本仓库，欢迎自由下载、部署、学习与二次开发。
 
 # 🎨 V2board NexGen 主题
 
@@ -30,11 +34,11 @@
 - 技术支持：随时为您服务
 
 
-**现代化的 V2Board 主题 - Luck**
+**现代化的 V2Board / Xboard 开源前端主题 - Clover（原 Luck）**
 
-一个基于 Vue 3 + TypeScript + Naive UI 构建的现代化 V2Board 主题项目，理论支持V2BOARD和Xboard（未测试），提供优雅的用户体验和完整的功能支持。
+一个基于 Vue 3 + TypeScript + Tailwind CSS + Naive UI 构建的现代化开源主题项目，支持 V2Board 与 Xboard 双后端适配，提供薄荷绿玻璃拟态设计、深浅色切换、多语言支持与完整功能体验。
 
-[在线演示](https://nexgen.afeicloud.de)  · [问题反馈](https://github.com/your-username/v2board-theme-luck/issues) · [📢 TG频道](https://t.me/fluentboard666)
+[在线演示](https://nexgen.afeicloud.de)  · [问题反馈](https://github.com/q42602736/v2board-theme-clover/issues) · [📢 TG频道](https://t.me/fluentboard666)
 
 # 面板魔改服务
 
@@ -155,6 +159,22 @@ import { darkTheme } from 'naive-ui'
 - `MobileSheet` - 移动端弹出层
 - `MobileActionButtons` - 移动端操作按钮
 
+
+#### 0. 源码开发与构建（开源版）
+
+本主题已开源完整源码，克隆后即可直接本地运行或自行构建：
+
+```bash
+git clone https://github.com/q42602736/v2board-theme-clover.git
+cd v2board-theme-clover
+npm install
+
+# 本地开发（同时启动本地代理与 Vite）
+npm run dev
+
+# 生产构建（输出到 dist 目录并自动复制 server 文件）
+npm run build
+```
 
 #### 1. 静态部署
 
@@ -326,14 +346,14 @@ nano /www/wwwroot/your-domain.com/server/config.json
 
 ```bash
 # 一键下载并运行脚本（推荐方式）
-bash <(wget -qO- https://raw.githubusercontent.com/q42602736/v2board-theme-luck/main/v2board.sh)
+bash <(wget -qO- https://raw.githubusercontent.com/q42602736/v2board-theme-clover/main/v2board.sh)
 ```
 
 #### 2. 手动下载使用
 
 ```bash
 # 下载脚本到服务器
-wget https://raw.githubusercontent.com/q42602736/v2board-theme-luck/main/v2board.sh
+wget https://raw.githubusercontent.com/q42602736/v2board-theme-clover/main/v2board.sh
 chmod +x v2board.sh
 
 # 首次运行（会引导配置）
@@ -518,7 +538,7 @@ echo "0 */6 * * * /bin/bash /root/v2board.sh -S" >> /var/spool/cron/root
 
 
 ### 🤝 获取帮助
-- **问题反馈**: 在 [GitHub Issues](https://github.com/q42602736/v2board-theme-luck/issues) 提交 Bug 报告或功能请求
+- **问题反馈**: 在 [GitHub Issues](https://github.com/q42602736/v2board-theme-clover/issues) 提交 Bug 报告或功能请求
 - **技术讨论**: 加入我们的 Telegram 频道参与技术讨论
 - **文档支持**: 查看项目文档获取详细的使用指南
 

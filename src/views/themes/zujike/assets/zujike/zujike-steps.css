@@ -1,0 +1,256 @@
+/* Zujike主题 - 步骤区域样式 (步骤2-5) */
+/* {{ AURA-X: Fix - 将样式限定在 .zujike-theme 作用域下. Confirmed via zhi___(). }} */
+
+/* 步骤2 - 技术优势区域 */
+.zujike-theme .step-2 {
+  background: #fff;
+  position: relative;
+  -webkit-perspective: 1000px;
+  perspective: 1000px;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+.zujike-theme .step-2 * {
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+.zujike-theme .step-2 .ui-h-1 {
+  position: relative;
+  margin: 0 auto 48px;
+}
+
+.zujike-theme .step-2 ul {
+  max-width: 1270px;
+  margin: 0 auto;
+  font-weight: 200;
+  font-size: 0;
+  text-align: center;
+}
+
+.zujike-theme .step-2 ul li {
+  font-size: 21px;
+  display: inline-block;
+  vertical-align: top;
+  padding: 1em 0;
+  margin: 1em;
+  width: 370px;
+  -webkit-transition: -webkit-transform 1s ease;
+  transition: transform 1s ease;
+}
+
+.zujike-theme .step-2 ul li .icon {
+  font-size: 40px;
+  line-height: 80px;
+}
+
+.zujike-theme .step-2 ul li .icon i {
+  display: inline-block;
+  vertical-align: top;
+  width: 80px;
+  height: 80px;
+  margin-left: -10px;
+  margin-right: 10px;
+}
+
+.zujike-theme .step-2 ul li .icon big {
+  display: inline-block;
+  font-size: 52px;
+  font-weight: 500;
+  margin-right: 0.1em;
+}
+
+.zujike-theme .step-2 ul li .icon cite {
+  display: inline-block;
+  font-size: 32px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.zujike-theme .step-2 ul li h4 {
+  font-size: 28px;
+  line-height: 40px;
+  padding-bottom: 6px;
+  font-weight: 300;
+}
+
+.zujike-theme .step-2 ul li p {
+  font-size: 18px;
+  font-weight: 200;
+  opacity: 0.5;
+}
+
+.zujike-theme .step-2 ul li.feature-1 .icon i {
+  background-image: url('./icons/1.svg');
+}
+
+.zujike-theme .step-2 ul li.feature-2 .icon i {
+  background-image: url('./icons/2.svg');
+}
+
+.zujike-theme .step-2 ul li.feature-3 .icon i {
+  background-image: url('./icons/3.svg');
+}
+
+.zujike-theme .step-2 ul li.feature-4 .icon i {
+  background-image: url('./icons/4.svg');
+}
+
+.zujike-theme .step-2 ul li.feature-4 .icon big {
+  margin-right: 0.2em;
+}
+
+.zujike-theme .step-2 ul li.feature-5 .icon i {
+  background-image: url('./icons/5.svg');
+}
+
+.zujike-theme .step-2 ul li.feature-6 .icon i {
+  background-image: url('./icons/6.svg');
+}
+
+.zujike-theme .step-2 .after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  z-index: -1;
+  left: 50%;
+  width: 4000px;
+  height: 693px;
+  margin-left: -2000px;
+  background: #fff;
+  margin-top: -350px;
+  -webkit-transform: rotateZ(10deg);
+  transform: rotateZ(10deg);
+  -webkit-transition: -webkit-transform 0.3s ease;
+  transition: transform 0.3s ease;
+}
+
+.zujike-theme .step-2 .content {
+  -webkit-transform: none;
+  transform: none;
+  opacity: 1;
+  -webkit-transition: opacity 0.3s ease, -webkit-transform 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* 步骤3 - 服务购买区域 */
+.zujike-theme .step-3 {
+  -webkit-perspective: 1000px;
+  perspective: 1000px;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  padding-top: 240px;
+  -webkit-transition: -webkit-transform 0.3s ease, opacity 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  -webkit-transform: none;
+  transform: none;
+  opacity: 1;
+}
+
+.zujike-theme .step-3 * {
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+.zujike-theme .step-3 > ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 28px;
+  padding: 20px 0 40px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.zujike-theme .step-3 > ul > li {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  pointer-events: auto;
+  width: 340px;
+  max-width: 100%;
+  box-shadow: 0 24px 36px -16px rgba(3, 15, 134, 0.28);
+  border-radius: 12px;
+  margin: 0;
+  -webkit-transition: -webkit-transform 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.zujike-theme .step-3 > ul > li:hover {
+  -webkit-transform: translateY(-6px);
+  transform: translateY(-6px);
+}
+
+.zujike-theme .step-3 > ul > li .head {
+  padding: 1em 0;
+}
+
+.zujike-theme .step-3 > ul > li .head h5 {
+  font-size: 18px;
+  font-weight: 200;
+  opacity: 0.5;
+}
+
+.zujike-theme .step-3 > ul > li .head h4 big {
+  display: block;
+  line-height: 2;
+}
+
+.zujike-theme .step-3 > ul > li .head h4 small {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  opacity: 0.5;
+}
+
+.zujike-theme .step-3 > ul > li > ul {
+  display: block;
+  padding: 1em;
+  text-align: left;
+  font-size: 16px;
+}
+
+.zujike-theme .step-3 > ul > li > ul > li {
+  display: block;
+  padding: 0;
+  line-height: 38px;
+}
+
+.zujike-theme .step-3 > ul > li > ul > li i {
+  display: inline-block;
+  vertical-align: top;
+  width: 70px;
+  margin-right: 0.3em;
+  text-align: right;
+  font-weight: 200;
+  font-style: normal;
+  font-size: 14px;
+  opacity: 0.5;
+}
+
+.zujike-theme .step-3 > ul > li > ul > li b {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.zujike-theme .step-3 > ul > li .button {
+  display: block;
+  background: #2f7ddb;
+  color: #fff;
+  margin: auto 10px 10px;
+  border: 0;
+  line-height: 50px;
+  border-radius: 0.2em;
+  cursor: pointer;
+}
+
+.zujike-theme .step-3 .note {
+  color: #fff;
+  margin-bottom: 0;
+}
+
+/* 步骤4 - 端到端安全加密区域（样式由 ZujikeDefense.vue 统一控制，避免高优先级冲突） */
+
+/* 步骤5 - 页脚区域（样式由 ZujikeFooter.vue 统一控制，避免高优先级冲突） */

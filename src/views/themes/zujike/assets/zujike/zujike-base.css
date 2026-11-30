@@ -1,0 +1,184 @@
+/* Zujike主题 - 基础样式 (基于原始CSS解压和现代化) */
+/* {{ AURA-X: Fix - 将全局样式限定在 .zujike-theme 作用域下，避免污染其他页面. Confirmed via zhi___(). }} */
+
+/* 全局重置和基础样式 - 限定在 .zujike-theme 作用域 */
+.zujike-theme * {
+  box-sizing: border-box;
+}
+
+.zujike-theme form,
+.zujike-theme h1,
+.zujike-theme h2,
+.zujike-theme h3,
+.zujike-theme h4,
+.zujike-theme h5,
+.zujike-theme ol,
+.zujike-theme p,
+.zujike-theme ul {
+  margin: 0;
+}
+
+.zujike-theme ol,
+.zujike-theme ul {
+  padding: 0;
+  list-style-type: none;
+}
+
+.zujike-theme button,
+.zujike-theme input,
+.zujike-theme option,
+.zujike-theme select,
+.zujike-theme textarea {
+  font: inherit;
+}
+
+.zujike-theme h1,
+.zujike-theme h2,
+.zujike-theme h3,
+.zujike-theme h4 {
+  font-weight: 600;
+}
+
+.zujike-theme button:focus,
+.zujike-theme input:focus,
+.zujike-theme textarea:focus {
+  outline: 0;
+}
+
+.zujike-theme ::-moz-selection {
+  background: rgba(0, 149, 255, 0.1);
+}
+
+.zujike-theme ::selection {
+  background: rgba(0, 149, 255, 0.1);
+}
+
+.zujike-theme a {
+  text-decoration: none;
+  color: #007AFF;
+}
+
+.zujike-theme img {
+  border: 0;
+}
+
+/* 工具类 - 限定在 .zujike-theme 作用域 */
+.zujike-theme .l {
+  float: left;
+}
+
+.zujike-theme .r {
+  float: right;
+}
+
+.zujike-theme .c:after {
+  content: '.';
+  display: block;
+  height: 0;
+  clear: both;
+  visibility: hidden;
+}
+
+.zujike-theme .h {
+  opacity: 0;
+}
+
+.zujike-theme .none {
+  display: none;
+}
+
+/* 布局容器 */
+.zujike-theme .layout {
+  width: 1120px;
+  margin: auto;
+}
+
+/* 滚动条样式 */
+.zujike-theme [scroll] {
+  overflow: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overflow-scrolling: touch;
+}
+
+.zujike-theme [scroll]::-webkit-scrollbar {
+  width: 3px;
+  height: 6px;
+}
+
+.zujike-theme [scroll]::-webkit-scrollbar-thumb {
+  height: 40px;
+  background-color: rgba(140, 140, 140, 0.3);
+}
+
+.zujike-theme [scroll]::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(140, 140, 140, 0.5);
+}
+
+/* 开关组件样式 */
+.zujike-theme .switch {
+  width: 460px;
+  height: 55px;
+  position: relative;
+  margin: 25px auto 0;
+  cursor: pointer;
+  font-size: 1em;
+}
+
+.zujike-theme .switch input {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  z-index: 100;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* 导航样式 */
+.zujike-theme .span-1,
+.zujike-theme .span-2,
+.zujike-theme .span-3 {
+  display: inline-block;
+  vertical-align: middle;
+  color: #fff;
+  margin-left: 10px;
+  padding: 5px;
+}
+
+.zujike-theme .index-nav .active {
+  border: solid;
+  border-width: 2px;
+  border-radius: 5px;
+  font-size: 1.1em;
+}
+
+/* 响应式断点 */
+@media (max-height: 900px) {
+  .zujike-theme .tip {
+    display: none;
+  }
+}
+
+/* 通用UI组件 */
+.zujike-theme .ui-h {
+  text-align: center;
+  font-size: 60px;
+  line-height: 70px;
+  font-weight: 200;
+  min-width: 500px;
+}
+
+.zujike-theme .ui-h-2 {
+  color: #fff;
+}
+
+.zujike-theme .note {
+  box-sizing: border-box;
+  padding: 0 2em;
+  font-size: 18px;
+  line-height: 32px;
+}

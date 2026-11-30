@@ -1,0 +1,274 @@
+/* 通用按钮样式 - 支持桌面端和移动端 */
+
+/* 基础按钮样式 */
+.btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  text-decoration: none;
+  outline: none;
+  position: relative;
+  overflow: hidden;
+  
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+  
+  &:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+  
+  &:not(:disabled):active {
+    transform: translateY(0);
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  &:focus {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  &:focus-visible {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* 尺寸变体 */
+.btn-small {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+  
+  .btn-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.btn-medium {
+  padding: 8px 16px;
+  font-size: 14px;
+  
+  .btn-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.btn-large {
+  padding: 12px 24px;
+  font-size: 16px;
+  border-radius: 16px;
+  
+  .btn-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* 颜色主题 */
+.btn-primary {
+  background: linear-gradient(135deg, #66c9b3 0%, #84d2c1 100%);
+  color: #fff;
+  border: none;
+
+  &:not(:disabled):hover {
+    background: linear-gradient(135deg, #5bb8a5 0%, #76c4b3 100%);
+    box-shadow: 0 4px 12px rgba(102, 201, 179, 0.3);
+  }
+}
+
+.btn-secondary {
+  background: rgba(142, 142, 147, 0.1);
+  color: #1d1d1f;
+  border: 1px solid rgba(142, 142, 147, 0.2);
+
+  &:not(:disabled):hover {
+    background: rgba(142, 142, 147, 0.15);
+    border-color: rgba(142, 142, 147, 0.3);
+  }
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #22C67F 0%, #2ed573 100%);
+  color: #fff;
+  border: none;
+
+  &:not(:disabled):hover {
+    background: linear-gradient(135deg, #1ea86f 0%, #26c065 100%);
+    box-shadow: 0 4px 12px rgba(34, 198, 127, 0.3);
+  }
+}
+
+.btn-warning {
+  background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
+  color: #fff;
+  border: none;
+
+  &:not(:disabled):hover {
+    background: linear-gradient(135deg, #f57c00 0%, #ff9800 100%);
+    box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+  }
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #f44336 0%, #e57373 100%);
+  color: #fff;
+  border: none;
+
+  &:not(:disabled):hover {
+    background: linear-gradient(135deg, #d32f2f 0%, #f44336 100%);
+    box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #66c9b3;
+  border: none;
+
+  &:not(:disabled):hover {
+    background: rgba(102, 201, 179, 0.1);
+  }
+}
+
+/* 特殊样式 */
+.btn-gradient-green {
+  background: linear-gradient(135deg, #e8f5e8 0%, #f0f8f0 100%);
+  color: #2e7d32;
+  border: none;
+
+  &:not(:disabled):hover {
+    background: linear-gradient(135deg, #c8e6c9 0%, #e8f5e8 100%);
+    box-shadow: 0 4px 12px rgba(102, 201, 179, 0.3);
+  }
+}
+
+.btn-block {
+  width: 100%;
+  display: flex;
+}
+
+/* 加载状态 */
+.btn-loading {
+  position: relative;
+  color: transparent !important;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: btn-spin 1s linear infinite;
+  }
+}
+
+@keyframes btn-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+/* 图标样式 */
+.btn-icon {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.btn-icon-only {
+  padding: 8px;
+  
+  &.btn-small {
+    padding: 6px;
+  }
+  
+  &.btn-large {
+    padding: 12px;
+  }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .btn-base {
+    min-height: 44px; /* 移动端最小触摸目标 */
+    border-radius: 8px;
+  }
+  
+  .btn-small {
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  
+  .btn-medium {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+  
+  .btn-large {
+    min-height: 52px;
+    padding: 14px 24px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+}
+
+/* 组合类 */
+.btn {
+  @extend .btn-base;
+  @extend .btn-medium;
+  @extend .btn-primary;
+}
+
+.btn-sm {
+  @extend .btn-base;
+  @extend .btn-small;
+  @extend .btn-primary;
+}
+
+.btn-lg {
+  @extend .btn-base;
+  @extend .btn-large;
+  @extend .btn-primary;
+}
+
+/* 特定用途的按钮 */
+.back-button {
+  @extend .btn-base;
+  @extend .btn-medium;
+  @extend .btn-gradient-green;
+}
+
+.purchase-button {
+  @extend .btn-base;
+  @extend .btn-large;
+  @extend .btn-success;
+  @extend .btn-block;
+}
+
+.coupon-apply-button {
+  @extend .btn-base;
+  @extend .btn-medium;
+  @extend .btn-primary;
+  min-width: 80px;
+}

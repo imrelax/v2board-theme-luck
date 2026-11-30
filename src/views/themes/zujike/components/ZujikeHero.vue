@@ -1,0 +1,478 @@
+<!-- Zujike主题 - 首屏3D区域组件 -->
+<template>
+  <article class="zujike-hero step-1" ref="heroRef">
+    <div class="step-1-in">
+      <div id="zujike-3d-container" ref="container3D" :style="transform3D">
+        <!-- 头部导航 -->
+        <header>
+          <div class="layout">
+            <h1>
+              <img
+                v-if="logoInfo.isImage"
+                :src="logoInfo.imageUrl"
+                :alt="appName"
+                :style="{ height: `${logoInfo.size}px`, width: 'auto', maxWidth: '180px', verticalAlign: 'middle' }"
+              />
+              <template v-else>{{ appName }}</template>
+            </h1>
+            <nav>
+              <!-- Language Toggle - 放在最左侧 -->
+              <LanguageToggle variant="outline" size="icon" type="dropdown" theme="zujike" />
+              <a href="/" class="nav-button">{{ tString('zujike.navigation.home') }}</a>
+              <a @click.prevent="handleLoginButton" class="login-link cursor-pointer">{{ isUserLoggedIn ? tString('zujike.navigation.userCenter') : tString('zujike.navigation.login') }}</a>
+            </nav>
+          </div>
+        </header>
+
+        <!-- 主标题 -->
+        <h2>
+          <span class="line line-1">
+            {{ tString('zujike.hero.title.line1.prefix') }}<span class="moji-1">{{ tString('zujike.hero.title.line1.highlight') }}</span>{{ tString('zujike.hero.title.line1.suffix') }}
+          </span>
+          <span class="line line-2">{{ tString('zujike.hero.title.line2') }}</span>
+        </h2>
+
+        <!-- 背景元素 -->
+        <i class="bg"></i>
+        <i class="hr"></i>
+
+        <!-- 3D贝壳动画 -->
+        <div class="shell-box">
+          <i class="shell-shadow"></i>
+          <i class="shell">
+            <span></span>
+          </i>
+        </div>
+
+        <!-- 注册按钮 -->
+        <a @click.prevent="goToRegister" class="link-reg cursor-pointer">{{ tString('zujike.hero.startButton') }}</a>
+
+        <!-- 光效 -->
+        <i class="light"></i>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { use3DEffect } from '../composables/use3DEffect'
+import { useDeviceOrientation } from '../composables/useDeviceOrientation'
+import { getGlobalConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
+import { useAuthStore } from '@/stores/auth'
+// {{ AURA-X: Add - Zujike主题多语言支持. Confirmed via zhi___(ID:1737033400). }}
+import { useGlobalI18n } from '@/locales'
+// {{ AURA-X: Add - 语言切换组件. Confirmed via zhi___(ID:1737033500). }}
+import LanguageToggle from '@/components/ui/LanguageToggle.vue'
+
+// 3D容器引用
+const heroRef = ref<HTMLElement>()
+const container3D = ref<HTMLElement>()
+
+// 3D效果
+const { transform3D, startMouseTracking, stopMouseTracking, disableMouseTracking } = use3DEffect(container3D)
+const { startOrientationTracking, stopOrientationTracking } = useDeviceOrientation(
+  container3D,
+  disableMouseTracking // 当设备方向激活时禁用鼠标跟踪
+)
+
+// {{ AURA-X: Add - Zujike主题多语言支持. Confirmed via zhi___(ID:1737033400). }}
+// 多语言支持
+const { tString } = useGlobalI18n()
+
+// 路由和认证
+const router = useRouter()
+const authStore = useAuthStore()
+
+// 配置和用户信息 (从全局状态获取)
+const config = ref<AppConfig | null>(null)
+
+// 计算属性
+const logoInfo = computed(() => getLogoConfig(config.value))
+const appName = computed(() => logoInfo.value.text)
+const isUserLoggedIn = computed(() => authStore.isAuthenticated)
+
+// {{ AURA-X: Modify - 使用全局配置管理器，避免重复请求. Confirmed via zhi___(ID:1737569600). }}
+// 加载配置
+const loadConfig = async () => {
+  try {
+    config.value = await getGlobalConfig()
+  } catch (error) {
+    // console.error('Failed to load config:', error)
+  }
+}
+
+// {{ AURA-X: Fix - 使用router.push实现路由跳转，避免页面刷新. Confirmed via zhi___(). }}
+// 路由跳转函数
+const handleLoginButton = () => {
+  if (authStore.isAuthenticated) {
+    router.push('/dashboard')
+  } else {
+    router.push('/login')
+  }
+}
+
+const goToRegister = () => {
+  router.push('/login?tab=register')
+}
+
+onMounted(async () => {
+  // 加载配置
+  await loadConfig()
+
+  // 启动3D效果
+  startMouseTracking()
+  startOrientationTracking()
+})
+
+onUnmounted(() => {
+  stopMouseTracking()
+  stopOrientationTracking()
+})
+</script>
+
+<style scoped>
+/* 基础样式 - 将在后续步骤中完善 */
+.zujike-hero {
+  height: max(100vh, 960px);
+  min-height: 960px;
+  color: #fff;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  position: relative;
+  overflow: hidden; /* 裁切背景斜切装饰防止覆盖下方区域，语言弹窗已 Teleport 至 body 不受影响 */
+  pointer-events: none;
+  background: #2f7ddb;
+}
+
+.zujike-hero * {
+  transform-style: preserve-3d;
+}
+
+/* 排除语言下拉框，不应用3D样式 */
+.zujike-hero :deep(.language-dropdown),
+.zujike-hero :deep(.language-dropdown) * {
+  transform-style: flat !important;
+  transform: none !important;
+}
+
+.zujike-hero a {
+  pointer-events: auto;
+  display: inline-block;
+  color: #fff;
+  padding: 0 0.5em;
+}
+
+/* 语言切换按钮样式 */
+.zujike-hero :deep(.language-trigger),
+.zujike-hero :deep(.language-dropdown),
+.zujike-hero :deep(.language-toggle),
+.zujike-hero :deep(button) {
+  pointer-events: auto !important;
+}
+
+
+/* 确保LanguageToggle组件可点击 */
+header nav :deep(.language-trigger),
+header nav :deep(button) {
+  pointer-events: auto !important;
+}
+
+/* 确保整个LanguageToggle组件区域可点击 */
+header nav > * {
+  pointer-events: auto;
+}
+
+/* 语言切换按钮位置与图标绝对居中 */
+header nav :deep(.language-trigger) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle;
+  padding: 0 !important;
+  line-height: 1 !important;
+  height: 40px;
+  width: 40px;
+  transition: all 0.25s ease;
+}
+
+/* 确保LanguageToggle组件与导航元素在同一行 */
+header nav > * {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.step-1-in {
+  animation: hero-in 1s;
+}
+
+#zujike-3d-container {
+  height: max(100vh, 960px);
+  min-height: 960px;
+  transform: rotateY(10deg) rotateZ(0);
+  transform-origin: 50% 50%;
+}
+
+/* 头部导航样式 */
+header {
+  line-height: 40px;
+  padding: 60px 0;
+  overflow: visible; /* 允许下拉菜单显示，不裁剪子元素 */
+  animation: fade-in-top 0.3s ease;
+}
+
+.layout {
+  width: 1120px;
+  margin: auto;
+  overflow: visible; /* 确保下拉菜单不被裁剪 */
+}
+
+header h1 {
+  float: left;
+  font-size: 2.2em;
+  width: 210px;
+  height: 80px;
+  line-height: 80px;
+  font-weight: 600;
+}
+
+header nav {
+  float: right;
+  padding: 20px;
+}
+
+header nav a {
+  display: inline-block;
+  color: #fff;
+  padding: 0 0.5em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+  text-decoration: none;
+}
+
+/* 首页按钮样式 - 与登录按钮相同 */
+header nav a.nav-button {
+  margin-left: 1em;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8);
+  border-radius: 0.3em;
+  font-weight: 700;
+  text-shadow: none;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+header nav a.nav-button:hover {
+  background: #fff;
+  color: #2f7ddb;
+}
+
+/* 登录按钮样式 */
+header nav a.login-link {
+  margin-left: 1em;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8);
+  border-radius: 0.3em;
+  font-weight: 700;
+  text-shadow: none;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+header nav a.login-link:hover {
+  background: #fff;
+  color: #2f7ddb;
+}
+
+/* 主标题样式 */
+h2 {
+  position: absolute;
+  left: 50%;
+  margin-left: -50px;
+  top: 270px;
+  font-size: 3.6em;
+  color: transparent;
+  transform: translateZ(100px);
+  animation: title-in 1.3s;
+  pointer-events: none;
+}
+
+h2 .line {
+  display: block;
+  position: absolute;
+}
+
+h2 .line-1 {
+  width: 540px;
+  height: 115px;
+  background: url('../assets/zujike/images/line-1.png') 50% 50% no-repeat;
+  background-size: cover;
+  top: 0;
+  left: -30px;
+}
+
+h2 .line-1 .moji-1 {
+  position: absolute;
+  top: 0;
+  left: 233px;
+  width: 200px;
+  height: 110px;
+  background: url('../assets/zujike/images/moji-1.png') 50% 50% no-repeat;
+  background-size: cover;
+  transform: translateZ(50px);
+}
+
+h2 .line-2 {
+  width: 455px;
+  height: 85px;
+  background: url('../assets/zujike/images/line-2.png') 50% 50% no-repeat;
+  background-size: cover;
+  top: 126px;
+  left: 100px;
+}
+
+/* 背景和装饰元素 */
+.bg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -500px;
+  background: url('../assets/zujike/images/pcb.png') 50% 50% no-repeat;
+  width: 1128px;
+  height: 821px;
+  transform: translateZ(-300px) scale(1.2);
+}
+
+.hr {
+  position: absolute;
+  top: 420px;
+  left: 50%;
+  margin-left: -2000px;
+  width: 4000px;
+  height: 1360px;
+  background: url('../assets/zujike/icons/step-1.svg') 50% 50% no-repeat;
+  background-size: cover;
+  pointer-events: none;
+}
+
+/* 3D贝壳动画 */
+.shell-box {
+  position: absolute;
+  top: 250px;
+  left: 50%;
+  margin-left: -590px;
+  animation: shell-in 1s;
+  pointer-events: none;
+}
+
+.shell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: shell-float 7s infinite;
+}
+
+.shell span {
+  display: block;
+  height: 785px;
+  width: 500px;
+  background: url('../assets/zujike/images/shell.png') 50% 50% no-repeat;
+  background-size: cover;
+  transform: translateZ(50px);
+}
+
+.shell-shadow {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  height: 785px;
+  width: 500px;
+  background: url('../assets/zujike/images/shell-shadow.png') 50% 50% no-repeat;
+  background-size: cover;
+  opacity: 0.3;
+  transform: translateZ(1px);
+}
+
+/* 光效 */
+.light {
+  position: absolute;
+  top: 170px;
+  left: 50%;
+  width: 470px;
+  height: 470px;
+  margin-left: -235px;
+  background: url('../assets/zujike/images/light@1x.png') 50% 50% no-repeat;
+  background-size: cover;
+  transform: translateZ(820px);
+  pointer-events: none;
+}
+
+/* 注册按钮样式 */
+.link-reg {
+  position: absolute;
+  top: 560px;
+  left: 50%;
+  margin-left: -30px;
+  padding: 0 1em;
+  font-size: 1.4em;
+  line-height: 70px;
+  font-weight: 700;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8);
+  border-radius: 0.3em;
+  transform: translateZ(150px);
+  transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
+  animation: opacity-in 3s;
+  text-decoration: none;
+}
+
+.link-reg:hover {
+  background: #fff;
+  color: #2f7ddb;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8), 0 20px 20px -10px rgba(255, 0, 255, 0.1);
+  transform: translateZ(180px);
+}
+
+/* 动画定义 */
+@keyframes hero-in {
+  from {
+    transform: translateY(-500px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in-top {
+  0% {
+    opacity: 0;
+    transform: translateY(-100px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes title-in {
+  from, 50% {
+    transform: translateZ(2000px);
+  }
+}
+
+@keyframes opacity-in {
+  from, 50% {
+    opacity: 0;
+  }
+  from {
+    transform: translateZ(0);
+  }
+}
+
+@keyframes shell-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes shell-in {
+  from, 30% {
+    transform: translateX(-1000px) translateZ(200px) rotateY(-20deg) rotateZ(70deg);
+  }
+}
+</style>

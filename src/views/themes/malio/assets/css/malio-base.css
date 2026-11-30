@@ -1,0 +1,381 @@
+/* Malio主题 - 基础样式 (基于原始CSS重构和现代化) */
+
+/* Nunito字体定义 */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/nunito-v9-latin-regular.eot');
+  src: local('Nunito Regular'), local('Nunito-Regular'),
+       url('../fonts/nunito-v9-latin-regular.eot?#iefix') format('embedded-opentype'),
+       url('../fonts/nunito-v9-latin-regular.woff2') format('woff2'),
+       url('../fonts/nunito-v9-latin-regular.woff') format('woff'),
+       url('../fonts/nunito-v9-latin-regular.ttf') format('truetype'),
+       url('../fonts/nunito-v9-latin-regular.svg#Nunito') format('svg');
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600;
+  src: url('../fonts/nunito-v9-latin-600.eot');
+  src: local('Nunito SemiBold'), local('Nunito-SemiBold'),
+       url('../fonts/nunito-v9-latin-600.eot?#iefix') format('embedded-opentype'),
+       url('../fonts/nunito-v9-latin-600.woff2') format('woff2'),
+       url('../fonts/nunito-v9-latin-600.woff') format('woff'),
+       url('../fonts/nunito-v9-latin-600.ttf') format('truetype'),
+       url('../fonts/nunito-v9-latin-600.svg#Nunito') format('svg');
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/nunito-v9-latin-700.eot');
+  src: local('Nunito Bold'), local('Nunito-Bold'),
+       url('../fonts/nunito-v9-latin-700.eot?#iefix') format('embedded-opentype'),
+       url('../fonts/nunito-v9-latin-700.woff2') format('woff2'),
+       url('../fonts/nunito-v9-latin-700.woff') format('woff'),
+       url('../fonts/nunito-v9-latin-700.ttf') format('truetype'),
+       url('../fonts/nunito-v9-latin-700.svg#Nunito') format('svg');
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  src: url('../fonts/nunito-v9-latin-800.eot');
+  src: local('Nunito ExtraBold'), local('Nunito-ExtraBold'),
+       url('../fonts/nunito-v9-latin-800.eot?#iefix') format('embedded-opentype'),
+       url('../fonts/nunito-v9-latin-800.woff2') format('woff2'),
+       url('../fonts/nunito-v9-latin-800.woff') format('woff'),
+       url('../fonts/nunito-v9-latin-800.ttf') format('truetype'),
+       url('../fonts/nunito-v9-latin-800.svg#Nunito') format('svg');
+}
+
+/* 全局重置和基础样式 */
+.malio-theme * {
+  box-sizing: border-box;
+}
+
+.malio-theme img {
+  image-rendering: -webkit-optimize-contrast;
+}
+
+/* 主题色彩系统 */
+:root {
+  --malio-primary: #6777ef;
+  --malio-secondary: #cdd3d8;
+  --malio-success: #63ed7a;
+  --malio-info: #3abaf4;
+  --malio-warning: #ffa426;
+  --malio-danger: #fc544b;
+  --malio-gradient: linear-gradient(to right, #697ded, #5e30c1);
+  --malio-shadow: 0 4px 8px rgba(63,82,227,.05);
+  --malio-shadow-lg: 0 0 60px rgba(103,119,239,.15);
+}
+
+/* 基础元素样式 */
+.malio-theme a {
+  color: var(--malio-primary);
+  font-weight: 500;
+  transition: all 0.5s;
+  text-decoration: none;
+}
+
+.malio-theme a:hover {
+  text-decoration: none;
+}
+
+/* 背景色工具类 */
+.bg-primary {
+  background-color: var(--malio-primary) !important;
+}
+
+.bg-secondary {
+  background-color: var(--malio-secondary) !important;
+}
+
+.bg-success {
+  background-color: var(--malio-success) !important;
+}
+
+.bg-info {
+  background-color: var(--malio-info) !important;
+}
+
+.bg-warning {
+  background-color: var(--malio-warning) !important;
+}
+
+.bg-danger {
+  background-color: var(--malio-danger) !important;
+}
+
+.bg-gr {
+  background-image: var(--malio-gradient);
+}
+
+.bg-grey {
+  background-color: #f2f7fb !important;
+}
+
+.bg-ghostwhite {
+  background-color: #fafbfe !important;
+}
+
+/* 阴影工具类 */
+.shadow {
+  box-shadow: var(--malio-shadow);
+}
+
+.long-shadow {
+  box-shadow: var(--malio-shadow-lg);
+}
+
+.dark-shadow {
+  box-shadow: 0 0 40px rgba(103,119,239,.2);
+}
+
+/* 文字工具类 */
+.text-14 {
+  font-size: 14px !important;
+  letter-spacing: 2px;
+}
+
+.ls-2 {
+  letter-spacing: 2px;
+}
+
+.ls-0 {
+  letter-spacing: 0 !important;
+}
+
+.font-weight-500 {
+  font-weight: 500 !important;
+}
+
+.lh {
+  line-height: 28px !important;
+}
+
+.lh-lg {
+  line-height: 36px;
+}
+
+.lh-sm {
+  line-height: 28px;
+}
+
+/* 间距工具类 */
+.mt-lg {
+  margin-top: 150px !important;
+}
+
+.p-45 {
+  padding: 35px !important;
+}
+
+/* 按钮基础样式 */
+.btn {
+  border-radius: 3px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+  vertical-align: middle;
+  user-select: none;
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.btn:focus,
+.btn:active,
+.btn:active:focus {
+  box-shadow: none !important;
+  outline: none;
+}
+
+.btn-primary {
+  background-color: var(--malio-primary);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background-color: #394eea;
+  color: #fff;
+}
+
+.btn-warning {
+  background-color: var(--malio-warning);
+  color: #fff;
+}
+
+.btn-warning:hover {
+  background-color: #ff8f00;
+  color: #fff;
+}
+
+.btn-lg {
+  padding: 0.5rem 1rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  border-radius: 0.3rem;
+}
+
+.btn-round {
+  border-radius: 30px;
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-icon .fas, .btn-icon .far, .btn-icon .fab, .btn-icon .fal {
+  margin-left: 0 !important;
+  font-size: 12px;
+}
+
+.btn-icon.icon-left .fas, .btn-icon.icon-left .far, .btn-icon.icon-left .fab, .btn-icon.icon-left .fal {
+  margin-right: 3px;
+}
+
+.btn-icon.icon-right .fas, .btn-icon.icon-right .far, .btn-icon.icon-right .fab, .btn-icon.icon-right .fal {
+  margin-left: 3px !important;
+}
+
+.btn-round {
+  border-radius: 30px;
+  padding-left: 34px;
+  padding-right: 34px;
+}
+
+.link-icon {
+  font-weight: 600;
+  font-size: 16px;
+  color: #6777ef;
+  text-decoration: none;
+}
+
+.link-icon:hover {
+  color: #394eea;
+  text-decoration: none;
+}
+
+.link-icon i {
+  font-size: 10px;
+  margin-left: 3px;
+}
+
+.smooth {
+  transition: all 0.3s ease;
+}
+
+.smooth:hover {
+  transform: translateY(-2px);
+}
+
+/* 卡片基础样式 */
+.card {
+  background-color: #fff;
+  border: none;
+  border-radius: 3px;
+  box-shadow: var(--malio-shadow);
+  overflow: hidden;
+}
+
+.card-body {
+  padding: 1.25rem;
+}
+
+.card-header {
+  padding: 0.75rem 1.25rem;
+  background-color: rgba(0,0,0,.03);
+  border-bottom: 1px solid rgba(0,0,0,.125);
+}
+
+.card-footer {
+  padding: 0.75rem 1.25rem;
+  background-color: rgba(0,0,0,.03);
+  border-top: 1px solid rgba(0,0,0,.125);
+}
+
+/* 徽章样式 */
+.badge {
+  display: inline-block;
+  padding: 0.25em 0.4em;
+  font-size: 75%;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.25rem;
+}
+
+.badge-primary {
+  color: #fff;
+  background-color: var(--malio-primary);
+}
+
+.badge-danger {
+  color: #fff;
+  background-color: var(--malio-danger);
+}
+
+/* 图标样式 */
+.card-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 3px;
+  text-align: center;
+  margin-right: 20px;
+  flex-grow: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-icon i {
+  font-size: 20px;
+}
+
+/* 响应式容器 */
+.container {
+  width: 100%;
+  padding-right: 15px;
+  padding-left: 15px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+@media (min-width: 576px) {
+  .container {
+    max-width: 540px;
+  }
+}
+
+@media (min-width: 768px) {
+  .container {
+    max-width: 720px;
+  }
+}
+
+@media (min-width: 992px) {
+  .container {
+    max-width: 960px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .container {
+    max-width: 1140px;
+  }
+}

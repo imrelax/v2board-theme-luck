@@ -1,0 +1,852 @@
+/* ============================================================
+ * 全站深色模式主题（仅在 html.dark 激活时生效，不影响浅色模式）
+ * 设计语言：深邃石板蓝黑 + 薄荷绿微光（#66c9b3 / #43b39c）玻璃拟态
+ * ============================================================ */
+
+html.dark {
+  --app-dark-bg: #0b1117;
+  --app-dark-surface: #111923;
+  --app-dark-card: rgba(19, 28, 38, 0.92);
+  --app-dark-card-elevated: rgba(24, 35, 48, 0.95);
+  --app-dark-border: rgba(148, 163, 184, 0.16);
+  --app-dark-border-strong: rgba(148, 163, 184, 0.24);
+  --app-dark-text: #f1f5f9;
+  --app-dark-text-secondary: #94a3b8;
+  --app-dark-text-muted: #64748b;
+  --app-dark-mint: #66c9b3;
+}
+
+/* ---------- 1. 主布局框架（DashboardLayout） ---------- */
+html.dark .dashboard-app,
+html.dark .main-area,
+html.dark .page-content,
+html.dark .ios-content-container {
+  background: radial-gradient(circle at 12% 0%, rgba(67, 179, 156, 0.08) 0%, transparent 40%),
+              linear-gradient(180deg, #0b1117 0%, #0f1720 100%) !important;
+  color: var(--app-dark-text) !important;
+}
+
+html.dark .content-wrapper {
+  background: rgba(13, 20, 29, 0.72) !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+html.dark .content-wrapper:hover {
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+html.dark .sidebar {
+  background: linear-gradient(180deg, rgba(15, 23, 33, 0.98) 0%, rgba(12, 19, 28, 0.96) 100%) !important;
+  box-shadow: 4px 0 28px rgba(0, 0, 0, 0.42), inset -1px 0 0 rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .sidebar-header {
+  background: linear-gradient(135deg, rgba(17, 26, 37, 0.92) 0%, rgba(13, 21, 31, 0.88) 100%) !important;
+}
+
+html.dark .sidebar-header::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.2) 50%, transparent 100%) !important;
+}
+
+html.dark .sidebar .text-logo-content {
+  color: #f8fafc !important;
+}
+
+html.dark .sidebar-menu {
+  background: transparent !important;
+}
+
+html.dark .menu-section-title {
+  color: #64748b !important;
+}
+
+html.dark .menu-item {
+  color: #cbd5e1 !important;
+}
+
+html.dark .menu-item .menu-label {
+  color: #cbd5e1 !important;
+}
+
+html.dark .menu-item .menu-icon {
+  color: #94a3b8 !important;
+}
+
+html.dark .menu-item:hover {
+  background: rgba(102, 201, 179, 0.1) !important;
+}
+
+html.dark .menu-item:hover .menu-label,
+html.dark .menu-item:hover .menu-icon {
+  color: #7ae0ca !important;
+}
+
+html.dark .menu-item.active {
+  background: linear-gradient(135deg, rgba(67, 179, 156, 0.28) 0%, rgba(102, 201, 179, 0.15) 100%) !important;
+  border-color: rgba(102, 201, 179, 0.42) !important;
+  box-shadow:
+    0 6px 18px rgba(67, 179, 156, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .menu-item.active .menu-icon {
+  color: #66c9b3 !important;
+}
+
+html.dark .menu-item.active .menu-label {
+  color: #ecfdf5 !important;
+}
+
+html.dark .collapse-btn-inner {
+  background: #172230 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #cbd5e1 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
+}
+
+html.dark .collapse-btn-inner:hover {
+  background: #1e2d3f !important;
+  color: #66c9b3 !important;
+}
+
+/* 顶部导航栏 */
+html.dark .top-header {
+  background: rgba(15, 23, 33, 0.86) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+}
+
+html.dark .page-title {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  color: #f8fafc !important;
+}
+
+html.dark .page-subtitle,
+html.dark .page-breadcrumb,
+html.dark .breadcrumb-current {
+  color: #94a3b8 !important;
+}
+
+html.dark .breadcrumb-home {
+  color: #66c9b3 !important;
+}
+
+html.dark .header-btn,
+html.dark .giftcard-btn,
+html.dark .checkin-btn,
+html.dark .user-icon-btn {
+  background: linear-gradient(
+    135deg,
+    rgba(67, 179, 156, 0.2) 0%,
+    rgba(30, 58, 56, 0.45) 55%,
+    rgba(19, 32, 42, 0.9) 100%
+  ) !important;
+  border-color: rgba(102, 201, 179, 0.3) !important;
+  color: #66c9b3 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.dark .header-btn:hover,
+html.dark .giftcard-btn:hover,
+html.dark .checkin-btn:not(:disabled):hover,
+html.dark .user-icon-btn:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(67, 179, 156, 0.3) 0%,
+    rgba(35, 72, 68, 0.58) 55%,
+    rgba(24, 41, 52, 0.95) 100%
+  ) !important;
+  border-color: rgba(102, 201, 179, 0.58) !important;
+  color: #7ae0ca !important;
+  box-shadow: 0 6px 18px rgba(67, 179, 156, 0.24) !important;
+}
+
+html.dark .user-menu {
+  background: rgba(22, 32, 44, 0.86) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+}
+
+html.dark .user-menu:hover {
+  background: rgba(30, 41, 59, 0.96) !important;
+  border-color: rgba(102, 201, 179, 0.4) !important;
+}
+
+html.dark .user-name {
+  color: #f1f5f9 !important;
+}
+
+html.dark .user-role,
+html.dark .dropdown-arrow {
+  color: #94a3b8 !important;
+}
+
+/* 用户下拉菜单卡片深色适配 */
+html.dark .ios-user-menu-card {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.98) 0%, rgba(14, 22, 31, 0.98) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+html.dark .ios-user-profile-section {
+  background: linear-gradient(135deg, rgba(67, 179, 156, 0.14) 0%, rgba(18, 28, 38, 0.6) 100%) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .ios-user-name,
+html.dark .ios-menu-title {
+  color: #f8fafc !important;
+}
+
+html.dark .ios-user-balance {
+  background: rgba(102, 201, 179, 0.16) !important;
+  border-color: rgba(102, 201, 179, 0.3) !important;
+  color: #7ae0ca !important;
+  -webkit-text-fill-color: #7ae0ca !important;
+}
+
+html.dark .ios-menu-subtitle {
+  color: #94a3b8 !important;
+}
+
+html.dark .ios-menu-item:hover {
+  background: rgba(102, 201, 179, 0.14) !important;
+}
+
+html.dark .ios-menu-item-danger:hover {
+  background: rgba(239, 68, 68, 0.14) !important;
+}
+
+html.dark .ios-menu-icon {
+  background: rgba(102, 201, 179, 0.16) !important;
+  color: #66c9b3 !important;
+  box-shadow: none !important;
+}
+
+html.dark .ios-menu-item-danger .ios-menu-icon {
+  background: rgba(239, 68, 68, 0.16) !important;
+  color: #f87171 !important;
+  box-shadow: none !important;
+}
+
+html.dark .ios-menu-item-danger .ios-menu-title {
+  color: #f87171 !important;
+}
+
+html.dark .ios-menu-separator,
+html.dark .ios-menu-divider {
+  background: rgba(148, 163, 184, 0.14) !important;
+}
+
+/* ---------- 2. 仪表板与各业务页面通用深色画布与卡片 ---------- */
+html.dark .dashboard-page,
+html.dark .dashboard-content,
+html.dark .plans-container,
+html.dark .purchase-plan-page,
+html.dark .orders-page,
+html.dark .servers-page,
+html.dark .invite-page,
+html.dark .tickets-page,
+html.dark .profile-page,
+html.dark .traffic-details-page,
+html.dark .docs-page {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--app-dark-text) !important;
+}
+
+html.dark .mobile-stats-container,
+html.dark .coupon-input-container {
+  background: rgba(24, 35, 48, 0.88) !important;
+  border-color: var(--app-dark-border) !important;
+  color: var(--app-dark-text) !important;
+}
+
+html.dark .user-card,
+html.dark .notice-section,
+html.dark .clients-section,
+html.dark .traffic-dashboard,
+html.dark .subscription-container,
+html.dark .plan-card,
+html.dark .plan-info-card,
+html.dark .filter-section,
+html.dark .orders-table-container,
+html.dark .servers-table-container,
+html.dark .empty-container,
+html.dark .chart-container,
+html.dark .record-card,
+html.dark .stat-card,
+html.dark .invite-card,
+html.dark .code-card,
+html.dark .commission-card,
+html.dark .profile-card,
+html.dark .setting-card,
+html.dark .doc-card,
+html.dark .docs-container,
+html.dark .ticket-card,
+html.dark .platform-card {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%) !important;
+  border-color: var(--app-dark-border) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  color: var(--app-dark-text) !important;
+}
+
+/* 仪表板左上角用户欢迎与资产主卡（暗夜翡翠薄荷渐变） */
+html.dark .user-card-container {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(102, 201, 179, 0.22) 0%, transparent 48%),
+    linear-gradient(135deg, #102a29 0%, #143632 52%, #112430 100%) !important;
+  border: 1px solid rgba(102, 201, 179, 0.24) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .greeting-text {
+  color: #a7dfd3 !important;
+}
+
+html.dark .user-email-wrapper {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+html.dark .user-email-wrapper:hover {
+  background: rgba(102, 201, 179, 0.14) !important;
+}
+
+html.dark .user-email-main {
+  color: #f8fafc !important;
+}
+
+html.dark .user-email-domain,
+html.dark .copy-hint {
+  color: #a7dfd3 !important;
+}
+
+html.dark .hero-buy-btn {
+  background: linear-gradient(135deg, #43b39c 0%, #66c9b3 100%) !important;
+  color: #06211d !important;
+}
+
+html.dark .balance-card-new {
+  background: linear-gradient(145deg, rgba(22, 46, 52, 0.72) 0%, rgba(14, 30, 38, 0.62) 100%) !important;
+  border: 1px solid rgba(102, 201, 179, 0.24) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .balance-card-new:hover {
+  background: linear-gradient(145deg, rgba(26, 54, 60, 0.84) 0%, rgba(17, 36, 45, 0.72) 100%) !important;
+  border-color: rgba(102, 201, 179, 0.46) !important;
+}
+
+html.dark .balance-card-new.commission-theme .card-icon-premium {
+  background: rgba(251, 191, 36, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+  color: #fde68a !important;
+}
+
+html.dark .balance-card-new.account-theme .card-icon-premium {
+  background: rgba(102, 201, 179, 0.18) !important;
+  border-color: rgba(102, 201, 179, 0.36) !important;
+  color: #8ee3d0 !important;
+}
+
+html.dark .balance-card-new.wallet-theme .card-icon-premium {
+  background: rgba(56, 189, 248, 0.16) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+  color: #bae6fd !important;
+}
+
+html.dark .balance-card-new .card-type,
+html.dark .balance-card-new .card-label-premium {
+  color: #a7c4c2 !important;
+}
+
+html.dark .balance-card-new .card-amount {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  text-shadow: none !important;
+}
+
+html.dark .balance-card-new .ios-card-action {
+  background: linear-gradient(135deg, #43b39c 0%, #66c9b3 100%) !important;
+  border-color: rgba(167, 243, 208, 0.35) !important;
+  color: #06241f !important;
+  box-shadow: 0 4px 12px rgba(67, 179, 156, 0.28) !important;
+}
+
+html.dark .balance-card-new .ios-card-action:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 16px rgba(102, 201, 179, 0.38) !important;
+}
+
+/* 客户端下载面板暗色适配 */
+html.dark .client-apps {
+  background: rgba(15, 24, 35, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .apps-title,
+html.dark .platform-name {
+  color: #f1f5f9 !important;
+}
+
+html.dark .platform-desc,
+html.dark .app-version {
+  color: #94a3b8 !important;
+}
+
+/* 流量仪表盘暗色底座与统计卡 */
+html.dark .traffic-gauge-container {
+  background: rgba(13, 21, 30, 0.65) !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  box-shadow: none !important;
+}
+
+html.dark .gauge-visual,
+html.dark .gauge-container {
+  background: linear-gradient(145deg, rgba(22, 33, 46, 0.92) 0%, rgba(16, 25, 36, 0.92) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+html.dark .gauge-label {
+  color: #cbd5e1 !important;
+}
+
+html.dark .gauge-sublabel {
+  color: #94a3b8 !important;
+}
+
+html.dark .gauge-status {
+  background: rgba(102, 201, 179, 0.16) !important;
+  color: #7ae0ca !important;
+  border: 1px solid rgba(102, 201, 179, 0.28) !important;
+}
+
+html.dark .gauge-container svg path[stroke='url(#bgGradient)'] {
+  stroke: rgba(148, 163, 184, 0.22) !important;
+}
+
+html.dark .notice-text,
+html.dark .notice-content {
+  color: #cbd5e1 !important;
+}
+
+html.dark .user-status-badge {
+  background: rgba(12, 24, 30, 0.5) !important;
+  border: 1px solid rgba(102, 201, 179, 0.28) !important;
+  color: #d1fae5 !important;
+}
+
+/* 用户欢迎卡内的 4 格底部订阅信息与翡翠深色底自然融合 */
+html.dark .user-card-container .user-subscription-item,
+html.dark .user-card-container .auto-renewal-item {
+  background: rgba(10, 22, 28, 0.5) !important;
+  border: 1px solid rgba(102, 201, 179, 0.2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+html.dark .user-card-container .user-subscription-item:hover,
+html.dark .user-card-container .auto-renewal-item:hover {
+  background: rgba(14, 30, 38, 0.66) !important;
+  border-color: rgba(102, 201, 179, 0.36) !important;
+}
+
+html.dark .user-card-container .subscription-label {
+  color: #94a3b8 !important;
+}
+
+html.dark .user-card-container .subscription-value-text,
+html.dark .user-card-container .auto-renewal-state {
+  color: #f1f5f9 !important;
+}
+
+html.dark .user-card-container .auto-renewal-switch {
+  background: transparent !important;
+  border: none !important;
+}
+
+html.dark .user-card-container .subscription-value {
+  background: rgba(102, 201, 179, 0.14) !important;
+  border-color: rgba(102, 201, 179, 0.24) !important;
+  color: #e6fffa !important;
+}
+
+html.dark .stat-value {
+  color: #f8fafc !important;
+}
+
+/* 订阅链接快捷胶囊暗色适配 */
+html.dark .subscription-cards-section {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html.dark .subscription-item-simple {
+  background: rgba(24, 35, 48, 0.9) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22) !important;
+}
+
+html.dark .subscription-item-simple:hover {
+  background: rgba(31, 46, 63, 0.98) !important;
+  border-color: rgba(102, 201, 179, 0.52) !important;
+  box-shadow: 0 4px 14px rgba(102, 201, 179, 0.16) !important;
+}
+
+html.dark .subscription-name-simple {
+  color: #e2e8f0 !important;
+}
+
+/* 顶部提醒横幅（流量预警 / 未支付订单） */
+html.dark .traffic-usage-alert,
+html.dark .unpaid-order-alert {
+  background: rgba(26, 36, 48, 0.94) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .alert-title {
+  color: #f8fafc !important;
+}
+
+html.dark .alert-details {
+  color: #cbd5e1 !important;
+}
+
+html.dark .user-subscription-item,
+html.dark .auto-renewal-item,
+html.dark .subscription-item,
+html.dark .notice-item,
+html.dark .app-item,
+html.dark .client-icon-item,
+html.dark .stat-item,
+html.dark .spec-item,
+html.dark .detail-item,
+html.dark .cost-item,
+html.dark .option-item,
+html.dark .payment-method-item,
+html.dark .info-item,
+html.dark .feature-item,
+html.dark .reset-info-item {
+  background: rgba(25, 36, 49, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  color: var(--app-dark-text) !important;
+}
+
+html.dark .notice-item:hover,
+html.dark .app-item:hover,
+html.dark .client-icon-item:hover,
+html.dark .payment-method-item:hover,
+html.dark .option-item:hover {
+  background: rgba(34, 49, 66, 0.88) !important;
+  border-color: rgba(102, 201, 179, 0.36) !important;
+}
+
+/* 通用文字颜色层级矫正 */
+html.dark .dashboard-app h1,
+html.dark .dashboard-app h2,
+html.dark .dashboard-app h3,
+html.dark .dashboard-app h4,
+html.dark .subscription-value,
+html.dark .notice-title,
+html.dark .app-name,
+html.dark .plan-name,
+html.dark .gauge-percentage,
+html.dark .section-title,
+html.dark .card-title,
+html.dark .code-text,
+html.dark .detail-value {
+  color: #f1f5f9 !important;
+}
+
+html.dark .subscription-label,
+html.dark .notice-time,
+html.dark .notice-preview,
+html.dark .app-desc,
+html.dark .plan-desc,
+html.dark .detail-label,
+html.dark .code-meta,
+html.dark .stat-label,
+html.dark .label {
+  color: #94a3b8 !important;
+}
+
+/* 输入框与表单元素 */
+html.dark .dashboard-app input:not([type='checkbox']):not([type='radio']),
+html.dark .dashboard-app textarea,
+html.dark .dashboard-app select,
+html.dark .giftcard-input {
+  background: rgba(15, 23, 33, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .dashboard-app input::placeholder,
+html.dark .dashboard-app textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* 表格头与分隔行 */
+html.dark .table-header,
+html.dark .orders-table th,
+html.dark .servers-table th,
+html.dark .traffic-table th {
+  background: rgba(24, 35, 48, 0.92) !important;
+  color: #94a3b8 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .orders-table td,
+html.dark .servers-table td,
+html.dark .traffic-table td,
+html.dark .table-row {
+  border-color: rgba(148, 163, 184, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .table-row:hover {
+  background: rgba(30, 44, 60, 0.65) !important;
+}
+
+/* ---------- 3. 全局弹窗与礼品卡弹窗（DesktopModal / GiftcardRedeemModal） ---------- */
+html.dark .desktop-modal,
+html.dark .checkin-tooltip,
+html.dark .giftcard-hover-tip {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.98) 0%, rgba(14, 22, 31, 0.98) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .giftcard-hover-tip::before {
+  background: rgba(19, 28, 38, 0.98) !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+html.dark .desktop-modal .modal-header,
+html.dark .desktop-modal .modal-footer {
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  background: transparent !important;
+}
+
+html.dark .desktop-modal .modal-title {
+  color: #f8fafc !important;
+}
+
+html.dark .desktop-modal .modal-close-btn {
+  background: rgba(51, 65, 85, 0.45) !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .desktop-modal .modal-close-btn:hover {
+  background: rgba(102, 201, 179, 0.2) !important;
+  color: #66c9b3 !important;
+}
+
+html.dark .giftcard-redeem-content,
+html.dark .input-section,
+html.dark .info-section {
+  background: rgba(24, 35, 48, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .input-label,
+html.dark .info-title,
+html.dark .preview-name {
+  color: #f1f5f9 !important;
+}
+
+html.dark .type-desc,
+html.dark .preview-rewards {
+  color: #94a3b8 !important;
+}
+
+/* ---------- 4. 登录页深色模式（Login.vue） ---------- */
+html.dark .login-mint-bg {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(67, 179, 156, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 82% 84%, rgba(56, 189, 248, 0.1) 0%, transparent 45%),
+    linear-gradient(135deg, #090f15 0%, #0e1720 45%, #0c181a 100%) !important;
+}
+
+html.dark .login-orb-1 {
+  background: radial-gradient(circle, rgba(67, 179, 156, 0.24) 0%, rgba(67, 179, 156, 0) 70%) !important;
+}
+
+html.dark .login-orb-2 {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(56, 189, 248, 0) 70%) !important;
+}
+
+html.dark .login-glass-card,
+html.dark .login-modal-card {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(14, 22, 31, 0.92) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.52),
+    0 6px 20px rgba(67, 179, 156, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .login-brand-title {
+  background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+}
+
+html.dark .login-glass-card h1,
+html.dark .login-glass-card h2,
+html.dark .login-glass-card h3,
+html.dark .login-modal-card h2,
+html.dark .login-modal-card h3,
+html.dark .login-field-label {
+  color: #f1f5f9 !important;
+}
+
+html.dark .login-glass-card p,
+html.dark .login-modal-card p {
+  color: #94a3b8 !important;
+}
+
+html.dark .login-tabs-list {
+  background: rgba(15, 23, 33, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+html.dark .login-tab-slider {
+  background: rgba(30, 44, 60, 0.98) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+html.dark .login-tab-trigger {
+  color: #94a3b8 !important;
+}
+
+html.dark .login-tab-trigger[data-state='active'] {
+  color: #f8fafc !important;
+}
+
+html.dark .login-input,
+html.dark .login-email-combo {
+  background: rgba(13, 20, 29, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .login-input:focus,
+html.dark .login-email-combo:focus-within,
+html.dark .login-email-combo.is-open {
+  background: rgba(16, 25, 36, 0.98) !important;
+  border-color: #66c9b3 !important;
+  box-shadow: 0 0 0 3px rgba(102, 201, 179, 0.18) !important;
+}
+
+html.dark .login-combo-input {
+  background: transparent !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .login-email-at {
+  background: rgba(24, 35, 48, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .login-email-suffix-btn {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .login-email-suffix-btn:hover {
+  background: rgba(102, 201, 179, 0.12) !important;
+}
+
+html.dark .login-suffix-menu {
+  background: rgba(19, 28, 38, 0.97) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.dark .login-suffix-option {
+  color: #cbd5e1 !important;
+}
+
+html.dark .login-suffix-option:hover {
+  background: rgba(51, 65, 85, 0.55) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .login-suffix-option.is-active {
+  background: rgba(102, 201, 179, 0.18) !important;
+  color: #66c9b3 !important;
+}
+
+html.dark .login-input-icon,
+html.dark .login-password-toggle {
+  color: #64748b !important;
+}
+
+html.dark .login-password-toggle:hover {
+  color: #66c9b3 !important;
+}
+
+html.dark .login-outline-btn,
+html.dark .login-secondary-btn {
+  background: rgba(24, 35, 48, 0.86) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .login-outline-btn:hover:not(:disabled),
+html.dark .login-secondary-btn:hover:not(:disabled) {
+  background: rgba(102, 201, 179, 0.14) !important;
+  border-color: rgba(102, 201, 179, 0.45) !important;
+  color: #66c9b3 !important;
+}
+
+html.dark .login-link {
+  color: #66c9b3 !important;
+}
+
+html.dark .login-modal-card .border-slate-100,
+html.dark .login-modal-card .border-b,
+html.dark .login-modal-card .border-t {
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .login-modal-card .bg-gradient-to-b {
+  background: linear-gradient(180deg, rgba(67, 179, 156, 0.12) 0%, rgba(19, 28, 38, 0.94) 100%) !important;
+}
+
+html.dark .login-terms-content {
+  color: #cbd5e1 !important;
+}
+
+html.dark .login-terms-content h3 {
+  color: #f8fafc !important;
+}
+
+/* ---------- 5. 移动端布局深色适配（MobileDashboardLayout） ---------- */
+html.dark .mobile-dashboard {
+  background: linear-gradient(165deg, #0b1117 0%, #101a24 50%, #0c171b 100%) !important;
+}
+
+html.dark .mobile-header,
+html.dark .mobile-bottom-nav .nav-background,
+html.dark .user-panel {
+  background: rgba(19, 28, 38, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .user-panel .panel-btn {
+  background: rgba(25, 36, 49, 0.85) !important;
+  color: #e2e8f0 !important;
+}
+
