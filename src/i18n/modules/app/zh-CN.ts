@@ -202,7 +202,8 @@ export default {
     resetWarning1: '• 重置后您的已用流量将清零',
     resetWarning2: '• 总流量配额保持不变',
     resetWarning3: '• 此操作不可撤销',
-    confirmReset: '确认重置'
+    confirmReset: '确认重置',
+    accountOverview: '账户概览'
   },
   plans: {
     allTab: '全部套餐',

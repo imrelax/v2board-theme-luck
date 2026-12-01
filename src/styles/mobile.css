@@ -26,8 +26,7 @@ body {
 
 /* 移动端断点 - 小屏手机 (< 480px) */
 @media (max-width: 479px) {
-  /* 页面容器 */
-  .dashboard-page,
+  /* 页面容器（Dashboard 自身由 MobileDashboardLayout 统一控制边距，避免双重叠加） */
   .plans-page,
   .content {
     padding: 12px !important;
@@ -63,12 +62,6 @@ body {
   .balance-card {
     transform: none !important;
     min-width: auto !important;
-  }
-
-  /* 通知区域 */
-  .notice-section {
-    padding: 16px !important;
-    height: 300px !important;
   }
 
   /* 流量仪表盘 */
@@ -146,7 +139,6 @@ body {
 /* 移动端断点 - 大屏手机 (480px - 767px) */
 @media (min-width: 480px) and (max-width: 767px) {
   /* 页面容器 */
-  .dashboard-page,
   .plans-page,
   .content {
     padding: 16px !important;
@@ -184,12 +176,6 @@ body {
     transform: none !important;
     flex: 1 1 calc(50% - 6px) !important;
     min-width: 140px !important;
-  }
-
-  /* 通知区域 */
-  .notice-section {
-    padding: 20px !important;
-    height: 350px !important;
   }
 
   /* 流量仪表盘 */
@@ -277,23 +263,14 @@ body {
   }
 }
 
-/* 触摸优化 */
+/* 触摸优化（严禁对全局 button 无差别设置 min-height / padding，以免挤压图标按钮与弹窗关闭按钮） */
 @media (hover: none) and (pointer: coarse) {
-  /* 增大可点击区域 */
+  /* 增大卡片可点击区域 */
   .notice-item,
   .balance-card,
   .platform-card,
-  .subscription-card,
-  .app-button {
+  .subscription-card {
     min-height: 44px !important;
-    padding: 12px !important;
-  }
-
-  /* 按钮触摸优化 */
-  button,
-  .n-button {
-    min-height: 44px !important;
-    padding: 8px 16px !important;
   }
 
   /* 移除悬停效果 */

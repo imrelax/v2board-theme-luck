@@ -1458,22 +1458,9 @@ html.dark .login-terms-content h3 {
   color: #f8fafc !important;
 }
 
-/* ---------- 5. 移动端布局深色适配（MobileDashboardLayout） ---------- */
+/* ---------- 5. 移动端布局深色适配（MobileDashboardLayout 内置 :global(html.dark) 精细适配，此处仅保留主画布兜底） ---------- */
 html.dark .mobile-dashboard {
-  background: linear-gradient(165deg, #0b1117 0%, #101a24 50%, #0c171b 100%) !important;
-}
-
-html.dark .mobile-header,
-html.dark .mobile-bottom-nav .nav-background,
-html.dark .user-panel {
-  background: rgba(19, 28, 38, 0.94) !important;
-  border-color: rgba(148, 163, 184, 0.18) !important;
-  color: #f1f5f9 !important;
-}
-
-html.dark .user-panel .panel-btn {
-  background: rgba(25, 36, 49, 0.85) !important;
-  color: #e2e8f0 !important;
+  background: #0b1117 !important;
 }
 
 /* ---------- 6. 订单管理页深色适配（Orders.vue） ---------- */

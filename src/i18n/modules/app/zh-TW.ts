@@ -202,7 +202,8 @@ export default {
     resetWarning1: '• 重設後您的已用流量將歸零',
     resetWarning2: '• 總流量配額保持不變',
     resetWarning3: '• 此操作不可復原',
-    confirmReset: '確認重設'
+    confirmReset: '確認重設',
+    accountOverview: '帳戶概覽'
   },
   plans: {
     allTab: '全部方案',

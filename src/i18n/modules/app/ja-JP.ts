@@ -202,7 +202,8 @@ export default {
     resetWarning1: '• リセット後、使用済み通信量は0になります',
     resetWarning2: '• 合計通信量の上限は変わりません',
     resetWarning3: '• この操作は取り消せません',
-    confirmReset: 'リセットを確定'
+    confirmReset: 'リセットを確定',
+    accountOverview: 'アカウント概要'
   },
   plans: {
     allTab: '全プラン',

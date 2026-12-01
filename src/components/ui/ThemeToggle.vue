@@ -154,6 +154,8 @@ onClickOutside(dropdownRef, () => {
   overflow: hidden;
   width: 40px;
   height: 40px;
+  padding: 0;
+  box-sizing: border-box;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
@@ -171,6 +173,13 @@ onClickOutside(dropdownRef, () => {
     0 2px 8px rgba(102, 201, 179, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.theme-toggle-trigger svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  display: block;
 }
 
 .theme-toggle-trigger:hover,

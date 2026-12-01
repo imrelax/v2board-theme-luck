@@ -202,7 +202,8 @@ export default {
     resetWarning1: '• 초기화 후 사용한 트래픽이 0이 됩니다',
     resetWarning2: '• 전체 트래픽 한도는 변경되지 않습니다',
     resetWarning3: '• 이 작업은 되돌릴 수 없습니다',
-    confirmReset: '초기화 확인'
+    confirmReset: '초기화 확인',
+    accountOverview: '계정 개요'
   },
   plans: {
     allTab: '전체 요금제',

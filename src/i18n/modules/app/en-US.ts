@@ -202,7 +202,8 @@ export default {
     resetWarning1: '• Your used traffic will be cleared to zero',
     resetWarning2: '• Your total traffic quota remains unchanged',
     resetWarning3: '• This action cannot be undone',
-    confirmReset: 'Confirm Reset'
+    confirmReset: 'Confirm Reset',
+    accountOverview: 'Account Overview'
   },
   plans: {
     allTab: 'All Plans',

@@ -77,7 +77,49 @@
         <div class="main-layout">
         <!-- 左列 -->
         <div class="left-column">
-          <!-- 用户信息大卡片 -->
+          <!-- 移动端精简账户概览触发条（桌面端隐藏，点击弹出完整账户概览） -->
+          <button
+            type="button"
+            class="mobile-account-trigger"
+            @click="openMobileAccountModal"
+            :aria-label="tString('app.dashboard.accountOverview')"
+          >
+            <div class="mobile-account-trigger__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>
+            <div class="mobile-account-trigger__main">
+              <div class="mobile-account-trigger__top">
+                <span class="mobile-account-trigger__title">
+                  {{ subscribeInfo?.plan?.name || authStore.user?.email || tString('app.dashboard.userFallback') }}
+                </span>
+                <span
+                  class="mobile-account-trigger__badge"
+                  :class="{
+                    'is-expired': isSubscriptionExpired,
+                    'is-empty': !subscribeInfo?.plan
+                  }"
+                >
+                  {{ subscribeInfo?.plan ? formatExpireDays(authStore.user?.expired_at) : tString('app.dashboard.noSubscription') }}
+                </span>
+              </div>
+              <div class="mobile-account-trigger__sub">
+                <span>{{ tString('app.dashboard.myWallet') }} ¥{{ formatMoney((authStore.user?.balance || 0) + (authStore.user?.commission_balance || 0)) }}</span>
+                <span class="mobile-account-trigger__dot" aria-hidden="true">·</span>
+                <span>{{ tString('app.dashboard.usedTraffic') }} {{ Math.round(trafficPercentage) }}%</span>
+              </div>
+            </div>
+            <div class="mobile-account-trigger__action">
+              <span>{{ tString('app.dashboard.accountOverview') }}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </button>
+
+          <!-- 用户信息大卡片（桌面端内联展示，移动端由上方摘要条触发弹窗） -->
           <div class="user-card-container">
             <!-- 上层：左侧账号身份 + 右侧资产三联卡 -->
             <div class="user-hero-top">
@@ -251,6 +293,63 @@
               </svg>
               {{ tString('app.dashboard.clientDownload') }}
             </div>
+
+            <!-- 移动端专属：紧凑分段 Tabs 直接切换视图（桌面端隐藏） -->
+            <div class="mobile-clients-tabs-view">
+              <div class="mobile-platform-tabs" role="tablist">
+                <button
+                  v-for="tab in mobilePlatformTabs"
+                  :key="tab.key"
+                  type="button"
+                  role="tab"
+                  class="mobile-platform-tab"
+                  :class="{ 'is-active': selectedPlatform === tab.key }"
+                  :aria-selected="selectedPlatform === tab.key"
+                  @click="selectPlatform(tab.key)"
+                >
+                  <span class="mobile-platform-tab-icon" v-html="getPlatformIconSvg(tab.key)" aria-hidden="true"></span>
+                  <span>{{ tab.label }}</span>
+                </button>
+              </div>
+
+              <div
+                v-if="currentPlatformApps.length > 0"
+                class="mobile-client-grid"
+                :class="{ 'is-single': currentPlatformApps.length === 1 }"
+              >
+                <button
+                  v-for="app in currentPlatformApps"
+                  :key="`${selectedPlatform}-${app.key}`"
+                  type="button"
+                  class="mobile-client-card"
+                  @click="openClientAppHandler(app)"
+                >
+                  <div class="mobile-client-card__icon">
+                    <img
+                      v-if="app.img && !isClientIconBroken(selectedPlatform, app.key)"
+                      :src="app.img"
+                      :alt="app.name"
+                      @error="markClientIconBroken(selectedPlatform, app.key)"
+                    />
+                    <span v-else class="mobile-client-card__fallback" aria-hidden="true">
+                      {{ getClientInitial(app.name) }}
+                    </span>
+                  </div>
+                  <div class="mobile-client-card__info">
+                    <div class="mobile-client-card__name">{{ app.name }}</div>
+                    <div v-if="app.vs" class="mobile-client-card__version">{{ app.vs }}</div>
+                  </div>
+                  <span class="mobile-client-card__dl" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="7 10 12 15 17 10"/>
+                      <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+
             <div class="platform-cards">
               <!-- Windows 平台容器 -->
               <div class="platform-container">
@@ -597,9 +696,34 @@
                   </svg>
                   <span>{{ tString('app.dashboard.expireTime') }}</span>
                 </div>
-                <div class="traffic-metric-value">{{ formatExpireDays(authStore.user.expired_at) }}</div>
+                <div class="traffic-metric-value">{{ formatExpireDays(authStore.user?.expired_at) }}</div>
               </div>
             </div>
+
+            <!-- 移动端专属：醒目订阅链接入口（合并独立订阅链接卡片，点击弹出订阅选择弹窗） -->
+            <button
+              v-if="subscribeInfo?.subscribe_url"
+              type="button"
+              class="mobile-traffic-sub-cta"
+              @click="openMobileSubLinksModal"
+            >
+              <span class="mobile-traffic-sub-cta__icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 11a9 9 0 0 1 9 9"/>
+                  <path d="M4 4a16 16 0 0 1 16 16"/>
+                  <circle cx="5" cy="19" r="1.5" fill="currentColor"/>
+                </svg>
+              </span>
+              <span class="mobile-traffic-sub-cta__text">
+                <span class="mobile-traffic-sub-cta__title">{{ tString('app.dashboard.subscriptionLinks') }}</span>
+                <span class="mobile-traffic-sub-cta__desc">{{ tString('app.subscription.oneClickImport') }}</span>
+              </span>
+              <span class="mobile-traffic-sub-cta__arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </span>
+            </button>
           </div>
 
           <!-- 订阅链接容器 -->
@@ -1022,6 +1146,263 @@
       </div>
     </template>
   </DesktopModal>
+
+  <!-- 移动端完整账户概览弹窗 -->
+  <Teleport to="body">
+    <Transition name="clover-mobile-account-fade">
+      <div
+        v-if="showMobileAccountModal"
+        class="clover-mobile-account-overlay"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="tString('app.dashboard.accountOverview')"
+        @click.self="closeMobileAccountModal"
+      >
+        <div class="clover-mobile-account-modal">
+          <div class="clover-mobile-account-header">
+            <div class="clover-mobile-account-title">
+              <span class="clover-mobile-account-title-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+              <span>{{ tString('app.dashboard.accountOverview') }}</span>
+            </div>
+            <button
+              type="button"
+              class="clover-mobile-account-close"
+              :aria-label="tString('app.common.close')"
+              @click="closeMobileAccountModal"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="clover-mobile-account-body">
+            <!-- 翡翠账户主体卡片 -->
+            <div class="clover-mobile-account-hero">
+              <div class="clover-mobile-account-greeting">
+                <span class="clover-mobile-account-welcome">{{ tString('app.dashboard.welcomeBack') }}</span>
+                <div class="clover-mobile-account-badges">
+                  <span class="clover-mobile-account-pill is-verified">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                      <polyline points="22,4 12,14.01 9,11.01"/>
+                    </svg>
+                    {{ tString('app.dashboard.verified') }}
+                  </span>
+                  <span v-if="subscribeInfo?.plan" class="clover-mobile-account-pill is-member">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                    {{ tString('app.dashboard.member') }}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="clover-mobile-account-email"
+                :title="tString('app.dashboard.clickCopyEmail')"
+                @click="copyEmail"
+              >
+                <span class="clover-mobile-account-email-text">
+                  {{ authStore.user?.email || tString('app.dashboard.userFallback') }}
+                </span>
+                <span class="clover-mobile-account-copy" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                </span>
+              </button>
+
+              <button
+                v-if="!subscribeInfo?.plan"
+                type="button"
+                class="clover-mobile-account-buy"
+                @click="goToPlansFromMobileAccount"
+              >
+                {{ tString('app.dashboard.buySubscriptionNow') }}
+              </button>
+            </div>
+
+            <!-- 资产三联卡片 -->
+            <div class="clover-mobile-account-balances">
+              <div class="clover-mobile-account-balance-item">
+                <div class="clover-mobile-account-balance-label">{{ tString('app.dashboard.commissionBalance') }}</div>
+                <div class="clover-mobile-account-balance-value">¥{{ formatMoney(authStore.user?.commission_balance) }}</div>
+              </div>
+
+              <div class="clover-mobile-account-balance-item">
+                <div class="clover-mobile-account-balance-label">{{ tString('app.dashboard.accountBalance') }}</div>
+                <div class="clover-mobile-account-balance-value">¥{{ formatMoney(authStore.user?.balance) }}</div>
+              </div>
+
+              <div class="clover-mobile-account-balance-item is-wallet">
+                <div class="clover-mobile-account-wallet-info">
+                  <div class="clover-mobile-account-balance-label">{{ tString('app.dashboard.myWallet') }}</div>
+                  <div class="clover-mobile-account-balance-value is-highlight">
+                    ¥{{ formatMoney((authStore.user?.balance || 0) + (authStore.user?.commission_balance || 0)) }}
+                  </div>
+                </div>
+                <button
+                  v-if="isRechargeEnabled"
+                  type="button"
+                  class="clover-mobile-account-recharge-btn"
+                  @click="openRechargeFromMobileAccount"
+                >
+                  {{ tString('app.dashboard.recharge') }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 订阅元数据 2×2 网格 -->
+            <div class="clover-mobile-account-meta">
+              <div class="clover-mobile-account-meta-item">
+                <div class="clover-mobile-account-meta-head">
+                  <span class="clover-mobile-account-meta-label">{{ tString('app.dashboard.mySubscription') }}</span>
+                  <button
+                    v-if="showResetTrafficButton"
+                    type="button"
+                    class="clover-mobile-account-reset-btn"
+                    :disabled="resettingTraffic"
+                    @click="openResetTrafficFromMobileAccount"
+                  >
+                    {{ resettingTraffic ? tString('app.dashboard.resetting') : (subscribeInfo?.plan?.reset_price !== null && subscribeInfo?.plan?.reset_price !== undefined ? `${tString('app.dashboard.reset')} ¥${formatMoney(subscribeInfo?.plan?.reset_price)}` : tString('app.dashboard.resetTraffic')) }}
+                  </button>
+                </div>
+                <div class="clover-mobile-account-meta-value">
+                  {{ subscribeInfo?.plan?.name || tString('app.dashboard.noSubscription') }}
+                </div>
+              </div>
+
+              <div class="clover-mobile-account-meta-item">
+                <div class="clover-mobile-account-meta-head">
+                  <span class="clover-mobile-account-meta-label">{{ tString('app.dashboard.resetTime') }}</span>
+                </div>
+                <div class="clover-mobile-account-meta-value">
+                  {{ subscribeInfo?.reset_day ? tString('app.dashboard.monthlyReset', { day: subscribeInfo.reset_day }) : tString('app.dashboard.noReset') }}
+                </div>
+              </div>
+
+              <div class="clover-mobile-account-meta-item">
+                <div class="clover-mobile-account-meta-head">
+                  <span class="clover-mobile-account-meta-label">{{ tString('app.dashboard.expireTime') }}</span>
+                </div>
+                <div class="clover-mobile-account-meta-value is-mono">
+                  {{ formatExpireTime(authStore.user?.expired_at) }}
+                </div>
+              </div>
+
+              <div v-if="subscribeInfo?.plan" class="clover-mobile-account-meta-item">
+                <div class="clover-mobile-account-meta-head">
+                  <span class="clover-mobile-account-meta-label">{{ tString('app.dashboard.autoRenewal') }}</span>
+                </div>
+                <div class="clover-mobile-account-renewal">
+                  <span class="clover-mobile-account-meta-value">
+                    {{ autoRenewalEnabled ? tString('app.common.enabled') : tString('app.common.disabled') }}
+                  </span>
+                  <n-switch
+                    v-model:value="autoRenewalEnabled"
+                    :checked-value="1"
+                    :unchecked-value="0"
+                    size="small"
+                    :loading="savingAutoRenewal"
+                    @update:value="handleAutoRenewalChange"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
+
+  <!-- 移动端订阅链接集合弹窗 -->
+  <Teleport to="body">
+    <Transition name="clover-mobile-account-fade">
+      <div
+        v-if="showMobileSubLinksModal"
+        class="clover-mobile-account-overlay"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="tString('app.dashboard.subscriptionLinks')"
+        @click.self="closeMobileSubLinksModal"
+      >
+        <div class="clover-mobile-account-modal clover-mobile-sub-modal">
+          <div class="clover-mobile-account-header">
+            <div class="clover-mobile-account-title">
+              <span class="clover-mobile-account-title-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 11a9 9 0 0 1 9 9"/>
+                  <path d="M4 4a16 16 0 0 1 16 16"/>
+                  <circle cx="5" cy="19" r="1.5" fill="currentColor"/>
+                </svg>
+              </span>
+              <span>{{ tString('app.dashboard.subscriptionLinks') }}</span>
+            </div>
+            <button
+              type="button"
+              class="clover-mobile-account-close"
+              :aria-label="tString('app.common.close')"
+              @click="closeMobileSubLinksModal"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="clover-mobile-account-body clover-mobile-sub-body">
+            <!-- 通用订阅主入口 -->
+            <button
+              type="button"
+              class="clover-mobile-sub-universal"
+              @click="openSubscriptionFromMobileModal('general')"
+            >
+              <span class="clover-mobile-sub-universal__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 11a9 9 0 0 1 9 9"/>
+                  <path d="M4 4a16 16 0 0 1 16 16"/>
+                  <circle cx="5" cy="19" r="1.5" fill="currentColor"/>
+                </svg>
+              </span>
+              <span class="clover-mobile-sub-universal__info">
+                <span class="clover-mobile-sub-universal__name">{{ tString('app.dashboard.universalSubscribe') }}</span>
+                <span class="clover-mobile-sub-universal__desc">{{ tString('app.subscription.copyUrl') }} / {{ tString('app.subscription.scanQr') }}</span>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="clover-mobile-sub-universal__arrow" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+
+            <!-- 各客户端一键订阅网格 -->
+            <div class="clover-mobile-sub-grid">
+              <button
+                v-for="item in mobileSubscriptionClients"
+                :key="item.type"
+                type="button"
+                class="clover-mobile-sub-item"
+                @click="openSubscriptionFromMobileModal(item.type)"
+              >
+                <span class="clover-mobile-sub-item__icon">
+                  <img :src="item.icon" :alt="item.name" />
+                </span>
+                <span class="clover-mobile-sub-item__name">{{ item.name }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -1080,7 +1461,30 @@ const paymentAmount = ref<number>(0)
 const paymentQrCode = ref('')
 const qrCodeError = ref(false)
 const qrCodeImageUrl = ref('')
-const selectedPlatform = ref<string>('windows')
+// 根据移动端设备自动预设默认客户端平台（桌面端默认 Windows）
+const detectInitialPlatform = (): string => {
+  if (typeof window === 'undefined' || window.innerWidth > 768) {
+    return 'windows'
+  }
+  const ua = navigator.userAgent || ''
+  if (/iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    return 'ios'
+  }
+  if (/Android/i.test(ua)) {
+    return 'android'
+  }
+  return 'windows'
+}
+
+const selectedPlatform = ref<string>(detectInitialPlatform())
+const mobilePlatformTabs = [
+  { key: 'ios', label: 'iOS' },
+  { key: 'android', label: 'Android' },
+  { key: 'windows', label: 'Windows' }
+]
+const currentPlatformApps = computed(() =>
+  getPlatformApps(selectedPlatform.value).filter((app: any) => app.name && app.name.trim())
+)
 // 客户端图标加载失败兜底状态（避免外链失效出现浏览器破图框）
 const brokenClientIcons = ref<Record<string, boolean>>({})
 const isClientIconBroken = (platform: string, key: string) => Boolean(brokenClientIcons.value[`${platform}:${key}`])
@@ -1091,6 +1495,77 @@ const getClientInitial = (name?: string) => (name?.trim()?.[0] || 'A').toUpperCa
 // 移动端展开状态管理
 const expandedPlatforms = ref<Set<string>>(new Set())
 const isSubscriptionExpanded = ref<boolean>(false)
+// 移动端完整账户概览弹窗 & 订阅链接集合弹窗状态
+const showMobileAccountModal = ref<boolean>(false)
+const showMobileSubLinksModal = ref<boolean>(false)
+
+const mobileSubscriptionClients = [
+  { type: 'clash-verge', name: 'Clash Verge', icon: '/icons/clients/clash-verge.png' },
+  { type: 'shadowrocket', name: 'Shadowrocket', icon: '/icons/clients/shadowrocket.png' },
+  { type: 'v2ray', name: 'V2RayN', icon: '/icons/clients/v2ray.png' },
+  { type: 'clash-meta', name: 'ClashMeta', icon: '/icons/clients/clash-meta.png' },
+  { type: 'flclash', name: 'FlClash', icon: '/icons/clients/flclash.png' },
+  { type: 'clash-nyanpasu', name: 'Clash Nyanpasu', icon: '/icons/clients/clash-nyanpasu.png' },
+  { type: 'stash', name: 'Stash', icon: '/icons/clients/stash.png' },
+  { type: 'singbox', name: 'SingBox', icon: '/icons/clients/singbox.png' },
+  { type: 'hiddify', name: 'Hiddify', icon: '/icons/clients/hiddify.png' },
+  { type: 'quantumult', name: 'QuantumultX', icon: '/icons/clients/quantumult.png' },
+  { type: 'surge', name: 'Surge', icon: '/icons/clients/surge.png' },
+  { type: 'loon', name: 'Loon', icon: '/icons/clients/loon.png' }
+]
+
+const openMobileSubLinksModal = () => {
+  showMobileSubLinksModal.value = true
+}
+
+const closeMobileSubLinksModal = () => {
+  showMobileSubLinksModal.value = false
+}
+
+const openSubscriptionFromMobileModal = (type: string) => {
+  showMobileSubLinksModal.value = false
+  openSubscriptionModal(type)
+}
+
+const isSubscriptionExpired = computed(() => {
+  const expiredAt = authStore.user?.expired_at
+  if (!expiredAt) return false
+  return expiredAt * 1000 <= Date.now()
+})
+
+const openMobileAccountModal = () => {
+  showMobileAccountModal.value = true
+}
+
+const closeMobileAccountModal = () => {
+  showMobileAccountModal.value = false
+}
+
+const openRechargeFromMobileAccount = () => {
+  showMobileAccountModal.value = false
+  showRechargeModal.value = true
+}
+
+const openResetTrafficFromMobileAccount = () => {
+  showMobileAccountModal.value = false
+  openResetTrafficModal()
+}
+
+const goToPlansFromMobileAccount = () => {
+  showMobileAccountModal.value = false
+  router.push('/plans')
+}
+
+const handleMobileAccountKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    if (showMobileAccountModal.value) {
+      showMobileAccountModal.value = false
+    }
+    if (showMobileSubLinksModal.value) {
+      showMobileSubLinksModal.value = false
+    }
+  }
+}
 
 // 重置流量相关状态
 const resettingTraffic = ref(false)
@@ -2202,7 +2677,9 @@ const hasActiveModalOpen = () =>
   showRechargeModal.value ||
   showPaymentMethodModal.value ||
   showPaymentModal.value ||
-  showResetTrafficModal.value
+  showResetTrafficModal.value ||
+  showMobileAccountModal.value ||
+  showMobileSubLinksModal.value
 
 const clearAutoPopupTimer = () => {
   if (autoPopupTimer !== null) {
@@ -2383,6 +2860,15 @@ const handleImageLoad = (event: Event) => {
 
 // 响应式布局处理
 const handleResize = () => {
+  if (window.innerWidth > 768) {
+    if (showMobileAccountModal.value) {
+      showMobileAccountModal.value = false
+    }
+    if (showMobileSubLinksModal.value) {
+      showMobileSubLinksModal.value = false
+    }
+  }
+
   const mainLayout = document.querySelector('.main-layout')
   if (!mainLayout) return
 
@@ -2399,6 +2885,7 @@ const handleResize = () => {
 const initResponsiveLayout = () => {
   handleResize()
   window.addEventListener('resize', handleResize)
+  window.addEventListener('keydown', handleMobileAccountKeydown)
 }
 
 // 初始化
@@ -2441,6 +2928,7 @@ onUnmounted(() => {
   isDashboardUnmounted = true
   clearAutoPopupTimer()
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('keydown', handleMobileAccountKeydown)
 })
 </script>
 
@@ -3205,43 +3693,107 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .user-card-container {
-    padding: 18px;
-    gap: 16px;
-    min-height: auto;
+    padding: 16px !important;
+    gap: 12px !important;
+    min-height: auto !important;
+    border-radius: 18px !important;
   }
 
   .user-hero-top {
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 12px;
   }
 
-  .balance-cards-grid-layout {
-    flex: none;
+  /* 关键：在纵向 flex 中重置桌面端的 flex-basis: 210px，避免撑出大段空白 */
+  .user-identity {
+    flex: none !important;
     width: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .user-email-wrapper {
+    padding: 2px 6px;
+    margin: 0 -6px;
+  }
+
+  .user-email-main {
+    font-size: 19px !important;
+  }
+
+  .user-email-domain {
+    font-size: 13px !important;
+  }
+
+  /* 移动端 2+1 紧凑资产网格：上排佣金/余额，下排通栏钱包+充值 */
+  .balance-cards-grid-layout {
+    flex: none !important;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
 
   .balance-card-new {
-    min-height: 92px;
-    padding: 11px 12px;
+    min-height: 68px !important;
+    padding: 10px 12px !important;
+    gap: 6px !important;
+    border-radius: 13px !important;
+  }
+
+  .balance-card-new .card-icon-premium {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    border-radius: 7px !important;
+  }
+
+  .balance-card-new .card-icon-premium svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+
+  .balance-card-new .card-label-premium {
+    font-size: 12px !important;
   }
 
   .balance-card-new .card-amount {
-    font-size: 16px;
+    font-size: 17px !important;
+  }
+
+  .balance-card-new.wallet-theme {
+    grid-column: 1 / -1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 50px !important;
+    padding: 10px 14px !important;
+  }
+
+  .balance-card-new.wallet-theme .balance-card-foot {
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+    margin-left: auto;
   }
 
   .subscription-items,
   .subscription-items.has-auto-renewal {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
-}
 
-@media (max-width: 520px) {
-  .balance-cards-grid-layout {
-    grid-template-columns: 1fr;
+  .user-subscription-item {
+    padding: 9px 11px !important;
+    border-radius: 12px !important;
+    gap: 4px !important;
+  }
+
+  .subscription-label {
+    font-size: 11px !important;
+  }
+
+  .subscription-value {
+    font-size: 13.5px !important;
   }
 }
 
@@ -5836,10 +6388,28 @@ onUnmounted(() => {
 
   .notice-section {
     padding: 16px !important;
-    height: 300px !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: 240px !important;
+    border-radius: 18px !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
+  }
+
+  .main-layout {
+    gap: 14px !important;
+  }
+
+  .left-column,
+  .right-column {
+    gap: 14px !important;
+  }
+
+  .clients-section,
+  .subscription-container {
+    padding: 16px !important;
+    border-radius: 18px !important;
   }
 
   /* 中等屏幕通知容器控制 - 防止白色容器超出边界 */
@@ -5899,51 +6469,16 @@ onUnmounted(() => {
 
 @media (max-width: 480px) {
   .dashboard-page {
-    padding: 8px !important;
+    padding: 0 !important;
   }
 
   .main-layout {
-    gap: 8px !important;
+    gap: 12px !important;
   }
 
-  /* left-column, right-column gap继承main-layout的设置 */
-
-  /* user-card padding继承其他媒体查询中的定义 */
-
-  .balance-cards {
-    gap: 6px !important;
-  }
-
-  /* 480px以下移动端卡片样式 - 保持在容器内 */
-  .balance-card-premium.commission-card-wide {
-    width: 100% !important; /* 保持在容器内 */
-    min-width: auto !important;
-    max-width: 100% !important;
-    margin-right: 0 !important; /* 移除负边距 */
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-
-  .balance-cards-premium {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-
-  /* 480px以下卡片样式 - 合并到上面的定义中 */
-
-  /* user-profile, user-details样式继承768px媒体查询中的定义 */
-
-  /* subscription-items, user-subscription-item样式继承768px媒体查询，只调整padding */
-  .user-card .user-subscription-item {
-    padding: 3px 4px !important; /* 480px下使用更小的padding */
-  }
-
-  /* subscription-value样式继承768px媒体查询，只调整max-width */
-  .user-card .subscription-value,
-  .user-card .subscription-value-container {
-    max-width: 80px !important; /* 480px下使用更小的max-width */
+  .left-column,
+  .right-column {
+    gap: 12px !important;
   }
 
   /* 手机端右侧列宽度重置 - 防止溢出 */
@@ -5955,88 +6490,49 @@ onUnmounted(() => {
   }
 
   .notice-section {
-    padding: 12px !important;
-    height: 250px !important;
+    padding: 14px !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: 240px !important;
+    border-radius: 18px !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-    margin: 0 !important; /* 确保没有外边距 */
+    margin: 0 !important;
   }
 
-  /* 移动端通知容器控制 - 防止白色容器超出边界 */
   .notice-content {
     width: 100% !important;
     box-sizing: border-box !important;
   }
 
-  /* notice样式继承480px媒体查询，只调整padding */
   .notices-list {
-    padding-right: 4px !important; /* 480px下使用更小的padding */
+    padding-right: 4px !important;
   }
 
   .notice-item {
-    padding: 10px 12px !important; /* 480px下的紧凑padding */
+    padding: 10px 12px !important;
   }
 
   .traffic-dashboard {
-    padding: 12px !important;
+    padding: 16px !important;
     height: auto !important;
-    min-height: 280px !important;
+    min-height: auto !important;
+    border-radius: 18px !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
     max-width: 100% !important;
   }
-
-
-
-  /* traffic-gauge-container padding继承480px媒体查询中的定义 */
-
-  .gauge-container {
-    transform: scale(0.7) !important;
-    transform-origin: center !important;
-  }
-
-  .gauge-percentage {
-    font-size: 24px !important;
-  }
-
-  .gauge-label {
-    font-size: 12px !important;
-  }
-
-  .gauge-sublabel {
-    font-size: 10px !important;
-  }
-
-
-
-  .stat-item {
-
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: 70px !important;
-    padding: 12px 8px !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-  }
-
-
-
-  /* stat样式继承768px媒体查询中的定义，避免重复 */
 
   .platform-card {
-    padding: 16px 12px !important;
-    min-height: 100px !important;
+    padding: 14px 12px !important;
+    min-height: 92px !important;
   }
 
   .platform-icon svg {
-    width: 32px !important;
-    height: 32px !important;
+    width: 30px !important;
+    height: 30px !important;
   }
 
   .platform-name {
@@ -6069,8 +6565,10 @@ onUnmounted(() => {
     font-size: 9px !important;
   }
 
+  .clients-section,
   .subscription-container {
-    padding: 12px !important;
+    padding: 14px !important;
+    border-radius: 18px !important;
   }
 
   .subscription-item {
@@ -6099,8 +6597,500 @@ onUnmounted(() => {
   }
 }
 
-/* 移动端订阅链接优化 */
+/* 桌面端隐藏移动端精简账户概览触发条、分段客户端 Tabs 与流量卡片内订阅入口 */
+.mobile-account-trigger,
+.mobile-clients-tabs-view,
+.mobile-traffic-sub-cta {
+  display: none;
+}
+
+/* 移动端订阅链接、精简账户摘要条与分段客户端 Tabs */
 @media (max-width: 768px) {
+  /* 移动端卡片重排：精简账户条 -> 流量使用情况（含订阅入口） -> 客户端下载 Tabs -> 重要通知 */
+  .main-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .left-column,
+  .left-bottom,
+  .right-column {
+    display: contents !important;
+  }
+
+  .mobile-account-trigger {
+    order: 1;
+  }
+
+  .traffic-dashboard {
+    order: 2;
+  }
+
+  .clients-section {
+    order: 3;
+  }
+
+  /* 移动端公告已整合至顶栏工具胶囊铃铛入口，首页隐藏重复公告卡片（自动弹窗机制仍保留） */
+  .notice-section {
+    display: none !important;
+  }
+
+  /* 移动端合并独立的订阅链接卡片，统一从流量卡片内醒目入口弹出 */
+  .subscription-container {
+    display: none !important;
+  }
+
+  .user-card-container {
+    display: none !important;
+  }
+
+  /* 流量使用情况卡片底部的醒目「订阅链接」行动入口 */
+  .mobile-traffic-sub-cta {
+    margin-top: 12px;
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+    box-shadow:
+      0 6px 18px rgba(41, 135, 115, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-traffic-sub-cta:active {
+    transform: scale(0.985);
+    opacity: 0.94;
+  }
+
+  .mobile-traffic-sub-cta__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+  }
+
+  .mobile-traffic-sub-cta__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-traffic-sub-cta__title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+  }
+
+  .mobile-traffic-sub-cta__desc {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: rgba(255, 255, 255, 0.86);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-traffic-sub-cta__arrow {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+  }
+
+  :global(html.dark) .mobile-traffic-sub-cta {
+    background: linear-gradient(135deg, #1f6b5b 0%, #298773 100%);
+    box-shadow:
+      0 8px 22px rgba(0, 0, 0, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  /* 移动端客户端下载：隐藏原三块大彩虹卡片与手风琴，改为清爽分段 Tabs 直接切换 */
+  .clients-section .platform-cards,
+  .clients-section .client-apps {
+    display: none !important;
+  }
+
+  .mobile-clients-tabs-view {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mobile-platform-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 13px;
+    background: #f1f5f4;
+    border: 1px solid rgba(15, 23, 42, 0.05);
+  }
+
+  .mobile-platform-tab {
+    height: 34px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-platform-tab:active {
+    transform: scale(0.97);
+  }
+
+  .mobile-platform-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .mobile-platform-tab-icon :deep(svg) {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  .mobile-platform-tab.is-active {
+    background: #ffffff;
+    color: #1f6b5b;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+
+  .mobile-client-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mobile-client-grid.is-single {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-client-card {
+    width: 100%;
+    padding: 10px 10px;
+    border-radius: 13px;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    background: #f9fbfb;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-client-card:active {
+    transform: scale(0.98);
+    background: #eef7f4;
+    border-color: rgba(41, 135, 115, 0.28);
+  }
+
+  .mobile-client-card__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-client-card__icon img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .mobile-client-card__fallback {
+    width: 100%;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f6b5b;
+    background: rgba(41, 135, 115, 0.12);
+  }
+
+  .mobile-client-card__info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-client-card__name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-client-card__version {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #64748b;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobile-client-card__dl {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #298773;
+    background: rgba(41, 135, 115, 0.1);
+  }
+
+  :global(html.dark) .mobile-platform-tabs {
+    background: rgba(148, 163, 184, 0.1);
+    border-color: rgba(148, 163, 184, 0.12);
+  }
+
+  :global(html.dark) .mobile-platform-tab {
+    color: #94a3b8;
+  }
+
+  :global(html.dark) .mobile-platform-tab.is-active {
+    background: rgba(24, 36, 48, 0.96);
+    color: #5eead4;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  :global(html.dark) .mobile-client-card {
+    background: rgba(30, 41, 59, 0.56);
+    border-color: rgba(148, 163, 184, 0.12);
+  }
+
+  :global(html.dark) .mobile-client-card:active {
+    background: rgba(41, 135, 115, 0.18);
+    border-color: rgba(67, 179, 156, 0.3);
+  }
+
+  :global(html.dark) .mobile-client-card__icon {
+    background: rgba(15, 23, 33, 0.85);
+    border-color: rgba(148, 163, 184, 0.14);
+  }
+
+  :global(html.dark) .mobile-client-card__name {
+    color: #f1f5f9;
+  }
+
+  :global(html.dark) .mobile-client-card__version {
+    color: #94a3b8;
+  }
+
+  :global(html.dark) .mobile-client-card__dl {
+    color: #5eead4;
+    background: rgba(67, 179, 156, 0.16);
+  }
+
+  .mobile-account-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 13px;
+    border-radius: 18px;
+    border: 1px solid rgba(41, 135, 115, 0.16);
+    background: linear-gradient(135deg, #ffffff 0%, #f3faf7 100%);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-account-trigger:active {
+    transform: scale(0.985);
+    border-color: rgba(41, 135, 115, 0.32);
+  }
+
+  .mobile-account-trigger__icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(41, 135, 115, 0.14) 0%, rgba(67, 179, 156, 0.2) 100%);
+    color: #1f6b5b;
+    border: 1px solid rgba(41, 135, 115, 0.14);
+  }
+
+  .mobile-account-trigger__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mobile-account-trigger__top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mobile-account-trigger__title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-account-trigger__badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #1f6b5b;
+    background: rgba(41, 135, 115, 0.12);
+  }
+
+  .mobile-account-trigger__badge.is-expired {
+    color: #dc2626;
+    background: rgba(239, 68, 68, 0.12);
+  }
+
+  .mobile-account-trigger__badge.is-empty {
+    color: #64748b;
+    background: rgba(148, 163, 184, 0.16);
+  }
+
+  .mobile-account-trigger__sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #64748b;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobile-account-trigger__dot {
+    opacity: 0.55;
+  }
+
+  .mobile-account-trigger__action {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #298773;
+    padding-left: 4px;
+  }
+
+  :global(html.dark) .mobile-account-trigger {
+    background: linear-gradient(135deg, rgba(20, 29, 38, 0.96) 0%, rgba(18, 41, 37, 0.94) 100%);
+    border-color: rgba(67, 179, 156, 0.22);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+
+  :global(html.dark) .mobile-account-trigger__icon {
+    background: rgba(67, 179, 156, 0.16);
+    border-color: rgba(67, 179, 156, 0.22);
+    color: #5eead4;
+  }
+
+  :global(html.dark) .mobile-account-trigger__title {
+    color: #f1f5f9;
+  }
+
+  :global(html.dark) .mobile-account-trigger__badge {
+    color: #5eead4;
+    background: rgba(67, 179, 156, 0.18);
+  }
+
+  :global(html.dark) .mobile-account-trigger__badge.is-expired {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.2);
+  }
+
+  :global(html.dark) .mobile-account-trigger__badge.is-empty {
+    color: #94a3b8;
+    background: rgba(148, 163, 184, 0.16);
+  }
+
+  :global(html.dark) .mobile-account-trigger__sub {
+    color: #94a3b8;
+  }
+
+  :global(html.dark) .mobile-account-trigger__action {
+    color: #5eead4;
+  }
+
   .subscription-list-all {
     gap: 8px !important;
   }
@@ -6134,5 +7124,588 @@ onUnmounted(() => {
     font-size: 11px !important;
     padding: 5px 10px !important;
   }
+}
+</style>
+
+<style>
+/* 移动端完整账户概览弹窗（Teleport 至 body，独立命名空间避免样式冲突） */
+.clover-mobile-account-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 460;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 14px max(16px, env(safe-area-inset-bottom, 16px));
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+}
+
+.clover-mobile-account-modal {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 36px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.clover-mobile-account-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  flex-shrink: 0;
+}
+
+.clover-mobile-account-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.clover-mobile-account-title-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(41, 135, 115, 0.12);
+  color: #1f6b5b;
+}
+
+.clover-mobile-account-close {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.clover-mobile-account-close svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.clover-mobile-account-close:active {
+  transform: scale(0.92);
+  background: rgba(15, 23, 42, 0.1);
+}
+
+.clover-mobile-account-body {
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.clover-mobile-account-hero {
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.clover-mobile-account-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.clover-mobile-account-welcome {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.clover-mobile-account-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clover-mobile-account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.clover-mobile-account-pill.is-verified {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.clover-mobile-account-pill.is-member {
+  background: rgba(254, 240, 138, 0.22);
+  color: #fef9c3;
+  border: 1px solid rgba(254, 240, 138, 0.32);
+}
+
+.clover-mobile-account-email {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.clover-mobile-account-email-text {
+  font-size: 15px;
+  font-weight: 700;
+  word-break: break-all;
+  line-height: 1.3;
+}
+
+.clover-mobile-account-copy {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.clover-mobile-account-buy {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: none;
+  background: #ffffff;
+  color: #1f6b5b;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.clover-mobile-account-balances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.clover-mobile-account-balance-item {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: #f6f9f8;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.clover-mobile-account-balance-item.is-wallet {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(41, 135, 115, 0.07);
+  border-color: rgba(41, 135, 115, 0.16);
+}
+
+.clover-mobile-account-wallet-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.clover-mobile-account-balance-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.clover-mobile-account-balance-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.clover-mobile-account-balance-value.is-highlight {
+  color: #1f6b5b;
+  font-size: 20px;
+}
+
+.clover-mobile-account-recharge-btn {
+  flex-shrink: 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(41, 135, 115, 0.28);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.clover-mobile-account-recharge-btn:active {
+  transform: scale(0.95);
+}
+
+.clover-mobile-account-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.clover-mobile-account-meta-item {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.clover-mobile-account-meta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.clover-mobile-account-meta-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.clover-mobile-account-meta-value {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.clover-mobile-account-meta-value.is-mono {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clover-mobile-account-reset-btn {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.clover-mobile-account-renewal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 弹窗进入/退出过渡 */
+.clover-mobile-account-fade-enter-active,
+.clover-mobile-account-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+
+.clover-mobile-account-fade-enter-active .clover-mobile-account-modal,
+.clover-mobile-account-fade-leave-active .clover-mobile-account-modal {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.clover-mobile-account-fade-enter-from,
+.clover-mobile-account-fade-leave-to {
+  opacity: 0;
+}
+
+.clover-mobile-account-fade-enter-from .clover-mobile-account-modal,
+.clover-mobile-account-fade-leave-to .clover-mobile-account-modal {
+  transform: translateY(14px) scale(0.96);
+  opacity: 0;
+}
+
+/* 深色模式适配 */
+html.dark .clover-mobile-account-overlay {
+  background: rgba(2, 6, 23, 0.68);
+}
+
+html.dark .clover-mobile-account-modal {
+  background: #121a22;
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.52);
+}
+
+html.dark .clover-mobile-account-header {
+  border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+
+html.dark .clover-mobile-account-title {
+  color: #f1f5f9;
+}
+
+html.dark .clover-mobile-account-title-icon {
+  background: rgba(67, 179, 156, 0.18);
+  color: #5eead4;
+}
+
+html.dark .clover-mobile-account-close {
+  background: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+}
+
+html.dark .clover-mobile-account-hero {
+  background: linear-gradient(135deg, #1a5c4e 0%, #247866 100%);
+}
+
+html.dark .clover-mobile-account-balance-item,
+html.dark .clover-mobile-account-meta-item {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+html.dark .clover-mobile-account-balance-item.is-wallet {
+  background: rgba(41, 135, 115, 0.16);
+  border-color: rgba(67, 179, 156, 0.26);
+}
+
+html.dark .clover-mobile-account-balance-label,
+html.dark .clover-mobile-account-meta-label {
+  color: #94a3b8;
+}
+
+html.dark .clover-mobile-account-balance-value,
+html.dark .clover-mobile-account-meta-value {
+  color: #f1f5f9;
+}
+
+html.dark .clover-mobile-account-balance-value.is-highlight {
+  color: #5eead4;
+}
+
+html.dark .clover-mobile-account-reset-btn {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fcd34d;
+}
+
+/* ==================== 移动端订阅链接集合弹窗 ==================== */
+.clover-mobile-sub-body {
+  gap: 10px;
+}
+
+.clover-mobile-sub-universal {
+  width: 100%;
+  padding: 12px 13px;
+  border-radius: 15px;
+  border: 1px solid rgba(41, 135, 115, 0.2);
+  background: linear-gradient(135deg, rgba(41, 135, 115, 0.1) 0%, rgba(67, 179, 156, 0.05) 100%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: transform 0.15s ease, border-color 0.18s ease, background 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clover-mobile-sub-universal:active {
+  transform: scale(0.985);
+  border-color: rgba(41, 135, 115, 0.36);
+}
+
+.clover-mobile-sub-universal__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(41, 135, 115, 0.24);
+}
+
+.clover-mobile-sub-universal__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clover-mobile-sub-universal__name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f6b5b;
+  line-height: 1.25;
+}
+
+.clover-mobile-sub-universal__desc {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clover-mobile-sub-universal__arrow {
+  flex-shrink: 0;
+  color: #298773;
+}
+
+.clover-mobile-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.clover-mobile-sub-item {
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 13px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: #f8fafb;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clover-mobile-sub-item:active {
+  transform: scale(0.975);
+  background: #eef7f4;
+  border-color: rgba(41, 135, 115, 0.28);
+}
+
+.clover-mobile-sub-item__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.clover-mobile-sub-item__icon img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+.clover-mobile-sub-item__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.dark .clover-mobile-sub-universal {
+  background: linear-gradient(135deg, rgba(41, 135, 115, 0.2) 0%, rgba(67, 179, 156, 0.1) 100%);
+  border-color: rgba(67, 179, 156, 0.3);
+}
+
+html.dark .clover-mobile-sub-universal__name {
+  color: #5eead4;
+}
+
+html.dark .clover-mobile-sub-universal__desc {
+  color: #94a3b8;
+}
+
+html.dark .clover-mobile-sub-universal__arrow {
+  color: #5eead4;
+}
+
+html.dark .clover-mobile-sub-item {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+html.dark .clover-mobile-sub-item:active {
+  background: rgba(41, 135, 115, 0.2);
+  border-color: rgba(67, 179, 156, 0.3);
+}
+
+html.dark .clover-mobile-sub-item__icon {
+  background: rgba(15, 23, 33, 0.85);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+html.dark .clover-mobile-sub-item__name {
+  color: #f1f5f9;
 }
 </style>

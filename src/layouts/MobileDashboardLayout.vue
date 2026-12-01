@@ -1,129 +1,198 @@
 <template>
   <div class="mobile-dashboard">
-    <!-- 顶部状态栏 -->
-    <div class="mobile-header">
+    <!-- 顶部动态悬浮胶囊导航栏（顶部全宽，下滑平滑变形为悬浮磨砂胶囊） -->
+    <header class="mobile-header" :class="{ 'is-compact': isHeaderCompact }">
       <div class="header-content">
-        <!-- 用户头像和信息 -->
-        <div class="user-section" @click="showUserPanel = !showUserPanel">
-          <div class="user-avatar">
-            <img :src="userAvatar" :alt="tString('app.common.userAvatar')" />
-            <div class="online-indicator"></div>
-          </div>
-          <div class="user-info">
-            <div class="user-name">{{ authStore.user?.email || 'User' }}</div>
-            <div class="user-balance">{{ tString('dashboard.walletCard.accountBalance') }}: ¥{{ formatMoney(authStore.user?.balance) }}</div>
-          </div>
-        </div>
+        <!-- 左侧：全站统一品牌 Logo -->
+        <button
+          type="button"
+          class="brand-logo-btn"
+          :aria-label="logoInfo.text"
+          @click="handleLogoClick"
+        >
+          <img
+            v-if="logoInfo.isImage && !logoImgBroken"
+            :src="logoInfo.imageUrl"
+            :alt="logoInfo.text"
+            class="brand-logo-img"
+            @error="logoImgBroken = true"
+          />
+          <template v-else>
+            <span class="brand-logo-mark" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 12c-2.8-2.8-2.8-7.2 0-9 2.8 1.8 2.8 6.2 0 9Z"/>
+                <path d="M12 12c2.8-2.8 7.2-2.8 9 0-1.8 2.8-6.2 2.8-9 0Z"/>
+                <path d="M12 12c-2.8 2.8-7.2 2.8-9 0 1.8-2.8 6.2-2.8 9 0Z"/>
+                <path d="M12 12v9"/>
+              </svg>
+            </span>
+            <span class="brand-logo-text">{{ logoInfo.text }}</span>
+          </template>
+        </button>
 
-        <!-- 头部操作区域 -->
+        <!-- 右侧：一体化玻璃工具胶囊组（公告 / 签到 / 语言 / 主题） -->
         <div class="header-actions">
-          <!-- 语言与深浅色主题切换 -->
-          <LanguageToggle theme="mint" size="icon" type="dropdown" />
-          <ThemeToggle variant="glass" />
-          <!-- 签到按钮 - 仅在用户有有效套餐时显示 -->
+          <button
+            type="button"
+            class="mobile-notice-btn"
+            :class="{ 'is-open': showNoticeListModal }"
+            :aria-label="tString('app.dashboard.importantNotices')"
+            :title="tString('app.dashboard.importantNotices')"
+            @click="openNoticeListModal"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 17H20L18.595 15.595A1.8 1.8 0 0 1 18 14.32V11A6 6 0 0 0 6 11V14.32C6 14.8 5.81 15.26 5.47 15.6L4 17H9"/>
+              <path d="M9 17V18A3 3 0 0 0 15 18V17"/>
+            </svg>
+            <span v-if="notices.length > 0" class="mobile-notice-dot" aria-hidden="true"></span>
+          </button>
           <div v-if="authStore.hasValidPlan" class="mobile-checkin-wrapper">
             <CheckinButton />
           </div>
+          <LanguageToggle theme="mint" size="icon" type="dropdown" />
+          <ThemeToggle />
         </div>
       </div>
-    </div>
+    </header>
 
-    <!-- 主内容区域 -->
-    <div class="mobile-content">
+    <!-- 主内容通透滚动区域（监听滚动驱动顶栏胶囊形变） -->
+    <main ref="contentRef" class="mobile-content" @scroll.passive="handleContentScroll">
       <router-view />
-    </div>
+    </main>
 
-    <!-- 底部导航栏 -->
-    <div class="mobile-bottom-nav" :class="{ 'expanded': showMoreMenu }">
-      <div class="nav-background"></div>
-      <div class="nav-content">
-        <!-- 主要导航项 -->
-        <div class="nav-items-container">
-          <!-- 收起状态：只显示前4个，使用一行布局 -->
-          <template v-if="!showMoreMenu">
-            <div
-              v-for="item in mainNavItems"
-              :key="item.key"
-              class="nav-item nav-item-collapsed"
-              :class="{ 'active': activeKey === item.key }"
-              @click="handleNavClick(item.key)"
-            >
-              <div class="nav-icon">
-                <n-icon :component="item.icon" :size="24" />
-              </div>
-              <span class="nav-label">{{ item.label }}</span>
-            </div>
-          </template>
+    <!-- 底部悬浮横向滑动磨砂胶囊 Dock（全量菜单一字排开，支持左右平滑滑动与边缘翻页提示） -->
+    <nav class="mobile-bottom-nav" :aria-label="tString('navigation.home')">
+      <div class="bottom-capsule">
+        <button
+          v-if="showNavScrollLeft"
+          type="button"
+          class="capsule-scroll-hint is-left"
+          aria-label="向左滑动查看更多菜单"
+          @click="scrollNavBy('left')"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
 
-          <!-- 展开状态：显示所有9个，使用网格布局 -->
-          <template v-else>
-            <div
+        <div
+          ref="navScrollRef"
+          class="bottom-capsule-scroll"
+          @scroll.passive="updateNavScrollHints"
+        >
+          <div class="bottom-capsule-track">
+            <button
               v-for="item in allNavItems"
               :key="item.key"
-              v-show="(item.key !== 'Invite' || isInviteEnabled) && (item.key !== 'Tickets' || isTicketEnabled) && (item.key !== 'TrafficDetails' || isTrafficDetailsEnabled)"
-              class="nav-item nav-item-expanded"
-              :class="{ 'active': activeKey === item.key }"
+              type="button"
+              class="nav-item"
+              :class="{ 'active': isNavActive(item.key) }"
+              :data-nav-key="item.key"
               @click="handleNavClick(item.key)"
             >
-              <div class="nav-icon">
-                <n-icon :component="item.icon" :size="24" />
-              </div>
+              <span class="nav-icon-pill">
+                <n-icon :component="item.icon" :size="19" />
+              </span>
               <span class="nav-label">{{ item.label }}</span>
+            </button>
+          </div>
+        </div>
+
+        <button
+          v-if="showNavScrollRight"
+          type="button"
+          class="capsule-scroll-hint is-right"
+          aria-label="向右滑动查看更多菜单"
+          @click="scrollNavBy('right')"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 移动端公告列表弹窗（由顶栏工具胶囊铃铛图标触发） -->
+    <Teleport to="body">
+      <Transition name="sheet-fade">
+        <div
+          v-if="showNoticeListModal"
+          class="mobile-notice-overlay"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="tString('app.dashboard.importantNotices')"
+          @click.self="showNoticeListModal = false"
+        >
+          <div class="mobile-notice-modal">
+            <div class="mobile-notice-modal-header">
+              <div class="mobile-notice-modal-title">
+                <span class="mobile-notice-title-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 17H20L18.595 15.595A1.8 1.8 0 0 1 18 14.32V11A6 6 0 0 0 6 11V14.32C6 14.8 5.81 15.26 5.47 15.6L4 17H9"/>
+                    <path d="M9 17V18A3 3 0 0 0 15 18V17"/>
+                  </svg>
+                </span>
+                <span>{{ tString('app.dashboard.importantNotices') }}</span>
+                <span v-if="!noticesLoading && notices.length > 0" class="mobile-notice-count">
+                  {{ tString('app.common.itemsCount', { count: notices.length }) }}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="mobile-notice-close-btn"
+                :aria-label="tString('app.common.close')"
+                @click="showNoticeListModal = false"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
             </div>
-          </template>
-        </div>
 
-        <!-- 更多/收起按钮 - 固定在右下角 -->
-        <div class="more-button" @click="showMoreMenu = !showMoreMenu">
-          <div class="nav-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path v-if="!showMoreMenu" d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path v-else d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <div class="mobile-notice-modal-body">
+              <div v-if="noticesLoading" class="mobile-notice-state">
+                <span class="mobile-notice-spinner" aria-hidden="true"></span>
+                <span>{{ tString('app.common.loading') }}</span>
+              </div>
+
+              <div v-else-if="notices.length === 0" class="mobile-notice-state">
+                <span>{{ tString('app.dashboard.noNotices') }}</span>
+              </div>
+
+              <div v-else class="mobile-notice-list">
+                <article
+                  v-for="notice in notices"
+                  :key="notice.id"
+                  class="mobile-notice-item"
+                >
+                  <div class="mobile-notice-item-head">
+                    <span class="mobile-notice-item-title">{{ notice.title }}</span>
+                    <span class="mobile-notice-item-time">{{ formatNoticeTime(notice.created_at) }}</span>
+                  </div>
+                  <div v-if="notice.tags && notice.tags.length > 0" class="mobile-notice-item-tags">
+                    <span v-for="tag in notice.tags" :key="tag" class="mobile-notice-item-tag">{{ tag }}</span>
+                  </div>
+                  <div v-if="notice.img_url" class="mobile-notice-item-cover">
+                    <img :src="notice.img_url" :alt="notice.title" @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')" />
+                  </div>
+                  <div
+                    v-if="notice.content"
+                    class="mobile-notice-item-content"
+                    v-html="formatNoticeHtml(notice.content)"
+                  ></div>
+                </article>
+              </div>
+            </div>
           </div>
-          <span class="nav-label">{{ showMoreMenu ? tString('app.common.collapse') : tString('app.common.more') }}</span>
         </div>
-      </div>
-    </div>
-
-    <!-- 用户面板 -->
-    <div v-if="showUserPanel" class="user-panel-overlay" @click="showUserPanel = false">
-      <div class="user-panel" @click.stop>
-        <div class="panel-header">
-          <div class="user-avatar-large">
-            <img :src="userAvatar" :alt="tString('app.common.userAvatar')" />
-          </div>
-          <div class="user-details">
-            <h3>{{ authStore.user?.email }}</h3>
-            <p>{{ tString('dashboard.walletCard.accountBalance') }}: ¥{{ formatMoney(authStore.user?.balance) }}</p>
-          </div>
-        </div>
-        <div class="panel-actions">
-          <button class="panel-btn" @click="handleUserAction('profile')">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            {{ tString('navigation.profile') }}
-          </button>
-          <button class="panel-btn danger" @click="handleUserAction('logout')">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="16,17 21,12 16,7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <line x1="21" y1="12" x2="9" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            {{ tString('navigation.logout') }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   HomeOutline,
@@ -137,7 +206,10 @@ import {
   DocumentTextOutline
 } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
-import { generateAvatar } from '@/utils/avatarGenerator'
+import { apiClient, type Notice } from '@/api/client'
+import { getLogoConfig } from '@/utils/configLoader'
+import { parseNoticePopupDirective } from '@/utils/noticePopup'
+import { parseMarkdown } from '@/utils/markdown'
 import CheckinButton from '@/components/CheckinButton.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
@@ -148,43 +220,206 @@ const route = useRoute()
 const authStore = useAuthStore()
 const { tString } = useGlobalI18n()
 
-// 状态管理
-const showUserPanel = ref(false)
-const showMoreMenu = ref(false)
+// 公告弹窗、顶栏滚动胶囊态与底栏横向滚动状态
+const showNoticeListModal = ref(false)
+const notices = ref<Notice[]>([])
+const noticesLoading = ref(false)
+const noticesLoaded = ref(false)
+const logoImgBroken = ref(false)
+const isHeaderCompact = ref(false)
+const contentRef = ref<HTMLElement | null>(null)
+const navScrollRef = ref<HTMLElement | null>(null)
+const showNavScrollLeft = ref(false)
+const showNavScrollRight = ref(false)
+let scrollTicking = false
 
-// 当前激活的页面
-const activeKey = computed(() => route.name as string)
+// 全站统一 Logo 配置（与桌面端侧栏/顶栏保持一致）
+const logoInfo = computed(() => getLogoConfig((window as any).V2BOARD_CONFIG))
+const logoConfig = computed(() => (window as any).V2BOARD_CONFIG?.LOGO || {})
 
-// 用户头像（使用简洁的首字母头像）
-const userAvatar = computed(() => {
-  const email = authStore.user?.email || ''
-  return generateAvatar(email, 48)
+// 点击品牌 Logo：配置了跳转链接优先跳转，否则返回首页或平滑回到顶部
+const handleLogoClick = () => {
+  if (logoConfig.value.CLICK_URL) {
+    if (logoConfig.value.OPEN_IN_NEW_TAB) {
+      window.open(logoConfig.value.CLICK_URL, '_blank')
+    } else {
+      window.location.href = logoConfig.value.CLICK_URL
+    }
+    return
+  }
+  if (route.name !== 'Dashboard') {
+    router.push({ name: 'Dashboard' })
+  } else if (contentRef.value) {
+    contentRef.value.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+// 规范化公告正文（去除控制指令前缀与兼容 JSON 包裹格式）
+const normalizeNotice = (raw: Notice): Notice => {
+  let merged: Notice = { ...raw }
+  if (typeof raw?.content === 'string') {
+    const trimmed = raw.content.trim()
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (parsed && typeof parsed === 'object' && typeof parsed.content === 'string') {
+          merged = {
+            ...merged,
+            content: parsed.content,
+            tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : merged.tags,
+            img_url: typeof parsed.img_url === 'string' && parsed.img_url ? parsed.img_url : merged.img_url
+          }
+        }
+      } catch {
+        // 普通文本或 Markdown 保持原样
+      }
+    }
+  }
+  const parsedDirective = parseNoticePopupDirective(merged.content || '')
+  return {
+    ...merged,
+    content: parsedDirective.content
+  }
+}
+
+// 加载最新公告列表
+const loadMobileNotices = async () => {
+  if (noticesLoading.value) return
+  noticesLoading.value = true
+  try {
+    const response = await apiClient.getNotices(1, 10)
+    notices.value = (response?.data || []).map(normalizeNotice)
+    noticesLoaded.value = true
+  } catch {
+    notices.value = []
+  } finally {
+    noticesLoading.value = false
+  }
+}
+
+const openNoticeListModal = () => {
+  showNoticeListModal.value = true
+  if (!noticesLoaded.value && !noticesLoading.value) {
+    loadMobileNotices()
+  }
+}
+
+const formatNoticeTime = (timestamp: number) => {
+  const now = Date.now() / 1000
+  const diff = now - timestamp
+  if (diff < 60 && diff >= 0) return tString('app.common.justNow')
+  if (diff < 3600 && diff >= 0) return tString('app.common.minutesAgo', { n: Math.floor(diff / 60) })
+  if (diff < 86400 && diff >= 0) return tString('app.common.hoursAgo', { n: Math.floor(diff / 3600) })
+  if (diff < 2592000 && diff >= 0) return tString('app.common.daysAgo', { n: Math.floor(diff / 86400) })
+  return new Date(timestamp * 1000).toLocaleDateString()
+}
+
+// 完整渲染公告内容（支持 Markdown、换行与 HTML，不再截断）
+const formatNoticeHtml = (content: string) => {
+  if (!content) return ''
+  const trimmed = content.trim()
+  if (/<\/?(p|div|ul|ol|li|h[1-6]|table|blockquote)\b/i.test(trimmed)) {
+    return trimmed.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  }
+  return parseMarkdown(trimmed, { breaks: true, gfm: true })
+}
+
+// 监听内容区滚动，下滑超过 28px 时顶栏丝滑变为悬浮胶囊
+const handleContentScroll = () => {
+  if (scrollTicking) return
+  scrollTicking = true
+  window.requestAnimationFrame(() => {
+    const top = contentRef.value?.scrollTop ?? 0
+    isHeaderCompact.value = top > 28
+    scrollTicking = false
+  })
+}
+
+// 更新底部胶囊左右滚动提示箭头状态
+const updateNavScrollHints = () => {
+  const el = navScrollRef.value
+  if (!el) return
+  const needsScroll = el.scrollWidth > el.clientWidth + 4
+  showNavScrollLeft.value = needsScroll && el.scrollLeft > 6
+  showNavScrollRight.value = needsScroll && el.scrollLeft + el.clientWidth < el.scrollWidth - 6
+}
+
+// 点击左右提示箭头时平滑横向翻页
+const scrollNavBy = (direction: 'left' | 'right') => {
+  const el = navScrollRef.value
+  if (!el) return
+  const step = Math.max(180, Math.floor(el.clientWidth * 0.72))
+  el.scrollBy({
+    left: direction === 'right' ? step : -step,
+    behavior: 'smooth'
+  })
+}
+
+// 自动将当前激活的底栏菜单项平滑居中到可视区内
+const centerActiveNavItem = (behavior: ScrollBehavior = 'smooth') => {
+  const el = navScrollRef.value
+  if (!el || !activeKey.value) return
+  const activeEl = el.querySelector(`[data-nav-key="${activeKey.value}"]`) as HTMLElement | null
+  if (!activeEl) return
+  const targetLeft = activeEl.offsetLeft - (el.clientWidth - activeEl.offsetWidth) / 2
+  el.scrollTo({
+    left: Math.max(0, targetLeft),
+    behavior
+  })
+}
+
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && showNoticeListModal.value) {
+    showNoticeListModal.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('resize', updateNavScrollHints)
+  if (authStore.isAuthenticated) {
+    loadMobileNotices()
+  }
+  nextTick(() => {
+    centerActiveNavItem('auto')
+    updateNavScrollHints()
+  })
 })
 
-// 邀请功能是否启用
-const isInviteEnabled = computed(() => {
-  return window.V2BOARD_CONFIG?.FEATURES?.INVITE_ENABLED !== false
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('resize', updateNavScrollHints)
 })
 
-// 工单功能是否启用
-const isTicketEnabled = computed(() => {
-  return window.V2BOARD_CONFIG?.FEATURES?.TICKET_ENABLED !== false
+// 切换路由时重置滚动位置、顶栏状态，并将当前激活菜单居中
+watch(
+  () => route.fullPath,
+  () => {
+    isHeaderCompact.value = false
+    if (contentRef.value) {
+      contentRef.value.scrollTop = 0
+    }
+    nextTick(() => {
+      centerActiveNavItem('smooth')
+      updateNavScrollHints()
+    })
+  }
+)
+
+// 当前激活路由（兼容购买详情页归属套餐菜单）
+const activeKey = computed(() => {
+  const name = route.name as string
+  return name === 'PurchasePlan' ? 'Plans' : name
 })
 
-// 流量明细功能是否启用
-const isTrafficDetailsEnabled = computed(() => {
-  return window.V2BOARD_CONFIG?.FEATURES?.TRAFFIC_DETAILS_ENABLED !== false
-})
+const isNavActive = (key: string) => activeKey.value === key
 
-// 主要导航项（默认显示的前4个，响应多语言与套餐状态）
-const mainNavItems = computed(() => [
-  { key: 'Dashboard', label: tString('sidebar.menu.dashboard'), icon: HomeOutline },
-  { key: 'Plans', label: tString('sidebar.menu.plans'), icon: StorefrontOutline },
-  ...(authStore.hasValidPlan ? [{ key: 'Servers', label: tString('sidebar.menu.servers'), icon: ServerOutline }] : []),
-  { key: 'Orders', label: tString('sidebar.menu.orders'), icon: ReceiptOutline }
-])
+// 功能开关
+const isInviteEnabled = computed(() => window.V2BOARD_CONFIG?.FEATURES?.INVITE_ENABLED !== false)
+const isTicketEnabled = computed(() => window.V2BOARD_CONFIG?.FEATURES?.TICKET_ENABLED !== false)
+const isTrafficDetailsEnabled = computed(() => window.V2BOARD_CONFIG?.FEATURES?.TRAFFIC_DETAILS_ENABLED !== false)
 
-// 所有导航项（点击更多时显示全部，响应多语言与功能开关）
+// 底部横向滑动胶囊全量导航项
 const allNavItems = computed(() => [
   { key: 'Dashboard', label: tString('sidebar.menu.dashboard'), icon: HomeOutline },
   { key: 'Plans', label: tString('sidebar.menu.plans'), icon: StorefrontOutline },
@@ -193,224 +428,325 @@ const allNavItems = computed(() => [
   ...(isInviteEnabled.value ? [{ key: 'Invite', label: tString('sidebar.menu.invite'), icon: PersonAddOutline }] : []),
   ...(isTicketEnabled.value ? [{ key: 'Tickets', label: tString('sidebar.menu.tickets'), icon: ChatbubbleEllipsesOutline }] : []),
   ...(isTrafficDetailsEnabled.value ? [{ key: 'TrafficDetails', label: tString('sidebar.menu.traffic'), icon: StatsChartOutline }] : []),
-  { key: 'Profile', label: tString('sidebar.menu.profile'), icon: PersonOutline },
-  { key: 'Docs', label: tString('sidebar.menu.documents'), icon: DocumentTextOutline }
+  { key: 'Docs', label: tString('sidebar.menu.documents'), icon: DocumentTextOutline },
+  { key: 'Profile', label: tString('sidebar.menu.profile'), icon: PersonOutline }
 ])
 
-// 处理导航点击
+watch(allNavItems, () => {
+  nextTick(() => {
+    updateNavScrollHints()
+  })
+})
+
 const handleNavClick = (key: string) => {
-  router.push({ name: key })
-  showMoreMenu.value = false
-}
-
-// 处理用户操作
-const handleUserAction = (action: string) => {
-  showUserPanel.value = false
-  switch (action) {
-    case 'profile':
-      router.push({ name: 'Profile' })
-      break
-    case 'logout':
-      authStore.logout()
-      router.push('/login')
-      break
+  if (route.name !== key) {
+    router.push({ name: key })
   }
-}
-
-// 刷新用户信息函数已移除，不再需要
-
-// 消息功能已删除
-
-// 格式化金额
-const formatMoney = (amount?: number) => {
-  if (!amount) return '0.00'
-  return (amount / 100).toFixed(2)
 }
 </script>
 
 <style scoped>
-/* 移动端主容器 */
+/* ==================== 移动端主框架（三叶草极简翡翠风） ==================== */
 .mobile-dashboard {
+  --mobile-header-offset: calc(env(safe-area-inset-top, 0px) + 60px);
   display: flex;
   flex-direction: column;
+  height: 100dvh;
   height: 100vh;
-  background:
-    radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
-    radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%),
-    linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #f5f8f7;
   position: relative;
   overflow: hidden;
+  color: #111827;
 }
 
-/* 静态点阵背景装饰（已移除常驻无限旋转动画以降低GPU占用） */
-.mobile-dashboard::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-  background-size: 50px 50px;
-  pointer-events: none;
-}
-
-/* 顶部状态栏 */
+/* ==================== 顶部动态胶囊导航栏 ==================== */
 .mobile-header {
-  background: rgba(255, 255, 255, 0.16);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  padding: env(safe-area-inset-top, 20px) 20px 16px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  position: relative;
-  z-index: 10;
-}
-
-/* 顶部装饰光效 */
-.mobile-header::before {
-  content: '';
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.6) 50%,
-    transparent 100%);
+  z-index: 45;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  padding: calc(env(safe-area-inset-top, 0px) + 9px) 14px 9px;
+  border-radius: 0;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.02);
+  transition:
+    top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease;
+}
+
+/* 下滑后的悬浮磨砂玻璃胶囊形态 */
+.mobile-header.is-compact {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 12px;
+  right: 12px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 6px 10px 6px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(41, 135, 115, 0.16);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.11),
+    0 1px 0 rgba(255, 255, 255, 0.85) inset;
 }
 
 .header-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  transition: min-height 0.26s ease;
 }
 
-/* 用户区域 */
-.user-section {
-  display: flex;
+.mobile-header.is-compact .header-content {
+  min-height: 36px;
+}
+
+/* 左侧品牌 Logo */
+.brand-logo-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+  max-width: calc(100% - 140px);
+  padding: 2px 6px 2px 2px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
   cursor: pointer;
-  padding: 8px;
-  border-radius: 16px;
-  transition: all 0.3s ease;
+  text-align: left;
+  transition: opacity 0.18s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.user-section:active {
-  background: rgba(255, 255, 255, 0.1);
+.brand-logo-btn:active {
+  opacity: 0.78;
   transform: scale(0.98);
 }
 
-.user-avatar {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 24px;
-  overflow: hidden;
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+.brand-logo-img {
+  height: 28px;
+  width: auto;
+  max-width: 148px;
+  object-fit: contain;
+  display: block;
+  transition: height 0.26s ease;
 }
 
-.user-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.mobile-header.is-compact .brand-logo-img {
+  height: 24px;
 }
 
-.online-indicator {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 14px;
-  height: 14px;
-  background: linear-gradient(135deg, #34C759 0%, #30D158 100%);
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(52, 199, 89, 0.4);
-}
-
-.user-info {
-  flex: 1;
-}
-
-.user-name {
-  font-size: 17px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.95);
-  margin-bottom: 2px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  letter-spacing: -0.02em;
-}
-
-.user-balance {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.7);
-  font-weight: 600;
-  background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* 头部操作按钮 */
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.action-btn {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 22px;
-  display: flex;
+.brand-logo-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  background: linear-gradient(135deg, #298773 0%, #43b39c 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(41, 135, 115, 0.24);
+  transition: width 0.26s ease, height 0.26s ease, border-radius 0.26s ease;
+}
+
+.mobile-header.is-compact .brand-logo-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+}
+
+.brand-logo-text {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: font-size 0.24s ease;
+}
+
+.mobile-header.is-compact .brand-logo-text {
+  font-size: 14.5px;
+}
+
+/* 右侧一体化玻璃工具胶囊组（公告 / 签到 / 语言 / 主题，严格统一尺寸与图标比例） */
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.045);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  flex-shrink: 0;
+  transition: padding 0.24s ease, background-color 0.24s ease, border-color 0.24s ease;
+}
+
+.mobile-header.is-compact .header-actions {
+  padding: 2px;
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.05);
+}
+
+.header-actions :deep(.theme-toggle-root),
+.header-actions :deep(.checkin-container),
+.mobile-checkin-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.mobile-notice-btn,
+.header-actions :deep(.theme-toggle-trigger),
+.header-actions :deep(.language-trigger),
+.header-actions :deep(.checkin-btn) {
+  position: relative;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #475569 !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  color: rgba(255, 255, 255, 0.9);
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  -webkit-tap-highlight-color: transparent;
+  transition: width 0.24s ease, height 0.24s ease, background-color 0.18s ease, color 0.18s ease !important;
 }
 
-.action-btn:active {
-  background: rgba(255, 255, 255, 0.25);
-  transform: scale(0.95);
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+.mobile-notice-btn:active,
+.header-actions :deep(.theme-toggle-trigger:active),
+.header-actions :deep(.language-trigger:active),
+.header-actions :deep(.checkin-btn:active) {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #1f6b5b !important;
+  transform: scale(0.94) !important;
 }
 
-/* 主内容区域 */
+.mobile-notice-btn.is-open,
+.header-actions :deep(.theme-toggle-trigger.is-open),
+.header-actions :deep(.language-trigger[aria-expanded='true']) {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #1f6b5b !important;
+}
+
+.mobile-header.is-compact .mobile-notice-btn,
+.mobile-header.is-compact .header-actions :deep(.theme-toggle-trigger),
+.mobile-header.is-compact .header-actions :deep(.language-trigger),
+.mobile-header.is-compact .header-actions :deep(.checkin-btn) {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  min-height: 28px !important;
+}
+
+/* 统一四个按钮内部 SVG 图标大小与居中对齐 */
+.mobile-notice-btn svg,
+.header-actions :deep(.theme-toggle-trigger svg),
+.header-actions :deep(.language-trigger svg),
+.header-actions :deep(.checkin-btn svg) {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+}
+
+.mobile-notice-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #298773;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.95);
+}
+
+/* 签到按钮内容容器与已签到翡翠态 */
+.mobile-checkin-wrapper :deep(.checkin-container) {
+  position: relative;
+}
+
+.mobile-checkin-wrapper :deep(.checkin-btn::before) {
+  display: none !important;
+}
+
+.mobile-checkin-wrapper :deep(.checkin-btn-content) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  line-height: 1 !important;
+}
+
+.mobile-checkin-wrapper :deep(.checkin-icon) {
+  color: currentColor !important;
+}
+
+.mobile-checkin-wrapper :deep(.checkin-btn.checked) {
+  background: rgba(41, 135, 115, 0.13) !important;
+  color: #1f6b5b !important;
+  opacity: 1 !important;
+}
+
+.mobile-checkin-wrapper :deep(.checkin-btn.checked .checkin-icon) {
+  color: #1f6b5b !important;
+}
+
+.mobile-checkin-wrapper :deep(.checkin-tooltip) {
+  position: absolute !important;
+  top: calc(100% + 10px) !important;
+  left: auto !important;
+  right: -64px !important;
+  transform: none !important;
+  width: 260px !important;
+  max-width: calc(100vw - 24px) !important;
+  z-index: 1000 !important;
+}
+
+/* ==================== 主内容通透滚动区域（固定预留顶栏占位，胶囊变形零跳动） ==================== */
 .mobile-content {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 16px 16px 100px 16px; /* 为底部导航留出空间，增加内边距 */
+  overflow-x: hidden;
+  padding: calc(var(--mobile-header-offset) + 12px) 14px calc(92px + env(safe-area-inset-bottom, 0px));
   -webkit-overflow-scrolling: touch;
-  transition: padding-bottom 0.3s ease;
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 20px 20px 0 0;
-  margin: 8px 8px 0 8px;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+  background: transparent;
 }
 
-/* 通用移动端页面适配 */
 .mobile-content :deep(.orders-page),
 .mobile-content :deep(.plans-page),
+.mobile-content :deep(.plans-container),
 .mobile-content :deep(.dashboard-page),
 .mobile-content :deep(.profile-page),
 .mobile-content :deep(.tickets-page),
@@ -419,7 +755,6 @@ const formatMoney = (amount?: number) => {
 .mobile-content :deep(.traffic-details-page),
 .mobile-content :deep(.docs-page),
 .mobile-content :deep(.purchase-plan-page) {
-  /* 移除桌面端的边距和内边距，并保持垂直撑满以支持加载态居中 */
   margin: 0 !important;
   padding: 0 !important;
   max-width: none !important;
@@ -427,791 +762,563 @@ const formatMoney = (amount?: number) => {
   width: 100%;
 }
 
-
-
-/* 卡片列表适配 */
-.mobile-content :deep(.orders-list),
-.mobile-content :deep(.plans-grid),
-.mobile-content :deep(.tickets-list) {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  margin-top: 16px !important;
-}
-
-/* 订单卡片适配 */
-.mobile-content :deep(.order-card) {
-  border-radius: 16px !important;
-  padding: 16px !important;
-  margin: 0 !important;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
-  background: white !important;
-}
-
-.mobile-content :deep(.order-header) {
-  margin-bottom: 12px !important;
-}
-
-.mobile-content :deep(.order-details) {
-  font-size: 14px !important;
-}
-
-.mobile-content :deep(.detail-row) {
-  padding: 8px 0 !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-}
-
-.mobile-content :deep(.detail-row:last-child) {
-  border-bottom: none !important;
-}
-
-/* 套餐卡片适配 */
-.mobile-content :deep(.plan-card) {
-  border-radius: 16px !important;
-  padding: 20px !important;
-  margin: 0 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1) !important;
-}
-
-/* 按钮适配 */
-.mobile-content :deep(.action-btn),
-.mobile-content :deep(.plan-btn),
-.mobile-content :deep(.order-btn) {
-  min-height: 44px !important;
-  border-radius: 12px !important;
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  padding: 12px 20px !important;
-}
-
-/* 表格适配 - 隐藏或简化 */
-.mobile-content :deep(.n-data-table),
-.mobile-content :deep(.data-table) {
-  display: none !important;
-}
-
-/* 空状态适配 */
-.mobile-content :deep(.empty-state) {
-  padding: 40px 20px !important;
-  text-align: center !important;
-}
-
-.mobile-content :deep(.empty-icon) {
-  margin-bottom: 16px !important;
-}
-
-/* 加载状态适配 */
-.mobile-content :deep(.loading-state) {
-  padding: 40px 20px !important;
-  text-align: center !important;
-}
-
-/* 状态徽章适配 */
-.mobile-content :deep(.status-badge) {
-  padding: 4px 12px !important;
-  border-radius: 12px !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-}
-
-/* 输入框适配 */
-.mobile-content :deep(.n-input),
-.mobile-content :deep(.n-select),
-.mobile-content :deep(.n-button) {
-  min-height: 44px !important;
-  border-radius: 12px !important;
-}
-
-/* 模态框按钮适配 */
-.mobile-content :deep(.modal-actions) {
-  flex-direction: column !important;
-  gap: 12px !important;
-}
-
-.mobile-content :deep(.modal-btn) {
-  width: 100% !important;
-  min-height: 48px !important;
-  border-radius: 12px !important;
-  font-size: 16px !important;
-}
-
-/* 节点列表页面适配 */
-.mobile-content :deep(.servers-container) {
-  padding: 16px !important;
-}
-
-.mobile-content :deep(.futuristic-grid) {
-  grid-template-columns: 1fr !important;
-  gap: 16px !important;
-  margin-top: 16px !important;
-}
-
-.mobile-content :deep(.node-card) {
-  min-height: auto !important;
-  border-radius: 16px !important;
-  margin: 0 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1) !important;
-}
-
-.mobile-content :deep(.card-content) {
-  padding: 16px !important;
-}
-
-.mobile-content :deep(.card-header) {
-  margin-bottom: 12px !important;
-}
-
-.mobile-content :deep(.country-info) {
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-}
-
-.mobile-content :deep(.country-flag) {
-  width: 32px !important;
-  height: 24px !important;
-  flex-shrink: 0 !important;
-}
-
-.mobile-content :deep(.country-details) {
-  flex: 1 !important;
-}
-
-.mobile-content :deep(.country-name) {
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  display: block !important;
-}
-
-.mobile-content :deep(.region-name) {
-  font-size: 12px !important;
-  opacity: 0.7 !important;
-  display: block !important;
-}
-
-.mobile-content :deep(.status-indicator) {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-}
-
-.mobile-content :deep(.status-text) {
-  font-size: 12px !important;
-  font-weight: 600 !important;
-}
-
-.mobile-content :deep(.node-title) {
-  font-size: 18px !important;
-  font-weight: 700 !important;
-  margin: 0 0 8px 0 !important;
-  line-height: 1.3 !important;
-}
-
-.mobile-content :deep(.node-info-compact) {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 4px !important;
-  margin-bottom: 12px !important;
-}
-
-.mobile-content :deep(.node-address) {
-  font-size: 13px !important;
-  font-family: monospace !important;
-  color: var(--mobile-text-secondary) !important;
-}
-
-.mobile-content :deep(.node-type) {
-  font-size: 12px !important;
-  padding: 4px 8px !important;
-  border-radius: 8px !important;
-  font-weight: 600 !important;
-  align-self: flex-start !important;
-}
-
-.mobile-content :deep(.node-rate) {
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: var(--mobile-primary) !important;
-}
-
-.mobile-content :deep(.streaming-unlocks-featured) {
-  margin: 12px 0 !important;
-}
-
-.mobile-content :deep(.unlock-services) {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-}
-
-.mobile-content :deep(.service-icon-featured) {
-  width: 24px !important;
-  height: 24px !important;
-  border-radius: 6px !important;
-  background-size: contain !important;
-  background-repeat: no-repeat !important;
-  background-position: center !important;
-}
-
-.mobile-content :deep(.service-more-featured) {
-  font-size: 11px !important;
-  padding: 4px 6px !important;
-  background: rgba(0, 0, 0, 0.1) !important;
-  border-radius: 6px !important;
-  color: var(--mobile-text-secondary) !important;
-}
-
-.mobile-content :deep(.tag-cloud-compact) {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 6px !important;
-  margin-top: 12px !important;
-}
-
-.mobile-content :deep(.compact-tag) {
-  font-size: 11px !important;
-  padding: 4px 8px !important;
-  background: rgba(0, 0, 0, 0.05) !important;
-  border-radius: 8px !important;
-  color: var(--mobile-text-secondary) !important;
-}
-
-.mobile-content :deep(.tag-more-compact),
-.mobile-content :deep(.tag-collapse-compact) {
-  font-size: 11px !important;
-  padding: 4px 8px !important;
-  background: var(--mobile-primary) !important;
-  color: white !important;
-  border-radius: 8px !important;
-  cursor: pointer !important;
-}
-
-/* 加载和错误状态适配 */
-.mobile-content :deep(.loading-container),
-.mobile-content :deep(.error-container),
-.mobile-content :deep(.empty-container) {
-  padding: 40px 20px !important;
-  text-align: center !important;
-}
-
-/* 展开状态时增加底部间距 */
-.mobile-dashboard:has(.mobile-bottom-nav.expanded) .mobile-content {
-  padding-bottom: 176px; /* 160px + 16px内边距 */
-}
-
-/* 底部导航栏 */
+/* ==================== 底部悬浮横向滑动磨砂胶囊 Dock ==================== */
 .mobile-bottom-nav {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 100;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
 }
 
-.nav-background {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(70, 81, 91, 0.95);
-  box-shadow:
-    0 -4px 16px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.nav-content {
+.bottom-capsule {
   position: relative;
-  display: flex;
-  padding: 12px 8px 16px;
-  align-items: flex-start;
+  pointer-events: auto;
+  width: 100%;
+  max-width: 460px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 10px 30px rgba(15, 23, 42, 0.11),
+    0 1px 0 rgba(255, 255, 255, 0.85) inset;
+  overflow: hidden;
 }
 
-/* 导航项容器 */
-.nav-items-container {
-  flex: 1;
+.bottom-capsule-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 10px;
+  box-sizing: border-box;
+}
+
+.bottom-capsule-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.bottom-capsule-track {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
   align-items: center;
-  gap: 4px;
-  margin-right: 80px; /* 为更多按钮留出空间 */
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-/* 展开状态 */
-.mobile-bottom-nav.expanded .nav-items-container {
-  margin-right: 0; /* 展开时不需要为更多按钮留空间 */
-  padding-bottom: 60px; /* 为收起按钮留出空间 */
-  justify-content: flex-start; /* 改为左对齐，适合3列布局 */
-  gap: 8px; /* 增加间距，适合3列布局 */
-}
-
-/* 更多按钮固定位置 */
-.more-button {
-  position: absolute;
-  bottom: 16px;
-  right: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  padding: 8px 6px;
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  min-width: 60px;
-  max-width: 80px;
-}
-
-/* 展开状态时，更多按钮移到底部中央 */
-.mobile-bottom-nav.expanded .more-button {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
+  gap: 2px;
+  width: max-content;
+  min-width: 100%;
+  justify-content: space-between;
 }
 
 .nav-item {
-  position: relative;
+  flex: 0 0 auto;
+  min-width: 66px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
   cursor: pointer;
-  padding: 8px 6px;
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  min-width: 60px;
-  max-width: 80px;
+  color: #64748b;
+  transition: color 0.18s ease, transform 0.15s ease;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.nav-item:active,
-.more-button:active {
-  transform: scale(0.95);
+.nav-item:active {
+  transform: scale(0.93);
 }
 
-/* 收起状态：一行4个项目 */
-.nav-item-collapsed {
-  flex: 1;
-  max-width: none;
-  margin-bottom: 0;
-}
-
-/* 展开状态：3列网格布局 */
-.nav-item-expanded {
-  flex: 0 0 calc(33.333% - 6px);
-  max-width: calc(33.333% - 6px);
-  margin-bottom: 12px;
-}
-
-/* 通用导航项样式已在上面定义 */
-
-/* 清理重复CSS */
-
-/* 更多按钮的旋转动画 */
-.more-button .nav-icon {
-  transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.mobile-bottom-nav.expanded .more-button .nav-icon {
-  transform: rotate(180deg);
-}
-
-.nav-icon {
-  width: 24px;
-  height: 24px;
+.nav-icon-pill {
+  width: 42px;
+  height: 27px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.8);
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.nav-item.active .nav-icon {
-  color: #00C851;
+.nav-item.active .nav-icon-pill {
+  background: #e8f6f2;
+  color: #1f6b5b;
 }
 
 .nav-label {
   font-size: 10px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.8);
-  transition: all 0.2s ease;
-  text-align: center;
   line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nav-item.active {
+  color: #1f6b5b;
 }
 
 .nav-item.active .nav-label {
-  color: #00C851;
   font-weight: 600;
 }
 
-
-
-/* 用户面板 */
-.user-panel-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  z-index: 200;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 100px;
-}
-
-.user-panel {
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(12px);
-  border-radius: 28px;
-  margin: 0 20px;
-  max-width: 340px;
-  width: 100%;
-  box-shadow:
-    0 24px 48px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(255, 255, 255, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  overflow: hidden;
-  animation: slideUp 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.panel-header {
-  padding: 32px 24px 24px;
-  text-align: center;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-  position: relative;
-  background: rgba(248, 250, 252, 0.8);
-}
-
-/* 头部装饰背景 */
-.panel-header::before {
-  content: '';
+/* 左右边缘微渐变与轻呼吸翻页提示箭头 */
+.capsule-scroll-hint {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 100px;
-  background: linear-gradient(135deg,
-    rgba(99, 102, 241, 0.1) 0%,
-    rgba(139, 92, 246, 0.1) 100%);
-  border-radius: 28px 28px 0 0;
-}
-
-.user-avatar-large {
-  width: 88px;
-  height: 88px;
-  border-radius: 44px;
-  overflow: hidden;
-  margin: 0 auto 20px;
-  border: 4px solid rgba(255, 255, 255, 0.3);
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  position: relative;
-  z-index: 1;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
-}
-
-.user-avatar-large img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.user-details h3 {
-  font-size: 20px;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 0 0 8px 0;
-  text-shadow: none;
-  letter-spacing: -0.02em;
-  position: relative;
-  z-index: 1;
-}
-
-.user-details p {
-  font-size: 16px;
-  color: #64748b;
+  bottom: 0;
+  width: 28px;
+  padding: 0;
   margin: 0;
-  font-weight: 600;
-  position: relative;
-  z-index: 1;
+  border: none;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  color: #298773;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.panel-actions {
-  padding: 16px;
-  background: rgba(255, 255, 255, 0.9);
+.capsule-scroll-hint.is-left {
+  left: 0;
+  justify-content: flex-start;
+  padding-left: 5px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 35%, rgba(255, 255, 255, 0) 100%);
 }
 
-.panel-btn {
-  width: 100%;
+.capsule-scroll-hint.is-right {
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 5px;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.96) 35%, rgba(255, 255, 255, 0) 100%);
+}
+
+.capsule-scroll-hint svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.capsule-scroll-hint.is-left svg {
+  animation: capsule-hint-left 1.6s ease-in-out infinite;
+}
+
+.capsule-scroll-hint.is-right svg {
+  animation: capsule-hint-right 1.6s ease-in-out infinite;
+}
+
+@keyframes capsule-hint-right {
+  0%, 100% {
+    transform: translateX(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateX(2px);
+    opacity: 1;
+  }
+}
+
+@keyframes capsule-hint-left {
+  0%, 100% {
+    transform: translateX(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateX(-2px);
+    opacity: 1;
+  }
+}
+
+/* 淡入动画 */
+.sheet-fade-enter-active,
+.sheet-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.sheet-fade-enter-from,
+.sheet-fade-leave-to {
+  opacity: 0;
+}
+
+/* ==================== 深色模式适配 ==================== */
+:global(html.dark) .mobile-dashboard {
+  background: #0b1117;
+  color: #f1f5f9;
+}
+
+:global(html.dark) .mobile-header {
+  background: rgba(15, 23, 33, 0.9);
+  border-bottom-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .mobile-header.is-compact {
+  background: rgba(17, 26, 37, 0.88);
+  border-color: rgba(102, 201, 179, 0.24);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+:global(html.dark) .brand-logo-text {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .header-actions {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .mobile-notice-btn,
+:global(html.dark) .header-actions :deep(.theme-toggle-trigger),
+:global(html.dark) .header-actions :deep(.language-trigger),
+:global(html.dark) .header-actions :deep(.checkin-btn) {
+  color: #cbd5e1 !important;
+}
+
+:global(html.dark) .mobile-notice-btn:active,
+:global(html.dark) .mobile-notice-btn.is-open,
+:global(html.dark) .header-actions :deep(.theme-toggle-trigger:active),
+:global(html.dark) .header-actions :deep(.language-trigger:active),
+:global(html.dark) .header-actions :deep(.checkin-btn:active),
+:global(html.dark) .header-actions :deep(.theme-toggle-trigger.is-open) {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #7cd4c0 !important;
+}
+
+:global(html.dark) .mobile-notice-dot {
+  background: #5eead4;
+  box-shadow: 0 0 0 1.5px rgba(17, 26, 37, 0.95);
+}
+
+:global(html.dark) .mobile-checkin-wrapper :deep(.checkin-btn.checked) {
+  background: rgba(67, 179, 156, 0.2) !important;
+  color: #7cd4c0 !important;
+}
+
+:global(html.dark) .mobile-checkin-wrapper :deep(.checkin-btn.checked .checkin-icon) {
+  color: #7cd4c0 !important;
+}
+
+:global(html.dark) .bottom-capsule {
+  background: rgba(17, 26, 37, 0.9);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+:global(html.dark) .nav-item {
+  color: #94a3b8;
+}
+
+:global(html.dark) .nav-item.active {
+  color: #7cd4c0;
+}
+
+:global(html.dark) .nav-item.active .nav-icon-pill {
+  background: rgba(41, 135, 115, 0.24);
+  color: #8be0cc;
+}
+
+:global(html.dark) .capsule-scroll-hint {
+  color: #5eead4;
+}
+
+:global(html.dark) .capsule-scroll-hint.is-left {
+  background: linear-gradient(90deg, rgba(17, 26, 37, 0.96) 35%, rgba(17, 26, 37, 0) 100%);
+}
+
+:global(html.dark) .capsule-scroll-hint.is-right {
+  background: linear-gradient(270deg, rgba(17, 26, 37, 0.96) 35%, rgba(17, 26, 37, 0) 100%);
+}
+</style>
+
+<style>
+/* ==================== 移动端顶栏公告列表弹窗（Teleport 至 body） ==================== */
+.mobile-notice-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 460;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: none;
-  border: none;
-  border-radius: 16px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 16px;
-  color: #1d1d1f;
-  margin-bottom: 8px;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 14px max(16px, env(safe-area-inset-bottom, 16px));
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
 }
 
-.panel-btn:last-child {
+.mobile-notice-modal {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 44px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.mobile-notice-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  flex-shrink: 0;
+}
+
+.mobile-notice-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mobile-notice-title-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(41, 135, 115, 0.12);
+  color: #1f6b5b;
+}
+
+.mobile-notice-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1f6b5b;
+  background: rgba(41, 135, 115, 0.12);
+}
+
+.mobile-notice-close-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.mobile-notice-close-btn:active {
+  transform: scale(0.92);
+  background: rgba(15, 23, 42, 0.12);
+}
+
+.mobile-notice-close-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.mobile-notice-modal-body {
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobile-notice-state {
+  padding: 36px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.mobile-notice-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(41, 135, 115, 0.2);
+  border-top-color: #298773;
+  animation: mobile-notice-spin 0.75s linear infinite;
+}
+
+@keyframes mobile-notice-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mobile-notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-notice-item {
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: #f8fbfa;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.mobile-notice-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-notice-item-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.38;
+}
+
+.mobile-notice-item-time {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-notice-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mobile-notice-item-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #1f6b5b;
+  background: rgba(41, 135, 115, 0.11);
+}
+
+.mobile-notice-item-cover {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.mobile-notice-item-cover img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  display: block;
+}
+
+.mobile-notice-item-content {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #334155;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mobile-notice-item-content :where(p, ul, ol, blockquote, pre) {
+  margin: 0 0 8px;
+}
+
+.mobile-notice-item-content :where(p, ul, ol, blockquote, pre):last-child {
   margin-bottom: 0;
 }
 
-.panel-btn:active {
-  background: rgba(0, 0, 0, 0.08);
-  transform: scale(0.98);
+.mobile-notice-item-content ul,
+.mobile-notice-item-content ol {
+  padding-left: 18px;
 }
 
-.panel-btn:hover {
-  background: rgba(0, 0, 0, 0.03);
+.mobile-notice-item-content a {
+  color: #1f6b5b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.panel-btn.danger {
-  color: #FF3B30;
+.mobile-notice-item-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
 }
 
-.panel-btn.danger:active {
-  background: rgba(255, 59, 48, 0.15);
+html.dark .mobile-notice-overlay {
+  background: rgba(2, 6, 23, 0.68);
 }
 
-.panel-btn.danger:hover {
-  background: rgba(255, 59, 48, 0.08);
+html.dark .mobile-notice-modal {
+  background: #121a22;
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.52);
 }
 
-
-
-/* 响应式优化 */
-@media (max-width: 375px) {
-  .mobile-header {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
-  .nav-content {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
-  .floating-action-btn {
-    right: 16px;
-    bottom: 110px;
-  }
+html.dark .mobile-notice-modal-header {
+  border-bottom-color: rgba(148, 163, 184, 0.12);
 }
 
-/* 高度优化 */
-@media (max-height: 667px) {
-  .floating-action-btn {
-    bottom: 100px;
-  }
-
-  .user-panel-overlay {
-    padding-top: 60px;
-  }
+html.dark .mobile-notice-modal-title,
+html.dark .mobile-notice-item-title {
+  color: #f1f5f9;
 }
 
-/* 邀请页面移动端优化 */
-.mobile-content :deep(.invite-page) {
-  padding: 16px !important;
-  gap: 16px !important;
+html.dark .mobile-notice-title-icon,
+html.dark .mobile-notice-count,
+html.dark .mobile-notice-item-tag {
+  background: rgba(67, 179, 156, 0.18);
+  color: #5eead4;
 }
 
-.mobile-content :deep(.overview-card) {
-  padding: 20px !important;
-  border-radius: 16px !important;
+html.dark .mobile-notice-close-btn {
+  background: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
 }
 
-.mobile-content :deep(.card-header) {
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 12px !important;
-  margin-bottom: 20px !important;
+html.dark .mobile-notice-item {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(148, 163, 184, 0.12);
 }
 
-.mobile-content :deep(.header-icon) {
-  width: 40px !important;
-  height: 40px !important;
+html.dark .mobile-notice-item-content {
+  color: #cbd5e1;
 }
 
-.mobile-content :deep(.header-content h2) {
-  font-size: 20px !important;
+html.dark .mobile-notice-item-content a {
+  color: #5eead4;
 }
 
-.mobile-content :deep(.stats-grid) {
-  grid-template-columns: repeat(2, 1fr) !important;
-  gap: 12px !important;
+html.dark .mobile-notice-state {
+  color: #94a3b8;
 }
-
-.mobile-content :deep(.stat-item) {
-  padding: 16px !important;
-}
-
-.mobile-content :deep(.stat-value) {
-  font-size: 20px !important;
-}
-
-.mobile-content :deep(.tools-card),
-.mobile-content :deep(.records-card) {
-  padding: 16px !important;
-  border-radius: 16px !important;
-}
-
-.mobile-content :deep(.section-header) {
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 12px !important;
-}
-
-.mobile-content :deep(.link-display) {
-  flex-direction: column !important;
-  gap: 8px !important;
-}
-
-.mobile-content :deep(.link-actions) {
-  justify-content: center !important;
-  flex-wrap: wrap !important;
-}
-
-.mobile-content :deep(.code-item),
-.mobile-content :deep(.record-item) {
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 12px !important;
-  padding: 12px !important;
-}
-
-.mobile-content :deep(.record-info) {
-  width: 100% !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 8px !important;
-}
-
-.mobile-content :deep(.record-commission) {
-  margin-left: 0 !important;
-  text-align: left !important;
-}
-
-/* 移动端签到按钮优化样式 */
-.mobile-checkin-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mobile-checkin-wrapper :deep(.checkin-container) {
-  position: relative;
-}
-
-.mobile-checkin-wrapper :deep(.checkin-btn) {
-  /* 适配蓝紫色背景的签到按钮设计 */
-  min-width: 56px !important;
-  height: 30px !important;
-  padding: 6px 12px !important;
-  border-radius: 15px !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-
-  /* 白色毛玻璃设计，与蓝紫色背景形成对比 */
-  background: rgba(255, 255, 255, 0.94) !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-  color: #10b981 !important;
-
-  /* 柔和阴影 */
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
-
-  /* 平滑过渡 */
-  transition: all 0.2s ease !important;
-}
-
-.mobile-checkin-wrapper :deep(.checkin-btn:active) {
-  transform: scale(0.95) !important;
-  background: rgba(255, 255, 255, 0.8) !important;
-}
-
-.mobile-checkin-wrapper :deep(.checkin-btn.checked) {
-  background: rgba(255, 255, 255, 0.7) !important;
-  color: #6b7280 !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-/* 移动端签到提示框位置优化 */
-.mobile-checkin-wrapper :deep(.checkin-tooltip) {
-  /* 简单的右对齐定位，避免超出屏幕 */
-  position: absolute !important;
-  top: calc(100% + 8px) !important;
-  left: auto !important;
-  right: 0 !important;
-  transform: none !important;
-  width: 280px !important;
-  max-width: calc(100vw - 20px) !important;
-  z-index: 1000 !important;
-
-  /* 移动端优化样式 */
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-  border-radius: 12px !important;
-  padding: 12px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
-}
-
-
-
-/* 移动端提示框内容优化 */
-.mobile-checkin-wrapper :deep(.tooltip-header) {
-  margin-bottom: 12px !important;
-  padding-bottom: 8px !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
-}
-
-.mobile-checkin-wrapper :deep(.tooltip-title) {
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  color: #1f2937 !important;
-}
-
-.mobile-checkin-wrapper :deep(.tooltip-item) {
-  padding: 6px 0 !important;
-  font-size: 13px !important;
-}
-
-.mobile-checkin-wrapper :deep(.tooltip-label) {
-  color: #6b7280 !important;
-  font-size: 12px !important;
-}
-
-.mobile-checkin-wrapper :deep(.tooltip-value) {
-  color: #374151 !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-}
-
-
 </style>
