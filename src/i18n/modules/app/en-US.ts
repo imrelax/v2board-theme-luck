@@ -59,7 +59,8 @@ export default {
   notice: {
     detailTitle: 'Notice Details',
     closeAria: 'Close notice details',
-    understood: 'Got it'
+    understood: 'Got it',
+    dontAutoPopupAgain: "Don't auto-popup this notice again"
   },
   giftcard: {
     title: 'Redeem Gift Card',
@@ -304,7 +305,12 @@ export default {
     mapOnlineStatus: 'Online:',
     mapAvailability: 'Availability:',
     mapStatus: 'Status:',
-    mapNoNodes: 'No nodes'
+    mapNoNodes: 'No nodes',
+    mapRegions: 'Regions',
+    mapZoomIn: 'Zoom in',
+    mapZoomOut: 'Zoom out',
+    mapResetView: 'Reset view',
+    mapPartialOnline: 'Partial'
   },
   traffic: {
     todayTraffic: 'Today',
@@ -391,7 +397,11 @@ export default {
     typeDeposit: 'Top-Up',
     accountRecharge: 'Account Top-Up',
     unknownPlan: 'Unknown Plan',
-    unknown: 'Unknown'
+    unknown: 'Unknown',
+    totalOrders: 'Total Orders',
+    totalSpent: 'Total Spent',
+    copyOrderNo: 'Copy order number',
+    copiedOrderNo: 'Order number copied'
   },
   invite: {
     loading: 'Loading referral data...',
@@ -511,6 +521,26 @@ export default {
     subscriptionTitle: 'Subscription Security',
     resetSubTitle: 'Reset Subscription URL',
     resetSubDesc: 'Resetting invalidates your previous subscription URL. Update your clients afterward.',
-    resetSubBtn: 'Reset Subscription URL'
+    resetSubBtn: 'Reset Subscription URL',
+    securityDesc: 'Update your password regularly to keep your account safe. You will need to sign in again afterward.',
+    notificationDesc: 'Control email alerts for upcoming renewals and high traffic usage.',
+    subscriptionDesc: 'Reset your subscription URL anytime if you suspect it has been leaked.',
+    accountStatusActive: 'Active',
+    accountStatusBanned: 'Suspended',
+    accountBalance: 'Account Balance',
+    commissionBalance: 'Commission',
+    currentPlan: 'Current Plan',
+    noActivePlan: 'No Active Plan',
+    permanentPlan: 'Lifetime',
+    expiredLabel: 'Expired',
+    expiresAt: 'Expires',
+    registeredAt: 'Joined',
+    lastLoginAt: 'Last Login',
+    currentSubUrl: 'Current Subscription URL',
+    copySubUrl: 'Copy URL',
+    resetConfirmTitle: 'Confirm Subscription Reset',
+    resetConfirmDesc: 'Your previous subscription URL will stop working immediately and all clients must be updated with the new URL. Continue?',
+    confirmResetBtn: 'Confirm Reset',
+    loadingProfile: 'Loading profile...'
   }
 }

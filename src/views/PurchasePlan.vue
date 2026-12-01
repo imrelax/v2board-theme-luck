@@ -1,26 +1,28 @@
 <template>
   <div class="purchase-plan-page">
-    <!-- 页面头部 -->
-    <div class="page-header">
-      <div class="header-content">
-        <button class="back-button" @click="goBack">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>{{ tString('app.purchase.backToPlans') }}</span>
-        </button>
-
-      </div>
-    </div>
-
-    <!-- 加载状态 -->
+    <!-- 加载状态（内容区水平垂直居中） -->
     <div v-if="loading" class="loading-container">
-      <n-spin size="large" />
-      <p>{{ tString('app.purchase.loadingPlan') }}</p>
+      <n-spin size="large">
+        <template #description>{{ tString('app.purchase.loadingPlan') }}</template>
+      </n-spin>
     </div>
 
-    <!-- 主要内容 -->
-    <div v-else-if="selectedPlan" class="purchase-content">
+    <template v-else>
+      <!-- 页面头部 -->
+      <div class="page-header">
+        <div class="header-content">
+          <button class="back-button" @click="goBack">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>{{ tString('app.purchase.backToPlans') }}</span>
+          </button>
+
+        </div>
+      </div>
+
+      <!-- 主要内容 -->
+      <div v-if="selectedPlan" class="purchase-content">
       <!-- 套餐信息卡片 -->
       <div class="plan-info-card">
         <div class="plan-header">
@@ -179,6 +181,7 @@
         </template>
       </n-empty>
     </div>
+    </template>
 
     <!-- 购买确认对话框 -->
     <PurchaseConfirmDialog
@@ -1132,9 +1135,13 @@ const purchasePlan = async (plan: Plan, period: string) => {
 <style scoped>
 @import '@/styles/components/buttons.scss';
 .purchase-plan-page {
-  min-height: 100vh;
-  background: #ffffff;
-  padding: 20px;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 .page-header {
@@ -1153,13 +1160,15 @@ const purchasePlan = async (plan: Plan, period: string) => {
 
 
 .loading-container, .error-container {
+  flex: 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 400px;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 20px;
+  min-height: 280px;
+  background: transparent;
+  border-radius: 16px;
   text-align: center;
 }
 
@@ -1172,7 +1181,8 @@ const purchasePlan = async (plan: Plan, period: string) => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
-  max-width: 1200px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -1183,7 +1193,7 @@ const purchasePlan = async (plan: Plan, period: string) => {
   }
 
   .purchase-plan-page {
-    padding: 16px;
+    padding: 0;
   }
 }
 

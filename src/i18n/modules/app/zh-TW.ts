@@ -59,7 +59,8 @@ export default {
   notice: {
     detailTitle: '通知詳情',
     closeAria: '關閉通知詳情',
-    understood: '我知道了'
+    understood: '我知道了',
+    dontAutoPopupAgain: '不再自動彈出此公告'
   },
   giftcard: {
     title: '禮品卡兌換',
@@ -304,7 +305,12 @@ export default {
     mapOnlineStatus: '線上狀態:',
     mapAvailability: '可用性:',
     mapStatus: '狀態:',
-    mapNoNodes: '暫無節點'
+    mapNoNodes: '暫無節點',
+    mapRegions: '覆蓋地區',
+    mapZoomIn: '放大地圖',
+    mapZoomOut: '縮小地圖',
+    mapResetView: '重設檢視',
+    mapPartialOnline: '部分在線'
   },
   traffic: {
     todayTraffic: '今日流量',
@@ -391,7 +397,11 @@ export default {
     typeDeposit: '餘額儲值',
     accountRecharge: '帳戶儲值',
     unknownPlan: '未知方案',
-    unknown: '未知'
+    unknown: '未知',
+    totalOrders: '全部訂單',
+    totalSpent: '累計消費',
+    copyOrderNo: '複製訂單號',
+    copiedOrderNo: '訂單號已複製'
   },
   invite: {
     loading: '正在載入邀請資料...',
@@ -511,6 +521,26 @@ export default {
     subscriptionTitle: '訂閱管理',
     resetSubTitle: '重設訂閱連結',
     resetSubDesc: '重設後原有的訂閱連結將失效，請及時更新用戶端設定。',
-    resetSubBtn: '重設訂閱連結'
+    resetSubBtn: '重設訂閱連結',
+    securityDesc: '定期更新登入密碼以保護帳戶安全，修改成功後需重新登入',
+    notificationDesc: '管理重要服務事件與流量預警的信件推播偏好',
+    subscriptionDesc: '若懷疑訂閱位址外洩，可隨時重設並重新同步用戶端設定',
+    accountStatusActive: '帳戶正常',
+    accountStatusBanned: '帳戶已停用',
+    accountBalance: '帳戶餘額',
+    commissionBalance: '推廣佣金',
+    currentPlan: '目前方案',
+    noActivePlan: '尚無方案',
+    permanentPlan: '長期有效',
+    expiredLabel: '已過期',
+    expiresAt: '到期',
+    registeredAt: '註冊於',
+    lastLoginAt: '最近登入',
+    currentSubUrl: '目前訂閱連結',
+    copySubUrl: '複製連結',
+    resetConfirmTitle: '確認重設訂閱連結',
+    resetConfirmDesc: '重設後原有的訂閱連結將立即失效，已設定的用戶端需使用新連結重新同步，是否繼續？',
+    confirmResetBtn: '確認重設',
+    loadingProfile: '正在載入個人資料...'
   }
 }

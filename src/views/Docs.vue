@@ -1,11 +1,18 @@
 <template>
   <div class="docs-page">
-    <div class="docs-container">
+    <!-- 整页居中加载状态 -->
+    <div v-if="loading" class="loading-container">
+      <n-spin size="large">
+        <template #description>{{ tString('app.docs.loading') }}</template>
+      </n-spin>
+    </div>
+
+    <div v-else class="docs-layout">
       <!-- 页面标题 -->
       <div class="page-header">
         <div class="header-content">
           <div class="header-icon">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <polyline points="14,2 14,8 20,8"/>
               <line x1="16" y1="13" x2="8" y2="13"/>
@@ -20,84 +27,78 @@
         </div>
       </div>
 
-      <!-- 文档内容 -->
+      <!-- 文档内容画布（桌面端自动延伸至页面底部，超出时内部平滑滚动） -->
       <div class="docs-content">
-        <!-- 加载状态 -->
-        <div v-if="loading" class="loading-container">
-          <div class="loading-spinner"></div>
-          <p>{{ tString('app.docs.loading') }}</p>
-        </div>
-
-        <!-- 错误状态 -->
-        <div v-else-if="error" class="error-container">
-          <div class="error-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-          </div>
-          <h3>{{ tString('app.common.loadFailed') }}</h3>
-          <p>{{ error }}</p>
-          <AppButton variant="primary" size="md" @click="loadDocuments">
-            {{ tString('app.common.reload') }}
-          </AppButton>
-        </div>
-
-        <!-- 文档列表 -->
-        <div v-else-if="documents.length > 0" class="docs-container">
-
-
-          <!-- 分类筛选 -->
-          <div class="category-filter">
-            <button
-              v-for="category in categories"
-              :key="category"
-              class="category-btn"
-              :class="{ 'active': selectedCategory === category }"
-              @click="selectedCategory = category"
-            >
-              {{ category || tString('app.common.all') }}
-            </button>
+        <div class="docs-container">
+          <!-- 错误状态 -->
+          <div v-if="error" class="error-container">
+            <div class="error-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <h3>{{ tString('app.common.loadFailed') }}</h3>
+            <p>{{ error }}</p>
+            <AppButton variant="primary" size="md" @click="loadDocuments">
+              {{ tString('app.common.reload') }}
+            </AppButton>
           </div>
 
-          <!-- 文档网格 -->
-          <div class="docs-grid">
-            <div
-              v-for="doc in filteredDocuments"
-              :key="doc.id"
-              class="doc-card"
-              @click="selectDocument(doc)"
-            >
-              <div class="doc-card-header">
-                <h4 class="doc-card-title">{{ doc.title }}</h4>
-                <div class="doc-card-meta">
-                  <span class="doc-card-category" v-if="doc.category">{{ doc.category }}</span>
-                  <span class="doc-card-date">{{ formatDate(doc.updated_at) }}</span>
+          <!-- 文档列表 -->
+          <template v-else-if="documents.length > 0">
+            <!-- 分类筛选（固定在画布顶部） -->
+            <div class="category-filter">
+              <button
+                v-for="category in categories"
+                :key="category"
+                class="category-btn"
+                :class="{ 'active': selectedCategory === category }"
+                @click="selectedCategory = category"
+              >
+                {{ category || tString('app.common.all') }}
+              </button>
+            </div>
+
+            <!-- 文档网格（内部滚动区） -->
+            <div class="docs-grid">
+              <div
+                v-for="doc in filteredDocuments"
+                :key="doc.id"
+                class="doc-card"
+                @click="selectDocument(doc)"
+              >
+                <div class="doc-card-header">
+                  <h4 class="doc-card-title">{{ doc.title }}</h4>
+                  <div class="doc-card-meta">
+                    <span class="doc-card-category" v-if="doc.category">{{ doc.category }}</span>
+                    <span class="doc-card-date">{{ formatDate(doc.updated_at) }}</span>
+                  </div>
+                </div>
+                <div class="doc-card-preview">
+                  {{ tString('app.docs.clickToView') }}
+                </div>
+                <div class="doc-card-action">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18l6-6-6-6"/>
+                  </svg>
                 </div>
               </div>
-              <div class="doc-card-preview">
-                {{ tString('app.docs.clickToView') }}
-              </div>
-              <div class="doc-card-action">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M9 18l6-6-6-6"/>
-                </svg>
-              </div>
             </div>
-          </div>
-        </div>
+          </template>
 
-        <!-- 空状态 -->
-        <div v-else class="empty-container">
-          <div class="empty-icon">
-            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14,2 14,8 20,8"/>
-            </svg>
+          <!-- 空状态 -->
+          <div v-else class="empty-container">
+            <div class="empty-icon">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14,2 14,8 20,8"/>
+              </svg>
+            </div>
+            <h3>{{ tString('app.docs.empty') }}</h3>
+            <p>{{ tString('app.docs.emptyDesc') }}</p>
           </div>
-          <h3>{{ tString('app.docs.empty') }}</h3>
-          <p>{{ tString('app.docs.emptyDesc') }}</p>
         </div>
 
         <!-- 文档模态框 -->
@@ -241,19 +242,41 @@ onMounted(() => {
 
 
 .docs-page {
-  min-height: auto;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   background: transparent;
   padding: 0;
 }
 
-.docs-container {
-  max-width: 1400px;
-  margin: 0 auto;
+/* 桌面端锁定可视区域全高，兼容 sidebar 与 top 两种布局且避免外层双滚动条 */
+.docs-layout {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: calc(100vh - var(--header-height, 76px) - 64px);
+  min-height: 460px;
 }
 
-/* 加载状态 */
+.docs-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 加载状态：严格在内容区水平垂直居中 */
 .loading-container {
-  padding: 80px 40px;
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   text-align: center;
 }
 
@@ -274,7 +297,12 @@ onMounted(() => {
 
 /* 错误状态 */
 .error-container {
-  padding: 80px 40px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 32px;
   text-align: center;
 }
 
@@ -329,7 +357,12 @@ onMounted(() => {
 
 /* 空状态 */
 .empty-container {
-  padding: 80px 40px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 32px;
   text-align: center;
 }
 
@@ -349,55 +382,88 @@ onMounted(() => {
   color: #666;
 }
 
-/* 文档容器 */
+/* 文档主画布容器：撑满剩余可视高度到底部 */
 .docs-container {
-  background: white;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
   overflow: hidden;
 }
 
-
-
-/* 分类筛选 */
+/* 分类筛选：固定在文档画布顶部 */
 .category-filter {
-  padding: 24px 32px;
-  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+  padding: 20px 28px;
+  border-bottom: 1px solid #f0f4f2;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
 }
 
 .category-btn {
-  padding: 8px 16px;
-  border: 2px solid #e9ecef;
-  background: white;
-  color: #666;
-  border-radius: 20px;
-  font-size: 14px;
+  padding: 7px 16px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #4b5563;
+  border-radius: 999px;
+  font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 
 .category-btn:hover {
-  border-color: #66c9b3;
-  color: #66c9b3;
+  border-color: #298773;
+  color: #1f6b5b;
+  background: #f4faf8;
 }
 
 .category-btn.active {
-  background: linear-gradient(135deg, #66c9b3 0%, #84d2c1 100%);
-  border-color: #66c9b3;
-  color: white;
+  background: linear-gradient(135deg, #298773 0%, #3aa18b 100%);
+  border-color: #298773;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(41, 135, 115, 0.22);
 }
 
-/* 文档网格 */
+/* 文档网格：超出画布高度时在内部使用柔和滑块滚动 */
 .docs-grid {
-  padding: 32px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 26px 28px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(41, 135, 115, 0.28) transparent;
+}
+
+.docs-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.docs-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.docs-grid::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.14);
+  border-radius: 999px;
+}
+
+.docs-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(41, 135, 115, 0.42);
 }
 
 /* 文档卡片 */
@@ -638,47 +704,54 @@ onMounted(() => {
 
 /* 页面标题 */
 .page-header {
-  background: white;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 16px;
-  padding: 32px;
-  margin-bottom: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  padding: 22px 28px;
+  margin-bottom: 0;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
 }
 
 .header-content {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
 }
 
 .header-icon {
-  width: 64px;
-  height: 64px;
-  background: linear-gradient(135deg, #66c9b3 0%, #84d2c1 100%);
-  border-radius: 16px;
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(135deg, #298773 0%, #43b39c 100%);
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(41, 135, 115, 0.22);
 }
 
 .header-text {
   flex: 1;
+  min-width: 0;
 }
 
 .page-title {
-  margin: 0 0 8px 0;
-  font-size: 32px;
+  margin: 0 0 4px 0;
+  font-size: 24px;
   font-weight: 700;
-  color: #1d1d1f;
+  color: #111827;
+  line-height: 1.25;
 }
 
 .page-subtitle {
   margin: 0;
-  font-size: 16px;
-  color: #8e8e93;
-  font-weight: 500;
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 400;
 }
 
 
@@ -950,21 +1023,38 @@ onMounted(() => {
 /* 响应式设计 */
 @media (max-width: 768px) {
   .docs-page {
-    padding: 16px;
+    padding: 0;
+  }
+
+  .docs-layout {
+    height: auto;
+    min-height: auto;
+    gap: 14px;
+  }
+
+  .docs-grid {
+    overflow-y: visible;
+    padding: 18px;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .category-filter {
+    padding: 14px 16px;
   }
 
   .page-header {
-    padding: 24px;
+    padding: 18px;
   }
 
   .header-content {
-    flex-direction: column;
-    text-align: center;
-    gap: 16px;
+    flex-direction: row;
+    text-align: left;
+    gap: 14px;
   }
 
   .page-title {
-    font-size: 24px;
+    font-size: 20px;
   }
 
   .docs-section {
@@ -1027,5 +1117,50 @@ onMounted(() => {
   .modal-footer {
     padding: 0.75rem 1rem;
   }
+}
+
+/* 深色模式补充适配 */
+:global(html.dark) .docs-layout .page-header {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%);
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+:global(html.dark) .docs-layout .page-title {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .docs-layout .page-subtitle {
+  color: #94a3b8;
+}
+
+:global(html.dark) .docs-layout .category-filter {
+  border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+
+:global(html.dark) .docs-layout .category-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .docs-layout .category-btn:hover {
+  border-color: rgba(102, 201, 179, 0.5);
+  color: #8be0cc;
+  background: rgba(41, 135, 115, 0.14);
+}
+
+:global(html.dark) .docs-layout .category-btn.active {
+  background: linear-gradient(135deg, #298773 0%, #3aa18b 100%);
+  border-color: #298773;
+  color: #ffffff;
+}
+
+:global(html.dark) .docs-layout .docs-grid::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+}
+
+:global(html.dark) .docs-layout .docs-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(102, 201, 179, 0.48);
 }
 </style>

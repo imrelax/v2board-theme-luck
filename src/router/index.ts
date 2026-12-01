@@ -202,9 +202,12 @@ const routes: RouteRecordRaw[] = [
     ]
   },
   {
-    // {{ AURA-X: Modify - 将独立注册页改为跳转到合并后的登录页注册Tab。并移除原Register组件。Confirmed via zhi___(ID:方案B)。 }}
+    // 将独立注册路由重定向到合并后的登录页注册 Tab，并完整透传邀请码等查询参数
     path: '/register',
-    redirect: '/login?tab=register'
+    redirect: (to) => ({
+      path: '/login',
+      query: { ...to.query, tab: 'register' }
+    })
   },
   {
     path: '/',
@@ -331,6 +334,20 @@ const router = createRouter({
 
 // 路由守卫
 router.beforeEach(async (to, _from, next) => {
+  // 向后兼容历史已分享的 Hash 邀请链接（如 /#/register?code=xxx）
+  if (to.path === '/' && to.hash) {
+    const legacyRegisterMatch = to.hash.match(/^#\/register(?:\?(.*))?$/i)
+    if (legacyRegisterMatch) {
+      const searchParams = new URLSearchParams(legacyRegisterMatch[1] || '')
+      const query: Record<string, string> = { tab: 'register' }
+      searchParams.forEach((value, key) => {
+        query[key] = value
+      })
+      next({ path: '/login', query, replace: true })
+      return
+    }
+  }
+
   const authStore = useAuthStore()
   const adminAuthStore = useAdminAuthStore()
 

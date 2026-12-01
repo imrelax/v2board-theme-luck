@@ -396,6 +396,8 @@ const formatMoney = (amount?: number) => {
 /* 主内容区域 */
 .mobile-content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   padding: 16px 16px 100px 16px; /* 为底部导航留出空间，增加内边距 */
   -webkit-overflow-scrolling: touch;
@@ -413,11 +415,16 @@ const formatMoney = (amount?: number) => {
 .mobile-content :deep(.profile-page),
 .mobile-content :deep(.tickets-page),
 .mobile-content :deep(.servers-page),
-.mobile-content :deep(.invite-page) {
-  /* 移除桌面端的边距和内边距 */
+.mobile-content :deep(.invite-page),
+.mobile-content :deep(.traffic-details-page),
+.mobile-content :deep(.docs-page),
+.mobile-content :deep(.purchase-plan-page) {
+  /* 移除桌面端的边距和内边距，并保持垂直撑满以支持加载态居中 */
   margin: 0 !important;
   padding: 0 !important;
   max-width: none !important;
+  flex: 1;
+  width: 100%;
 }
 
 

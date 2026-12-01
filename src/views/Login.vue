@@ -1176,16 +1176,37 @@ const forgotMessage = toast
 // 响应式数据
 const isLoading = ref(false)
 
-// 选项卡激活值（默认login），支持通过路由查询参数tab切换到register
+// 路由与 URL 邀请码读取（兼容 ?code= 与 ?invite_code=）
 const route = useRoute()
-const activeTab = ref<string>((route.query.tab as string) === 'register' ? 'register' : 'login')
+const readRouteInviteCode = () => {
+  const raw = route.query.code ?? route.query.invite_code
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' ? value.trim() : ''
+}
 
-// 监听路由变化，保持Tabs与?tab同步（仅处理register/login）
-watch(() => route.query.tab, (tab) => {
-  if (tab === 'register' || tab === 'login' || tab == null) {
-    activeTab.value = tab === 'register' ? 'register' : 'login'
+// 选项卡激活值（默认login），支持通过 ?tab=register 或携带邀请码自动切换到注册 Tab
+const activeTab = ref<string>(
+  (route.query.tab as string) === 'register' ||
+  (Boolean(readRouteInviteCode()) && (route.query.tab as string) !== 'login')
+    ? 'register'
+    : 'login'
+)
+
+// 监听路由变化，保持 Tabs 与 ?tab / ?code 同步
+watch(
+  () => [route.query.tab, route.query.code, route.query.invite_code],
+  ([tab]) => {
+    const inviteCode = readRouteInviteCode()
+    if (inviteCode) {
+      registerForm.inviteCode = inviteCode
+    }
+    if (tab === 'register' || (inviteCode && tab !== 'login')) {
+      activeTab.value = 'register'
+    } else if (tab === 'login' || tab == null) {
+      activeTab.value = 'login'
+    }
   }
-})
+)
 
 // 切换登录/注册 Tab 时自动收起邮箱后缀下拉菜单
 watch(activeTab, () => {
@@ -1461,7 +1482,7 @@ const registerForm = reactive({
   emailSuffix: '@gmail.com',
   password: '',
   confirmPassword: '',
-  inviteCode: '',
+  inviteCode: readRouteInviteCode(),
   emailCode: '',
   agreeTerms: false
 })

@@ -1,110 +1,288 @@
 <template>
   <div class="profile-page">
-    <n-grid :cols="1" :x-gap="24" :y-gap="24">
-      <!-- 安全设置 -->
-      <n-grid-item>
-        <n-card :title="tString('app.profile.securityTitle')">
-          <n-form :model="securityForm" :rules="securityRules" ref="securityFormRef" label-placement="left" label-width="120px">
-            <n-form-item :label="tString('app.profile.currentPassword')" path="currentPassword">
-              <n-input
-                v-model:value="securityForm.currentPassword"
-                type="password"
-                :placeholder="tString('app.profile.enterCurrentPassword')"
-                show-password-on="mousedown"
-              />
-            </n-form-item>
+    <!-- 首屏加载占位（仅无缓存用户信息时居中展示） -->
+    <div v-if="initialLoading && !user" class="page-loading-state">
+      <n-spin size="large">
+        <template #description>{{ tString('app.profile.loadingProfile') }}</template>
+      </n-spin>
+    </div>
 
-            <n-form-item :label="tString('app.profile.newPassword')" path="newPassword">
-              <n-input
-                v-model:value="securityForm.newPassword"
-                type="password"
-                :placeholder="tString('app.profile.enterNewPassword')"
-                show-password-on="mousedown"
-              />
-            </n-form-item>
+    <div v-else class="profile-content">
+      <!-- 顶部账户身份与资产概览卡（满宽） -->
+      <section class="profile-hero-card">
+        <div class="hero-identity">
+          <div class="hero-avatar" aria-hidden="true">
+            <span>{{ avatarLetter }}</span>
+          </div>
 
-            <n-form-item :label="tString('app.profile.confirmPassword')" path="confirmPassword">
-              <n-input
-                v-model:value="securityForm.confirmPassword"
-                type="password"
-                :placeholder="tString('app.profile.enterConfirmPassword')"
-                show-password-on="mousedown"
-              />
-            </n-form-item>
+          <div class="hero-info">
+            <div class="hero-title-row">
+              <h2 class="hero-email" :title="user?.email || ''">{{ user?.email || '—' }}</h2>
+              <span :class="['account-status-pill', user?.banned ? 'is-banned' : 'is-active']">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>
+                  {{ user?.banned ? tString('app.profile.accountStatusBanned') : tString('app.profile.accountStatusActive') }}
+                </span>
+              </span>
+            </div>
 
-            <n-form-item>
-              <AppButton variant="primary" size="md" :loading="changingPassword" @click="changePassword">
-                {{ tString('app.profile.changePasswordBtn') }}
-              </AppButton>
-            </n-form-item>
-          </n-form>
-        </n-card>
-      </n-grid-item>
+            <div class="hero-meta-row">
+              <span v-if="user?.created_at" class="hero-meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                <span>{{ tString('app.profile.registeredAt') }} {{ formatDate(user.created_at) }}</span>
+              </span>
 
-      <!-- 通知设置 -->
-      <n-grid-item>
-        <n-card :title="tString('app.profile.notificationTitle')">
-          <n-form :model="notificationForm" label-placement="left" label-width="120px">
-            <n-form-item :label="tString('app.profile.expireEmail')">
-              <n-space align="center">
-                <n-switch
-                  v-model:value="notificationForm.remind_expire"
-                  :checked-value="1"
-                  :unchecked-value="0"
-                  :loading="savingExpireNotification"
-                  @update:value="(value: number) => handleNotificationChange('remind_expire', value)"
+              <span v-if="user?.last_login_at" class="hero-meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <polyline points="12 7 12 12 15 14" />
+                </svg>
+                <span>{{ tString('app.profile.lastLoginAt') }} {{ formatDateTime(user.last_login_at) }}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="hero-metric-box">
+            <span class="metric-label">{{ tString('app.profile.accountBalance') }}</span>
+            <span class="metric-value is-accent">¥{{ formatMoney(user?.balance) }}</span>
+          </div>
+
+          <div class="hero-metric-box">
+            <span class="metric-label">{{ tString('app.profile.commissionBalance') }}</span>
+            <span class="metric-value">¥{{ formatMoney(user?.commission_balance) }}</span>
+          </div>
+
+          <div class="hero-metric-box">
+            <span class="metric-label">{{ tString('app.profile.currentPlan') }}</span>
+            <span class="metric-value is-plan" :title="planDisplayName">{{ planDisplayName }}</span>
+            <span v-if="planExpireHint" :class="['metric-sub', { 'is-expired': isPlanExpired }]">
+              {{ planExpireHint }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 主体双栏设置区 -->
+      <div class="profile-grid">
+        <!-- 左栏：安全设置 -->
+        <section class="profile-panel security-panel">
+          <div class="panel-header">
+            <div class="panel-icon is-emerald" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </div>
+            <div class="panel-heading">
+              <h3 class="panel-title">{{ tString('app.profile.securityTitle') }}</h3>
+              <p class="panel-desc">{{ tString('app.profile.securityDesc') }}</p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <n-form
+              ref="securityFormRef"
+              :model="securityForm"
+              :rules="securityRules"
+              label-placement="top"
+              class="security-form"
+            >
+              <n-form-item :label="tString('app.profile.currentPassword')" path="currentPassword">
+                <n-input
+                  v-model:value="securityForm.currentPassword"
+                  type="password"
+                  size="large"
+                  :placeholder="tString('app.profile.enterCurrentPassword')"
+                  show-password-on="mousedown"
                 />
-                <n-text depth="3" style="font-size: 14px;">
-                  {{ tString('app.profile.expireEmailDesc') }}
-                </n-text>
-              </n-space>
-            </n-form-item>
+              </n-form-item>
 
-            <n-form-item :label="tString('app.profile.trafficEmail')">
-              <n-space align="center">
-                <n-switch
-                  v-model:value="notificationForm.remind_traffic"
-                  :checked-value="1"
-                  :unchecked-value="0"
-                  :loading="savingTrafficNotification"
-                  @update:value="(value: number) => handleNotificationChange('remind_traffic', value)"
+              <n-form-item :label="tString('app.profile.newPassword')" path="newPassword">
+                <n-input
+                  v-model:value="securityForm.newPassword"
+                  type="password"
+                  size="large"
+                  :placeholder="tString('app.profile.enterNewPassword')"
+                  show-password-on="mousedown"
                 />
-                <n-text depth="3" style="font-size: 14px;">
-                  {{ tString('app.profile.trafficEmailDesc') }}
-                </n-text>
-              </n-space>
-            </n-form-item>
-          </n-form>
-        </n-card>
-      </n-grid-item>
+              </n-form-item>
 
-      <!-- 订阅管理 -->
-      <n-grid-item>
-        <n-card :title="tString('app.profile.subscriptionTitle')">
-          <n-space vertical>
-            <n-alert type="warning">
-              <strong>{{ tString('app.profile.resetSubTitle') }}</strong><br>
-              {{ tString('app.profile.resetSubDesc') }}
-            </n-alert>
+              <n-form-item :label="tString('app.profile.confirmPassword')" path="confirmPassword">
+                <n-input
+                  v-model:value="securityForm.confirmPassword"
+                  type="password"
+                  size="large"
+                  :placeholder="tString('app.profile.enterConfirmPassword')"
+                  show-password-on="mousedown"
+                  @keyup.enter="changePassword"
+                />
+              </n-form-item>
 
-            <AppButton variant="warning" size="md" :loading="resetting" @click="resetSubscription">
-              {{ tString('app.profile.resetSubBtn') }}
-            </AppButton>
-          </n-space>
-        </n-card>
-      </n-grid-item>
-    </n-grid>
+              <div class="panel-actions">
+                <AppButton variant="primary" size="md" :loading="changingPassword" @click="changePassword">
+                  {{ tString('app.profile.changePasswordBtn') }}
+                </AppButton>
+              </div>
+            </n-form>
+          </div>
+        </section>
+
+        <!-- 右栏：通知偏好 + 订阅安全 -->
+        <div class="profile-right-stack">
+          <!-- 通知设置 -->
+          <section class="profile-panel">
+            <div class="panel-header">
+              <div class="panel-icon is-teal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+              </div>
+              <div class="panel-heading">
+                <h3 class="panel-title">{{ tString('app.profile.notificationTitle') }}</h3>
+                <p class="panel-desc">{{ tString('app.profile.notificationDesc') }}</p>
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <div class="pref-list">
+                <div class="pref-row">
+                  <div class="pref-text">
+                    <div class="pref-title">{{ tString('app.profile.expireEmail') }}</div>
+                    <div class="pref-desc">{{ tString('app.profile.expireEmailDesc') }}</div>
+                  </div>
+                  <n-switch
+                    v-model:value="notificationForm.remind_expire"
+                    :checked-value="1"
+                    :unchecked-value="0"
+                    :loading="savingExpireNotification"
+                    @update:value="(value: number) => handleNotificationChange('remind_expire', value)"
+                  />
+                </div>
+
+                <div class="pref-row">
+                  <div class="pref-text">
+                    <div class="pref-title">{{ tString('app.profile.trafficEmail') }}</div>
+                    <div class="pref-desc">{{ tString('app.profile.trafficEmailDesc') }}</div>
+                  </div>
+                  <n-switch
+                    v-model:value="notificationForm.remind_traffic"
+                    :checked-value="1"
+                    :unchecked-value="0"
+                    :loading="savingTrafficNotification"
+                    @update:value="(value: number) => handleNotificationChange('remind_traffic', value)"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 订阅管理 -->
+          <section class="profile-panel">
+            <div class="panel-header">
+              <div class="panel-icon is-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </div>
+              <div class="panel-heading">
+                <h3 class="panel-title">{{ tString('app.profile.subscriptionTitle') }}</h3>
+                <p class="panel-desc">{{ tString('app.profile.subscriptionDesc') }}</p>
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <!-- 当前订阅链接快速复制 -->
+              <div v-if="subscribeUrl" class="sub-url-box">
+                <span class="sub-url-label">{{ tString('app.profile.currentSubUrl') }}</span>
+                <div class="sub-url-row">
+                  <code class="sub-url-code" :title="subscribeUrl">{{ subscribeUrl }}</code>
+                  <button type="button" class="sub-copy-btn" @click="copySubscribeUrl">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    <span>{{ tString('app.profile.copySubUrl') }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 重置提示框 -->
+              <div class="warning-callout">
+                <div class="warning-callout-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                </div>
+                <div class="warning-callout-body">
+                  <div class="warning-callout-title">{{ tString('app.profile.resetSubTitle') }}</div>
+                  <div class="warning-callout-desc">{{ tString('app.profile.resetSubDesc') }}</div>
+                </div>
+              </div>
+
+              <div class="panel-actions">
+                <AppButton variant="warning" size="md" :loading="resetting" @click="showResetConfirm = true">
+                  {{ tString('app.profile.resetSubBtn') }}
+                </AppButton>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 重置订阅链接二次确认弹窗 -->
+    <DesktopModal
+      v-model:show="showResetConfirm"
+      :title="tString('app.profile.resetConfirmTitle')"
+      width="440px"
+      :show-close-button="true"
+      @close="showResetConfirm = false"
+    >
+      <div class="reset-confirm-body">
+        <div class="reset-confirm-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <p class="reset-confirm-text">{{ tString('app.profile.resetConfirmDesc') }}</p>
+      </div>
+
+      <template #footer>
+        <div class="reset-confirm-footer">
+          <AppButton variant="secondary" size="md" :disabled="resetting" @click="showResetConfirm = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton variant="warning" size="md" :loading="resetting" @click="confirmResetSubscription">
+            {{ tString('app.profile.confirmResetBtn') }}
+          </AppButton>
+        </div>
+      </template>
+    </DesktopModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useMessage } from '@/composables/useToast'
 import type { FormInst, FormRules } from 'naive-ui'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
-import { apiClient } from '@/api/client'
+import { apiClient, type SubscribeInfo } from '@/api/client'
 import AppButton from '@/components/ui/AppButton.vue'
+import DesktopModal from '@/components/DesktopModal.vue'
 import { useGlobalI18n } from '@/i18n'
 
 const { tString } = useGlobalI18n()
@@ -113,11 +291,14 @@ const message = useMessage()
 const authStore = useAuthStore()
 const router = useRouter()
 
-// 状态
+// 页面状态
+const initialLoading = ref(!authStore.user)
 const changingPassword = ref(false)
 const resetting = ref(false)
+const showResetConfirm = ref(false)
 const savingExpireNotification = ref(false)
 const savingTrafficNotification = ref(false)
+const subscribeInfo = ref<SubscribeInfo | null>(null)
 
 // 表单引用
 const securityFormRef = ref<FormInst | null>(null)
@@ -131,9 +312,65 @@ const securityForm = reactive({
 
 // 通知设置表单
 const notificationForm = reactive({
-  remind_expire: 1,    // 默认开启到期提醒
-  remind_traffic: 1    // 默认开启流量提醒
+  remind_expire: 1,
+  remind_traffic: 1
 })
+
+// 账户展示衍生数据
+const user = computed(() => authStore.user)
+
+const avatarLetter = computed(() => {
+  const email = user.value?.email?.trim()
+  return email ? email[0].toUpperCase() : 'U'
+})
+
+const subscribeUrl = computed(() => subscribeInfo.value?.subscribe_url || '')
+
+const planDisplayName = computed(() => {
+  return subscribeInfo.value?.plan?.name || user.value?.plan?.name || tString('app.profile.noActivePlan')
+})
+
+const isPlanExpired = computed(() => {
+  const exp = user.value?.expired_at
+  if (!exp) return false
+  return exp * 1000 < Date.now()
+})
+
+const planExpireHint = computed(() => {
+  if (!user.value?.plan_id && !subscribeInfo.value?.plan) return ''
+  const exp = user.value?.expired_at
+  if (!exp) return tString('app.profile.permanentPlan')
+  if (isPlanExpired.value) {
+    return `${tString('app.profile.expiredLabel')} · ${formatDate(exp)}`
+  }
+  return `${formatDate(exp)} ${tString('app.profile.expiresAt')}`
+})
+
+// 格式化金额（分 -> 元）
+const formatMoney = (cents?: number | null) => {
+  const value = Number(cents || 0) / 100
+  return value.toFixed(2)
+}
+
+const formatDate = (timestamp?: number | null) => {
+  if (!timestamp) return '—'
+  const date = new Date(timestamp * 1000)
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const formatDateTime = (timestamp?: number | null) => {
+  if (!timestamp) return '—'
+  const date = new Date(timestamp * 1000)
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  return `${y}-${m}-${d} ${hh}:${mm}`
+}
 
 // 安全设置验证规则
 const securityRules: FormRules = {
@@ -156,8 +393,6 @@ const securityRules: FormRules = {
   ]
 }
 
-
-
 // 修改密码
 const changePassword = async () => {
   if (!securityFormRef.value) return
@@ -172,17 +407,14 @@ const changePassword = async () => {
     })
 
     message.success('密码修改成功，即将跳转到登录页面')
-
-    // 清除本地登录状态
     authStore.logout()
 
-    // 延迟跳转，让用户看到成功消息
     setTimeout(() => {
       router.push('/login')
     }, 2000)
-
   } catch (error: any) {
-    const errorMsg = error.response?.data?.message || '密码修改失败'
+    if (Array.isArray(error)) return
+    const errorMsg = error?.response?.data?.message || '密码修改失败'
     message.error(errorMsg)
     console.error('修改密码失败:', error)
   } finally {
@@ -192,16 +424,15 @@ const changePassword = async () => {
 
 // 初始化通知设置
 const initNotificationSettings = () => {
-  const user = authStore.user
-  if (user) {
-    notificationForm.remind_expire = user.remind_expire ?? 1
-    notificationForm.remind_traffic = user.remind_traffic ?? 1
+  const currentUser = authStore.user
+  if (currentUser) {
+    notificationForm.remind_expire = currentUser.remind_expire ?? 1
+    notificationForm.remind_traffic = currentUser.remind_traffic ?? 1
   }
 }
 
 // 处理通知设置变化
 const handleNotificationChange = async (type: 'remind_expire' | 'remind_traffic', value: number) => {
-  // 根据类型设置对应的loading状态
   const loadingRef = type === 'remind_expire' ? savingExpireNotification : savingTrafficNotification
   loadingRef.value = true
 
@@ -209,22 +440,19 @@ const handleNotificationChange = async (type: 'remind_expire' | 'remind_traffic'
     const updateData = { [type]: value }
     await apiClient.updateUserSettings(updateData)
 
-    // 更新本地用户信息
     if (authStore.user) {
       authStore.user[type] = value
       authStore.persistUser()
     }
 
-    // 显示对应的成功消息
     const messages = {
       remind_expire: value === 1 ? '到期邮件提醒已开启' : '到期邮件提醒已关闭',
       remind_traffic: value === 1 ? '流量邮件提醒已开启' : '流量邮件提醒已关闭'
     }
     message.success(messages[type])
   } catch (error: any) {
-    // 如果保存失败，恢复原来的状态
     notificationForm[type] = notificationForm[type] === 1 ? 0 : 1
-    const errorMsg = error.response?.data?.message || '设置通知失败'
+    const errorMsg = error?.response?.data?.message || '设置通知失败'
     message.error(errorMsg)
     console.error('设置通知失败:', error)
   } finally {
@@ -232,15 +460,58 @@ const handleNotificationChange = async (type: 'remind_expire' | 'remind_traffic'
   }
 }
 
-// 重置订阅链接
-const resetSubscription = async () => {
+// 复制当前订阅地址
+const copySubscribeUrl = async () => {
+  if (!subscribeUrl.value) return
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(subscribeUrl.value)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = subscribeUrl.value
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    message.success('订阅链接已复制到剪贴板')
+  } catch (error) {
+    console.error('复制订阅链接失败:', error)
+    message.error('复制失败，请手动复制')
+  }
+}
+
+// 确认重置订阅链接
+const confirmResetSubscription = async () => {
   resetting.value = true
   try {
     const newSubscribeUrl = await apiClient.resetSubscribe()
+    if (typeof newSubscribeUrl === 'string' && newSubscribeUrl.trim()) {
+      if (subscribeInfo.value) {
+        subscribeInfo.value = {
+          ...subscribeInfo.value,
+          subscribe_url: newSubscribeUrl.trim()
+        }
+      } else {
+        subscribeInfo.value = {
+          plan: user.value?.plan || null,
+          subscribe_url: newSubscribeUrl.trim(),
+          reset_day: null
+        }
+      }
+    } else {
+      try {
+        subscribeInfo.value = await apiClient.getSubscribe()
+      } catch {
+        // 静默忽略刷新失败
+      }
+    }
+    showResetConfirm.value = false
     message.success('订阅链接已重置，请及时更新客户端配置')
-    console.log('新的订阅链接:', newSubscribeUrl)
   } catch (error: any) {
-    const errorMsg = error.response?.data?.message || '重置订阅链接失败'
+    const errorMsg = error?.response?.data?.message || '重置订阅链接失败'
     message.error(errorMsg)
     console.error('重置失败:', error)
   } finally {
@@ -248,72 +519,803 @@ const resetSubscription = async () => {
   }
 }
 
-// 页面加载时初始化
+// 加载最新账户与订阅摘要
+const loadProfileData = async () => {
+  try {
+    const tasks: Promise<any>[] = [
+      apiClient.getSubscribe().then((info) => {
+        subscribeInfo.value = info
+      }).catch(() => {
+        // 未订阅或接口失败时不阻断页面
+      })
+    ]
+
+    if (!authStore.user) {
+      tasks.push(authStore.fetchUserInfo())
+    } else {
+      tasks.push(
+        authStore.fetchUserInfo().catch(() => {
+          // 保留缓存数据，静默忽略后台刷新异常
+        })
+      )
+    }
+
+    await Promise.all(tasks)
+    initNotificationSettings()
+  } finally {
+    initialLoading.value = false
+  }
+}
+
 onMounted(() => {
   initNotificationSettings()
+  loadProfileData()
 })
 </script>
 
 <style scoped>
 .profile-page {
-  padding: 24px;
-  max-width: 800px;
-  margin: 0 auto;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
 }
 
-:deep(.n-card) {
+.page-loading-state {
+  flex: 1;
+  width: 100%;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ==================== 顶部账户身份与资产卡 ==================== */
+.profile-hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 28px;
   border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background:
+    radial-gradient(circle at 96% 8%, rgba(41, 135, 115, 0.08) 0%, transparent 42%),
+    #ffffff;
+  border: 1px solid #e6ecea;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  flex-wrap: wrap;
 }
 
-:deep(.n-card-header) {
-  padding: 24px 24px 0;
+.hero-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.hero-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #298773 0%, #1f6b5b 100%);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(41, 135, 115, 0.24);
+  user-select: none;
+}
+
+.hero-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hero-email {
+  margin: 0;
+  font-size: 20px;
   font-weight: 600;
+  color: #111827;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.account-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.account-status-pill .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.account-status-pill.is-active {
+  background: #edf7f4;
+  color: #1f6b5b;
+  border: 1px solid rgba(41, 135, 115, 0.22);
+}
+
+.account-status-pill.is-active .status-dot {
+  background: #298773;
+}
+
+.account-status-pill.is-banned {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.account-status-pill.is-banned .status-dot {
+  background: #dc2626;
+}
+
+.hero-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hero-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.hero-meta-item svg {
+  width: 14px;
+  height: 14px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+/* 右侧资产指标卡 */
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(144px, 1fr));
+  gap: 12px;
+  flex: 0 1 520px;
+}
+
+.hero-metric-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f8faf9;
+  border: 1px solid #e9efed;
+  min-width: 0;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.metric-value {
   font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metric-value.is-accent {
+  color: #298773;
+}
+
+.metric-value.is-plan {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.metric-sub {
+  font-size: 11px;
+  color: #6b7280;
+  line-height: 1.3;
+}
+
+.metric-sub.is-expired {
+  color: #dc2626;
+}
+
+/* ==================== 主体双栏设置区 ==================== */
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.profile-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.profile-panel {
+  background: #ffffff;
+  border: 1px solid #e6ecea;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.security-panel {
+  height: 100%;
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #f0f4f2;
+}
+
+.panel-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.panel-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.panel-icon.is-emerald {
+  background: #edf7f4;
+  color: #298773;
+}
+
+.panel-icon.is-teal {
+  background: #eef6f8;
+  color: #0f766e;
+}
+
+.panel-icon.is-amber {
+  background: #fef6e7;
+  color: #b45309;
+}
+
+.panel-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.35;
+}
+
+.panel-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.panel-body {
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+}
+
+/* 安全设置表单 */
+.security-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.security-form :deep(.n-form-item) {
+  margin-bottom: 4px;
+}
+
+.security-form :deep(.n-form-item-label) {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  padding-bottom: 6px;
+}
+
+.security-form :deep(.n-input) {
+  border-radius: 10px;
+  --n-border-hover: 1px solid #298773;
+  --n-border-focus: 1px solid #298773;
+  --n-box-shadow-focus: 0 0 0 2px rgba(41, 135, 115, 0.14);
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 4px;
+  margin-top: auto;
+}
+
+/* 通知偏好列表 */
+.pref-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 18px;
+  border-radius: 12px;
+  background: #f8faf9;
+  border: 1px solid #e9efed;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.pref-row:hover {
+  border-color: #d2e4de;
+  background: #f3f8f6;
+}
+
+.pref-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pref-title {
+  font-size: 14px;
+  font-weight: 600;
   color: #1f2937;
+  line-height: 1.4;
 }
 
-:deep(.n-card__content) {
-  padding: 24px;
+.pref-desc {
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.5;
 }
 
-:deep(.n-form-item-label) {
+.pref-row :deep(.n-switch) {
+  flex-shrink: 0;
+  --n-rail-color-active: #298773;
+}
+
+/* 当前订阅地址框 */
+.sub-url-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sub-url-label {
+  font-size: 13px;
   font-weight: 500;
   color: #374151;
 }
 
-:deep(.n-input) {
-  border-radius: 8px;
+.sub-url-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 11px;
+  background: #f8faf9;
+  border: 1px solid #e5ecea;
 }
 
-:deep(.n-button) {
+.sub-url-code {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  color: #374151;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
   border-radius: 8px;
+  border: 1px solid #d5e5e0;
+  background: #ffffff;
+  color: #1f6b5b;
+  font-size: 12.5px;
   font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
-:deep(.n-alert) {
+.sub-copy-btn:hover {
+  background: #edf7f4;
+  border-color: #298773;
+}
+
+.sub-copy-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 柔和警示提示卡 */
+.warning-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: 12px;
-  border: none;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
 }
 
-/* 移动端适配 */
-@media (max-width: 768px) {
-  .profile-page {
-    padding: 16px;
+.warning-callout-icon {
+  width: 20px;
+  height: 20px;
+  color: #d97706;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.warning-callout-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.warning-callout-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.warning-callout-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #92400e;
+  line-height: 1.4;
+}
+
+.warning-callout-desc {
+  font-size: 13px;
+  color: #a16207;
+  line-height: 1.55;
+}
+
+/* 重置确认弹窗内容 */
+.reset-confirm-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.reset-confirm-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #d97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reset-confirm-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.reset-confirm-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #374151;
+}
+
+.reset-confirm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ==================== 响应式布局 ==================== */
+@media (max-width: 1120px) {
+  .profile-hero-card {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  :deep(.n-card-header) {
-    padding: 20px 20px 0;
-    font-size: 16px;
+  .hero-identity {
+    flex: none;
   }
 
-  :deep(.n-card__content) {
-    padding: 20px;
+  .hero-metrics {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 960px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .profile-hero-card {
+    padding: 18px;
+    gap: 16px;
   }
 
-  :deep(.n-form) {
-    --n-label-width: 100px !important;
+  .hero-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 19px;
+    border-radius: 14px;
   }
+
+  .hero-email {
+    font-size: 17px;
+  }
+
+  .hero-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-metrics .hero-metric-box:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .panel-header {
+    padding: 18px 18px 14px;
+  }
+
+  .panel-body {
+    padding: 18px;
+  }
+
+  .pref-row {
+    padding: 14px;
+  }
+
+  .sub-url-row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 12px;
+  }
+
+  .sub-copy-btn {
+    justify-content: center;
+  }
+}
+
+/* ==================== 深色模式适配 ==================== */
+:global(html.dark) .profile-hero-card {
+  background:
+    radial-gradient(circle at 96% 8%, rgba(41, 135, 115, 0.2) 0%, transparent 45%),
+    linear-gradient(145deg, rgba(19, 28, 38, 0.96) 0%, rgba(15, 23, 33, 0.94) 100%);
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+:global(html.dark) .hero-email {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .account-status-pill.is-active {
+  background: rgba(41, 135, 115, 0.18);
+  color: #8be0cc;
+  border-color: rgba(102, 201, 179, 0.28);
+}
+
+:global(html.dark) .account-status-pill.is-active .status-dot {
+  background: #66c9b3;
+}
+
+:global(html.dark) .account-status-pill.is-banned {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.28);
+}
+
+:global(html.dark) .hero-meta-item {
+  color: #94a3b8;
+}
+
+:global(html.dark) .hero-meta-item svg {
+  color: #64748b;
+}
+
+:global(html.dark) .hero-metric-box {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+:global(html.dark) .metric-label,
+:global(html.dark) .metric-sub {
+  color: #94a3b8;
+}
+
+:global(html.dark) .metric-value {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .metric-value.is-accent {
+  color: #7cd4c0;
+}
+
+:global(html.dark) .metric-sub.is-expired {
+  color: #fca5a5;
+}
+
+:global(html.dark) .profile-panel {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.95) 0%, rgba(15, 23, 33, 0.93) 100%);
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+}
+
+:global(html.dark) .panel-header {
+  border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+
+:global(html.dark) .panel-icon.is-emerald {
+  background: rgba(41, 135, 115, 0.2);
+  color: #7cd4c0;
+}
+
+:global(html.dark) .panel-icon.is-teal {
+  background: rgba(20, 184, 166, 0.16);
+  color: #5eead4;
+}
+
+:global(html.dark) .panel-icon.is-amber {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+:global(html.dark) .panel-title {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .panel-desc {
+  color: #94a3b8;
+}
+
+:global(html.dark) .security-form :deep(.n-form-item-label) {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .pref-row {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+:global(html.dark) .pref-row:hover {
+  background: rgba(41, 135, 115, 0.08);
+  border-color: rgba(102, 201, 179, 0.24);
+}
+
+:global(html.dark) .pref-title {
+  color: #e2e8f0;
+}
+
+:global(html.dark) .pref-desc {
+  color: #94a3b8;
+}
+
+:global(html.dark) .sub-url-label {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .sub-url-row {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .sub-url-code {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .sub-copy-btn {
+  background: rgba(41, 135, 115, 0.16);
+  border-color: rgba(102, 201, 179, 0.28);
+  color: #8be0cc;
+}
+
+:global(html.dark) .sub-copy-btn:hover {
+  background: rgba(41, 135, 115, 0.26);
+  border-color: rgba(102, 201, 179, 0.45);
+}
+
+:global(html.dark) .warning-callout {
+  background: rgba(217, 119, 6, 0.1);
+  border-color: rgba(245, 158, 11, 0.26);
+}
+
+:global(html.dark) .warning-callout-icon {
+  color: #fbbf24;
+}
+
+:global(html.dark) .warning-callout-title {
+  color: #fcd34d;
+}
+
+:global(html.dark) .warning-callout-desc {
+  color: #fde68a;
+  opacity: 0.88;
+}
+
+:global(html.dark) .reset-confirm-icon {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+:global(html.dark) .reset-confirm-text {
+  color: #cbd5e1;
 }
 </style>

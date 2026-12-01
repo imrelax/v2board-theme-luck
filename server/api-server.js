@@ -268,6 +268,13 @@ function getDefaultConfig() {
       ENABLED: false,
       THEME: ''
     },
+    LAYOUT: {
+      MODE: 'sidebar'
+    },
+    NOTICE_POPUP: {
+      ENABLED: true,
+      INTERVAL_MINUTES: 1440
+    },
     FEATURES: {
       ENABLE_REGISTRATION: true,
       ENABLE_EMAIL_VERIFICATION: false,
@@ -369,6 +376,13 @@ app.get('/api/config', (req, res) => {
       enabled: safeConfig.LOGIN_POPUP?.ENABLED,
       title: safeConfig.LOGIN_POPUP?.TITLE,
       hasContent: !!safeConfig.LOGIN_POPUP?.CONTENT
+    });
+    console.log('🔧 配置API调用 - NOTICE_POPUP配置:', {
+      enabled: safeConfig.NOTICE_POPUP?.ENABLED ?? safeConfig.DASHBOARD?.AUTO_POPUP_NOTICE ?? true,
+      intervalMinutes: safeConfig.NOTICE_POPUP?.INTERVAL_MINUTES ?? safeConfig.DASHBOARD?.POPUP_INTERVAL_MINUTES ?? 1440
+    });
+    console.log('🔧 配置API调用 - LAYOUT配置:', {
+      mode: safeConfig.LAYOUT?.MODE || 'sidebar'
     });
 
     // 将脱敏后的配置数据进行AES加密

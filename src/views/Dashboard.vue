@@ -414,14 +414,19 @@
                 >
                   <div class="app-icon-wrapper">
                     <img
+                      v-if="app.img && !isClientIconBroken(selectedPlatform, app.key)"
                       :src="app.img"
                       :alt="app.name"
                       class="app-icon"
+                      @error="markClientIconBroken(selectedPlatform, app.key)"
                       @contextmenu.prevent
                       @dragstart.prevent
                       @selectstart.prevent
                       style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
                     />
+                    <span v-else class="app-icon-fallback" aria-hidden="true">
+                      {{ getClientInitial(app.name) }}
+                    </span>
                   </div>
                   <div class="app-name">{{ app.name }}</div>
                   <div class="app-version">{{ app.vs }}</div>
@@ -501,137 +506,98 @@
             </div>
           </div>
 
-          <!-- 流量仪表盘 -->
+          <!-- 流量使用情况（极简精密用量面板） -->
           <div class="traffic-dashboard" v-if="authStore.user">
-            <div class="section-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon">
-                <path d="M3 3v18h18"/>
-                <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
-              </svg>
-              {{ tString('app.dashboard.trafficUsage') }}
-            </div>
-            <!-- 流量仪表盘容器（包含仪表盘和统计卡片） -->
-            <div class="traffic-gauge-container">
-              <!-- 仪表盘图表部分 -->
-              <div class="gauge-visual">
-                <div class="gauge-container">
-                  <svg width="240" height="160" viewBox="0 0 240 160">
-                    <!-- 渐变定义 -->
-                    <defs>
-                      <!-- 背景渐变 -->
-                      <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" style="stop-color:#f8fafc;stop-opacity:1" />
-                        <stop offset="50%" style="stop-color:#f1f5f9;stop-opacity:1" />
-                        <stop offset="100%" style="stop-color:#e2e8f0;stop-opacity:1" />
-                      </linearGradient>
-                      <!-- 动态进度渐变 - 沿弧形方向的线性渐变 -->
-                      <linearGradient id="progressGradient" x1="0%" y1="100%" x2="100%" y2="0%" gradientUnits="objectBoundingBox">
-                        <stop offset="0%" :style="`stop-color:${trafficColor};stop-opacity:1`" />
-                        <stop offset="30%" :style="`stop-color:${trafficColor};stop-opacity:0.9`" />
-                        <stop offset="70%" :style="`stop-color:${trafficColor};stop-opacity:0.8`" />
-                        <stop offset="100%" :style="`stop-color:${trafficColor};stop-opacity:0.6`" />
-                      </linearGradient>
-                    </defs>
-
-                    <!-- 外圈装饰环 -->
-                    <circle
-                      cx="120"
-                      cy="105"
-                      r="100"
-                      stroke="rgba(148, 163, 184, 0.2)"
-                      stroke-width="1"
-                      fill="none"
-                      stroke-dasharray="2,4"
-                    />
-
-                    <!-- 背景弧线 -->
-                    <path
-                      d="M 25 105 A 95 95 0 0 1 215 105"
-                      stroke="url(#bgGradient)"
-                      stroke-width="16"
-                      fill="none"
-                      stroke-linecap="round"
-                    />
-
-                    <!-- 进度弧线 - 使用分段圆弧确保正确显示 -->
-                    <g v-for="(segment, index) in getProgressSegments(trafficPercentage)" :key="index">
-                      <path
-                        :d="segment.path"
-                        :stroke="segment.color"
-                        stroke-width="16"
-                        fill="none"
-                        stroke-linecap="round"
-                        :opacity="segment.opacity"
-                        style="transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1)"
-                      />
-                    </g>
-
-
+            <div class="traffic-panel-header">
+              <div class="section-title traffic-section-title">
+                <span class="traffic-title-badge" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"/>
+                    <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
                   </svg>
-                  <div class="gauge-center">
-                    <div class="gauge-percentage" :style="{ color: trafficColor }">{{ Math.round(trafficPercentage) }}%</div>
-                    <div class="gauge-label">{{ tString('app.dashboard.usedTrafficLabel') }}</div>
-                    <div class="gauge-sublabel">{{ formatTrafficShort(usedTraffic) }} / {{ formatTrafficShort(totalTraffic) }}</div>
-                    <div class="gauge-status" :class="trafficStatusClass">
-                      <div class="status-dot"></div>
-                      {{ trafficStatusText }}
-                    </div>
-                  </div>
+                </span>
+                <span>{{ tString('app.dashboard.trafficUsage') }}</span>
+              </div>
+
+              <span class="traffic-status-chip" :class="trafficStatusClass">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>{{ trafficStatusText }}</span>
+              </span>
+            </div>
+
+            <!-- 核心用量读数 + 线性精密进度条 -->
+            <div class="traffic-meter-block">
+              <div class="traffic-meter-top">
+                <div class="traffic-primary-reading">
+                  <span class="traffic-used-num">{{ formatTrafficShort(usedTraffic) }}</span>
+                  <span class="traffic-divider">/</span>
+                  <span class="traffic-total-num">{{ formatTrafficShort(totalTraffic) }}</span>
+                </div>
+                <div class="traffic-percent-value" :class="trafficStatusClass">
+                  {{ Math.round(trafficPercentage) }}<span class="traffic-percent-unit">%</span>
                 </div>
               </div>
 
-              <!-- 流量统计卡片（在仪表盘容器内） -->
-              <div class="traffic-stats-cards">
-                <div class="stat-item total-traffic">
-                  <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                      <polyline points="3.27,6.96 12,12.01 20.73,6.96"/>
-                      <line x1="12" y1="22.08" x2="12" y2="12"/>
-                    </svg>
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-label">{{ tString('app.dashboard.totalTraffic') }}</div>
-                    <div class="stat-value">{{ formatTrafficShort(totalTraffic) }}</div>
-                  </div>
+              <div class="traffic-progress-track" role="progressbar" :aria-valuenow="Math.round(trafficPercentage)" aria-valuemin="0" aria-valuemax="100">
+                <div
+                  class="traffic-progress-fill"
+                  :class="trafficStatusClass"
+                  :style="{ width: `${Math.min(100, Math.max(trafficPercentage, usedTraffic > 0 ? 1.5 : 0))}%` }"
+                ></div>
+              </div>
+
+              <div class="traffic-meter-caption">
+                <span>{{ tString('app.dashboard.usedTrafficLabel') }}</span>
+                <span>{{ tString('app.dashboard.remainingTraffic') }} {{ formatTrafficShort(remainingTraffic) }}</span>
+              </div>
+            </div>
+
+            <!-- 底部一体化 4 格浅纸感指标带 -->
+            <div class="traffic-metrics-strip">
+              <div class="traffic-metric-cell">
+                <div class="traffic-metric-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                    <polyline points="3.27,6.96 12,12.01 20.73,6.96"/>
+                    <line x1="12" y1="22.08" x2="12" y2="12"/>
+                  </svg>
+                  <span>{{ tString('app.dashboard.totalTraffic') }}</span>
                 </div>
-                <div class="stat-item used-traffic">
-                  <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M3 3v18h18"/>
-                      <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
-                    </svg>
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-label">{{ tString('app.dashboard.usedTraffic') }}</div>
-                    <div class="stat-value">{{ formatTrafficShort(usedTraffic) }}</div>
-                  </div>
+                <div class="traffic-metric-value">{{ formatTrafficShort(totalTraffic) }}</div>
+              </div>
+
+              <div class="traffic-metric-cell">
+                <div class="traffic-metric-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+                    <polyline points="16 7 22 7 22 13"/>
+                  </svg>
+                  <span>{{ tString('app.dashboard.usedTraffic') }}</span>
                 </div>
-                <div class="stat-item remaining-traffic">
-                  <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                      <polyline points="7,10 12,15 17,10"/>
-                      <line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-label">{{ tString('app.dashboard.remainingTraffic') }}</div>
-                    <div class="stat-value">{{ formatTrafficShort(remainingTraffic) }}</div>
-                  </div>
+                <div class="traffic-metric-value">{{ formatTrafficShort(usedTraffic) }}</div>
+              </div>
+
+              <div class="traffic-metric-cell">
+                <div class="traffic-metric-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>{{ tString('app.dashboard.remainingTraffic') }}</span>
                 </div>
-                <div class="stat-item expire-time">
-                  <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10"/>
-                      <polyline points="12,6 12,12 16,14"/>
-                    </svg>
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-label">{{ tString('app.dashboard.expireTime') }}</div>
-                    <div class="stat-value">{{ formatExpireDays(authStore.user.expired_at) }}</div>
-                  </div>
+                <div class="traffic-metric-value is-accent">{{ formatTrafficShort(remainingTraffic) }}</div>
+              </div>
+
+              <div class="traffic-metric-cell">
+                <div class="traffic-metric-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <polyline points="12 7 12 12 15 14"/>
+                  </svg>
+                  <span>{{ tString('app.dashboard.expireTime') }}</span>
                 </div>
+                <div class="traffic-metric-value">{{ formatExpireDays(authStore.user.expired_at) }}</div>
               </div>
             </div>
           </div>
@@ -776,7 +742,9 @@
   <NoticeDetailModal
     v-model:show="showNoticeModal"
     :notice="selectedNotice"
-    @close="selectedNotice = null"
+    :allow-dismiss-auto-popup="canDismissAutoPopup"
+    @dismiss-auto-popup="handleDismissAutoPopup"
+    @close="handleNoticeModalClose"
   />
 
   <!-- 充值模态框 -->
@@ -1062,7 +1030,13 @@ import { useRouter } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Notice } from '@/api/client'
-import { isXboardBackend } from '@/utils/configLoader'
+import { isXboardBackend, getNoticePopupConfig } from '@/utils/configLoader'
+import {
+  type NoticeWithPopup,
+  parseNoticePopupDirective,
+  markNoticeViewed,
+  pickAutoPopupNotice
+} from '@/utils/noticePopup'
 import { openClientApp, downloadClientApp } from '@/utils/clientUtils'
 
 import SubscriptionDialog from '@/components/SubscriptionDialog.vue'
@@ -1107,6 +1081,13 @@ const paymentQrCode = ref('')
 const qrCodeError = ref(false)
 const qrCodeImageUrl = ref('')
 const selectedPlatform = ref<string>('windows')
+// 客户端图标加载失败兜底状态（避免外链失效出现浏览器破图框）
+const brokenClientIcons = ref<Record<string, boolean>>({})
+const isClientIconBroken = (platform: string, key: string) => Boolean(brokenClientIcons.value[`${platform}:${key}`])
+const markClientIconBroken = (platform: string, key: string) => {
+  brokenClientIcons.value[`${platform}:${key}`] = true
+}
+const getClientInitial = (name?: string) => (name?.trim()?.[0] || 'A').toUpperCase()
 // 移动端展开状态管理
 const expandedPlatforms = ref<Set<string>>(new Set())
 const isSubscriptionExpanded = ref<boolean>(false)
@@ -1122,9 +1103,18 @@ const unpaidOrder = ref<any>(null)
 const showTrafficAlert = ref(false)
 
 // 通知相关状态
-const notices = ref<Notice[]>([])
+const notices = ref<NoticeWithPopup[]>([])
 const noticesLoading = ref(true)
-const noticeDetailsCache = ref<Map<number, Notice>>(new Map()) // 通知详情缓存
+const noticeDetailsCache = ref<Map<number, NoticeWithPopup>>(new Map()) // 通知详情缓存
+const isAutoPopupNotice = ref(false)
+let autoPopupTimer: number | null = null
+let isDashboardUnmounted = false
+
+// 公告自动弹窗配置
+const noticePopupConfig = computed(() => getNoticePopupConfig((window as any).V2BOARD_CONFIG))
+const canDismissAutoPopup = computed(
+  () => isAutoPopupNotice.value && noticePopupConfig.value.intervalMinutes > 0
+)
 
 // 后端类型判断（Xboard 后端自动适配充值开关、流量重置阈值与公告格式）
 const isXboard = computed(() => isXboardBackend((window as any).V2BOARD_CONFIG))
@@ -2168,16 +2158,22 @@ const handleImportToClient = (client: any, url: string) => {
 
 
 
-// 解析公告数据，兼容 Xboard 返回的 JSON 格式公告 content
-const normalizeNoticeItem = (notice: Notice): Notice => {
-  if (notice?.content && typeof notice.content === 'string') {
-    const trimmed = notice.content.trim()
+// 解析公告数据，兼容 Xboard 返回的 JSON 格式公告与 <popup> 控制标签
+const normalizeNoticeItem = (notice: Notice): NoticeWithPopup => {
+  let mergedNotice: NoticeWithPopup = { ...notice }
+  let jsonShouldPopup: boolean | undefined
+
+  if (mergedNotice.content && typeof mergedNotice.content === 'string') {
+    const trimmed = mergedNotice.content.trim()
     if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
       try {
         const parsed = JSON.parse(trimmed)
         if (parsed && typeof parsed === 'object' && ('content' in parsed || 'cardComponent' in parsed)) {
-          return {
-            ...notice,
+          if (typeof parsed.popup === 'boolean') {
+            jsonShouldPopup = parsed.popup
+          }
+          mergedNotice = {
+            ...mergedNotice,
             ...parsed,
             content: typeof parsed.content === 'string' ? parsed.content : ''
           }
@@ -2187,7 +2183,85 @@ const normalizeNoticeItem = (notice: Notice): Notice => {
       }
     }
   }
-  return notice
+
+  const parsedDirective = parseNoticePopupDirective(mergedNotice.content || '')
+  return {
+    ...mergedNotice,
+    content: parsedDirective.content,
+    shouldPopup: parsedDirective.shouldPopup ?? jsonShouldPopup
+  }
+}
+
+// 获取当前用户的本地记录隔离标识
+const getNoticeUserScope = () => authStore.user?.id ?? authStore.user?.email ?? null
+
+// 判断当前是否已有弹窗打开，避免自动弹窗与其他弹窗叠加冲突
+const hasActiveModalOpen = () =>
+  showNoticeModal.value ||
+  showSubscriptionModal.value ||
+  showRechargeModal.value ||
+  showPaymentMethodModal.value ||
+  showPaymentModal.value ||
+  showResetTrafficModal.value
+
+const clearAutoPopupTimer = () => {
+  if (autoPopupTimer !== null) {
+    window.clearTimeout(autoPopupTimer)
+    autoPopupTimer = null
+  }
+}
+
+// 检查配置并按需自动弹出最新公告
+const scheduleAutoPopupNotice = () => {
+  clearAutoPopupTimer()
+  const popupCfg = noticePopupConfig.value
+  if (!popupCfg.enabled || notices.value.length === 0) {
+    return
+  }
+
+  const userScope = getNoticeUserScope()
+  const targetNotice = pickAutoPopupNotice(notices.value, popupCfg.intervalMinutes, userScope)
+  if (!targetNotice) {
+    return
+  }
+
+  autoPopupTimer = window.setTimeout(async () => {
+    autoPopupTimer = null
+    if (isDashboardUnmounted || hasActiveModalOpen()) {
+      return
+    }
+
+    let detailToShow: NoticeWithPopup = noticeDetailsCache.value.get(targetNotice.id) || targetNotice
+    if (!noticeDetailsCache.value.has(targetNotice.id)) {
+      try {
+        const fetched = await apiClient.getNoticeDetail(targetNotice.id)
+        detailToShow = normalizeNoticeItem(fetched)
+        noticeDetailsCache.value.set(targetNotice.id, detailToShow)
+      } catch {
+        detailToShow = targetNotice
+      }
+    }
+
+    if (isDashboardUnmounted || hasActiveModalOpen()) {
+      return
+    }
+
+    selectedNotice.value = detailToShow
+    isAutoPopupNotice.value = true
+    showNoticeModal.value = true
+    markNoticeViewed(targetNotice.id, { userScope })
+  }, 260)
+}
+
+// 处理用户在自动弹窗中勾选“不再自动弹出此公告”
+const handleDismissAutoPopup = (noticeId: number) => {
+  markNoticeViewed(noticeId, { userScope: getNoticeUserScope(), dismissed: true })
+}
+
+// 处理公告弹窗关闭
+const handleNoticeModalClose = () => {
+  selectedNotice.value = null
+  isAutoPopupNotice.value = false
 }
 
 // 加载通知列表
@@ -2268,6 +2342,9 @@ const handleNoticeContentClick = (event: Event) => {
 
 // 处理通知点击
 const handleNoticeClick = async (notice: Notice) => {
+  isAutoPopupNotice.value = false
+  markNoticeViewed(notice.id, { userScope: getNoticeUserScope() })
+
   // 优先使用缓存中的详情
   const cachedDetail = noticeDetailsCache.value.get(notice.id)
   if (cachedDetail) {
@@ -2278,7 +2355,7 @@ const handleNoticeClick = async (notice: Notice) => {
 
   // 如果缓存中没有，则实时获取
   try {
-    const noticeDetail = await apiClient.getNoticeDetail(notice.id)
+    const noticeDetail = normalizeNoticeItem(await apiClient.getNoticeDetail(notice.id))
     // 获取成功后更新缓存
     noticeDetailsCache.value.set(notice.id, noticeDetail)
     selectedNotice.value = noticeDetail
@@ -2352,10 +2429,17 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+
+  // 首屏加载完成后按配置自动弹出最新公告
+  if (!isDashboardUnmounted) {
+    scheduleAutoPopupNotice()
+  }
 })
 
 // 清理事件监听器
 onUnmounted(() => {
+  isDashboardUnmounted = true
+  clearAutoPopupTimer()
   window.removeEventListener('resize', handleResize)
 })
 </script>
@@ -2364,22 +2448,31 @@ onUnmounted(() => {
 @import '@/styles/components/buttons.scss';
 
 .dashboard-page {
-  min-height: auto;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   background: transparent;
   padding: 0;
 }
 
-/* 全局加载状态 */
+/* 全局加载状态：严格在内容区水平垂直居中 */
 .loading-state {
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 60vh;
-  padding: 40px 20px;
+  padding: 0;
 }
 
 .dashboard-content {
+  width: 100%;
   max-width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
 }
@@ -2626,52 +2719,23 @@ onUnmounted(() => {
   gap: 20px;
 }
 
-/* 流量仪表盘 */
+/* 流量使用情况卡片 */
 .traffic-dashboard {
   background: #ffffff;
   border-radius: 20px;
-  padding: 24px;
+  padding: 22px 24px;
   box-shadow:
     0 2px 12px rgba(15, 23, 42, 0.04),
     0 1px 3px rgba(15, 23, 42, 0.03);
   border: 1px solid rgba(15, 23, 42, 0.06);
   height: fit-content;
-  /* 确保容器能包含所有内容 */
   overflow: hidden;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-}
-
-/* 仪表盘图表视觉部分 */
-.gauge-visual {
-  flex-shrink: 0;
-  transform: scale(0.85);
-  transform-origin: center;
-}
-
-/* 中等屏幕优化（包括1366x768等） - 智能适应方案 */
-@media screen and (min-width: 1200px) and (max-width: 1600px) {
-  .traffic-dashboard .traffic-gauge-container {
-    /* 让容器自动决定是否换行 */
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px;
-    padding: 16px;
-  }
-
-  .traffic-dashboard .traffic-gauge-container .gauge-visual {
-    /* 仪表盘适中缩放 */
-    transform: scale(0.85);
-    flex-shrink: 0;
-  }
-
-  .traffic-dashboard .traffic-gauge-container .traffic-stats-cards {
-    /* 确保卡片区域有合适的最小宽度 */
-    min-width: 300px;
-    max-width: 400px;
-    flex: 1 1 300px;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 /* 用户信息大卡片 - 上下双层 Bento 现代布局 */
@@ -2835,13 +2899,13 @@ onUnmounted(() => {
   box-shadow: 0 6px 16px rgba(15, 118, 110, 0.26);
 }
 
-/* 右侧资产三联卡：等宽撑满 */
+/* 右侧资产三联卡：为带充值按钮的钱包卡分配更充裕宽度 */
 .balance-cards-grid-layout {
-  flex: 1.65 1 380px;
+  flex: 1.65 1 390px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
   align-items: stretch;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   width: auto;
   margin-right: 0;
@@ -2850,9 +2914,9 @@ onUnmounted(() => {
 .balance-card-new {
   position: relative;
   width: 100%;
-  min-height: 108px;
+  min-height: 106px;
   height: 100%;
-  padding: 15px 16px;
+  padding: 14px 14px;
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.28) 0%,
@@ -2943,12 +3007,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   min-width: 0;
 }
 
 .balance-card-new .card-amount {
-  font-size: 22px;
+  font-size: clamp(17px, 1.35vw, 21px);
   font-weight: 700;
   color: #ffffff;
   letter-spacing: -0.02em;
@@ -2961,17 +3026,18 @@ onUnmounted(() => {
 .balance-card-new .ios-card-action {
   position: static;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #0f766e;
   font-weight: 700;
   background: rgba(255, 255, 255, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.9);
-  padding: 5px 12px;
+  padding: 4px 10px;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   box-shadow: 0 4px 12px rgba(15, 118, 110, 0.18);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .balance-card-new .ios-card-action:hover {
@@ -3930,7 +3996,7 @@ onUnmounted(() => {
 .clients-section {
   background: #ffffff;
   border-radius: 20px;
-  padding: 28px 32px;
+  padding: 24px 28px;
   box-shadow:
     0 2px 12px rgba(15, 23, 42, 0.04),
     0 1px 3px rgba(15, 23, 42, 0.03);
@@ -3982,8 +4048,8 @@ onUnmounted(() => {
 .platform-cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  margin-bottom: 32px;
+  gap: 18px;
+  margin-bottom: 20px;
 }
 
 .platform-card {
@@ -4124,28 +4190,34 @@ onUnmounted(() => {
   z-index: 1;
 }
 
-/* 客户端应用 */
+/* 客户端应用（flex-basis: 0% 自动填满卡片底部色块且不反推撑高外框，切换平台零跳变） */
 .client-apps {
-  border-top: 2px solid #f0f0f0;
-  padding-top: 24px;
+  border-top: none;
   border-radius: 16px;
-  padding: 24px;
-  margin-top: 8px;
-  flex: 1;
+  padding: 20px 22px;
+  margin-top: 0;
+  flex: 1 1 0%;
+  min-height: 224px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  transition: all 0.3s ease;
+  overflow: hidden;
+  transition: background 0.3s ease;
+}
+
+.main-layout.force-vertical .client-apps {
+  flex: none;
+  min-height: 220px;
 }
 
 .apps-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #333;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .title-icon {
@@ -4154,56 +4226,78 @@ onUnmounted(() => {
   color: #333;
 }
 
-/* 客户端应用网格布局 */
+/* 客户端应用网格布局：桌面端一行可稳健容纳 6 个客户端，更多时容器内平滑滚动不撑高外框 */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: 20px;
-  padding: 8px 0;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 12px 10px;
+  padding: 4px 2px;
+}
+
+.client-apps .app-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  align-content: flex-start;
+  align-content: safe center;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.14) transparent;
+}
+
+.client-apps .app-grid::-webkit-scrollbar {
+  width: 5px;
+}
+
+.client-apps .app-grid::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.14);
+  border-radius: 999px;
 }
 
 .app-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 8px;
+  padding: 10px 6px;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
   background: transparent;
+  min-width: 0;
 }
 
 .app-item:hover {
-  background: rgba(255, 255, 255, 0.6);
-  transform: translateY(-4px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.65);
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .app-icon-wrapper {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
   overflow: hidden;
-  margin-bottom: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: all 0.3s ease;
+  margin-bottom: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  transition: all 0.25s ease;
   background: white;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 4px;
+  flex-shrink: 0;
 }
 
 .app-item:hover .app-icon-wrapper {
   transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
 }
 
 .app-icon {
   width: 100%;
   height: 100%;
-  max-width: 56px;
-  max-height: 56px;
+  max-width: 46px;
+  max-height: 46px;
   object-fit: contain;
   border-radius: 8px;
   /* 禁止右键和拖拽保护 */
@@ -4218,20 +4312,41 @@ onUnmounted(() => {
   /* 保持点击功能，只禁用右键菜单 */
 }
 
+.app-icon-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #298773 0%, #43b39c 100%);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
 .app-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #333;
   text-align: center;
-  margin-bottom: 4px;
-  line-height: 1.2;
+  margin-bottom: 3px;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .app-version {
-  font-size: 12px;
+  font-size: 11.5px;
   color: #666;
   text-align: center;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 /* 订阅链接卡片区域 */
@@ -4805,249 +4920,260 @@ onUnmounted(() => {
 
 
 
-/* 重命名为专门的流量仪表盘容器，避免与其他gauge-chart冲突 */
-.traffic-gauge-container {
+/* ==================== 流量使用情况（极简精密风格） ==================== */
+.traffic-panel-header {
   display: flex;
   align-items: center;
-  gap: 20px;
-  background: linear-gradient(135deg,
-    rgba(34, 197, 94, 0.12) 0%,
-    rgba(16, 185, 129, 0.1) 50%,
-    rgba(5, 150, 105, 0.12) 100%);
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.06),
-    0 0 0 1px rgba(255, 255, 255, 0.9) inset;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 200px;
-  overflow: visible;
-  /* 智能换行：当空间不够时自动换行 */
-  flex-wrap: wrap;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.gauge-container {
-  position: relative;
-  display: flex;
+.traffic-section-title {
+  margin-bottom: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.traffic-title-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #edf7f4;
+  color: #298773;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.88) 100%);
-  border-radius: 20px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.08),
-    0 2px 8px rgba(0, 0, 0, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  transition: all 0.3s ease;
+  flex-shrink: 0;
 }
 
-.gauge-container:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.12),
-    0 4px 16px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.gauge-center {
-  position: absolute;
-  text-align: center;
-  top: 55%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 10;
-  width: 200px;
-  max-width: 200px;
-}
-
-.gauge-percentage {
-  font-size: 42px;
-  font-weight: 900;
-  margin-bottom: 6px;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-  letter-spacing: -1px;
-}
-
-.gauge-label {
-  font-size: 16px;
-  color: #374151;
-  font-weight: 600;
-  margin-bottom: 4px;
-  letter-spacing: 0.5px;
-}
-
-.gauge-sublabel {
-  font-size: 14px;
-  color: #6b7280;
+.traffic-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 500;
-  margin-bottom: 8px;
-}
-
-.gauge-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 12px;
-  margin-top: 6px;
-  transition: all 0.3s ease;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
-.gauge-status .status-dot {
-  width: 5px;
-  height: 5px;
+.traffic-status-chip .status-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.status-normal {
-  background: rgba(16, 185, 129, 0.1);
-  color: #059669;
-  border: 1px solid rgba(16, 185, 129, 0.2);
+.traffic-status-chip.status-normal {
+  background: #edf7f4;
+  color: #1f6b5b;
+  border: 1px solid rgba(41, 135, 115, 0.22);
 }
 
-.status-normal .status-dot {
-  background: #10b981;
+.traffic-status-chip.status-normal .status-dot {
+  background: #298773;
 }
 
-.status-warning {
-  background: rgba(245, 158, 11, 0.1);
-  color: #d97706;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+.traffic-status-chip.status-warning {
+  background: #fef7e6;
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.24);
 }
 
-.status-warning .status-dot {
-  background: #f59e0b;
+.traffic-status-chip.status-warning .status-dot {
+  background: #d97706;
 }
 
-.status-danger {
-  background: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+.traffic-status-chip.status-danger {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.22);
 }
 
-.status-danger .status-dot {
-  background: #ef4444;
+.traffic-status-chip.status-danger .status-dot {
+  background: #dc2626;
 }
 
-
-
-.progress-dot {
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
-  transition: all 0.3s ease;
-}
-
-
-
-/* 智能响应式流量统计卡片容器 - 2x2网格自适应 */
-.traffic-stats-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 8px;
-  flex: 1 1 0;
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-  flex-shrink: 1;
-  overflow: hidden;
-}
-
-/* 所有分辨率都保持2x2网格布局，确保视觉协调 */
-
-.stat-item {
-  background: linear-gradient(145deg,
-    rgba(255, 255, 255, 0.8) 0%,
-    rgba(248, 250, 252, 0.6) 100%);
-  border-radius: 12px;
-  padding: 12px 16px;
+/* 核心用量读数 + 线性进度轨 */
+.traffic-meter-block {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.traffic-meter-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.04),
-    0 0 0 1px rgba(255, 255, 255, 0.8) inset;
-  transition: all 0.2s ease;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  min-height: 60px;
-  /* 2x2网格中的智能自适应 */
+}
+
+.traffic-primary-reading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
-  width: 100%;
-  min-height: 60px;
+  font-variant-numeric: tabular-nums;
 }
 
-.stat-item:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    0 4px 10px rgba(0, 0, 0, 0.08),
-    0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+.traffic-used-num {
+  font-size: 28px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
-.stat-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.traffic-divider {
+  font-size: 15px;
+  color: #cbd5e1;
+  font-weight: 400;
+}
+
+.traffic-total-num {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+.traffic-percent-value {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   flex-shrink: 0;
 }
 
-.total-traffic .stat-icon {
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  color: white;
+.traffic-percent-value.status-normal {
+  color: #1f6b5b;
 }
 
-.used-traffic .stat-icon {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: white;
+.traffic-percent-value.status-warning {
+  color: #b45309;
 }
 
-.remaining-traffic .stat-icon {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: white;
+.traffic-percent-value.status-danger {
+  color: #b91c1c;
 }
 
-.expire-time .stat-icon {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: white;
+.traffic-percent-unit {
+  font-size: 13px;
+  font-weight: 600;
+  margin-left: 1px;
+  opacity: 0.85;
 }
 
-.stat-content {
-  flex: 1;
-  text-align: left;
-  min-width: 0; /* 确保可以收缩 */
-  overflow: hidden; /* 防止内容溢出 */
+.traffic-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #eef3f1;
+  overflow: hidden;
+  position: relative;
 }
 
-.stat-label {
+.traffic-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.traffic-progress-fill.status-normal {
+  background: linear-gradient(90deg, #298773 0%, #43b39c 100%);
+}
+
+.traffic-progress-fill.status-warning {
+  background: linear-gradient(90deg, #d97706 0%, #f59e0b 100%);
+}
+
+.traffic-progress-fill.status-danger {
+  background: linear-gradient(90deg, #dc2626 0%, #ef4444 100%);
+}
+
+.traffic-meter-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   font-size: 12px;
   color: #6b7280;
-  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 一体化 4 格浅纸感指标带 */
+.traffic-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #f8faf9;
+  border: 1px solid #e7eeec;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.traffic-metric-cell {
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  position: relative;
+}
+
+.traffic-metric-cell + .traffic-metric-cell {
+  border-left: 1px solid #e7eeec;
+}
+
+.traffic-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: -0.1px;
+  color: #6b7280;
   line-height: 1.2;
-  white-space: nowrap; /* 标题不换行 */
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.stat-value {
-  font-size: 15px;
+.traffic-metric-label svg {
+  width: 13px;
+  height: 13px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.traffic-metric-value {
+  font-size: 15.5px;
   font-weight: 700;
-  color: #1f2937;
-  letter-spacing: -0.2px;
-  line-height: 1.3;
-  word-break: break-word; /* 允许长数值换行 */
-  max-width: 100%;
+  color: #111827;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.traffic-metric-value.is-accent {
+  color: #1f6b5b;
+}
+
+@media (max-width: 640px) {
+  .traffic-metrics-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .traffic-metric-cell:nth-child(3) {
+    border-left: none;
+  }
+
+  .traffic-metric-cell:nth-child(n + 3) {
+    border-top: 1px solid #e7eeec;
+  }
 }
 
 /* 专业响应式设计系统 - 基于内容最小宽度 */
@@ -5727,47 +5853,17 @@ onUnmounted(() => {
   }
 
   .traffic-dashboard {
-    padding: 16px !important;
+    padding: 18px !important;
     height: auto !important;
-    min-height: 300px !important;
+    min-height: auto !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
     max-width: 100% !important;
   }
 
-  /* dashboard-container已改用traffic-gauge-container，删除过时定义 */
-
-  .traffic-gauge-container {
-    padding: 8px !important;
-    flex-shrink: 0 !important;
-    width: 100% !important;
-    display: flex !important;
-    justify-content: center !important;
-  }
-
-  /* traffic-stats-grid已重命名为traffic-stats-cards，删除重复定义 */
-
-  .stat-item {
-    width: 100% !important;
-    min-height: 80px !important;
-    padding: 16px 12px !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-  }
-
-
-
-  .stat-icon {
-    width: 32px !important;
-    height: 32px !important;
-  }
-
-  .stat-label {
-    font-size: 11px !important;
+  .traffic-used-num {
+    font-size: 24px !important;
   }
 
   .stat-value {

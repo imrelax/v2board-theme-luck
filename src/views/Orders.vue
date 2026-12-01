@@ -1,130 +1,345 @@
 <template>
   <div class="orders-page">
-    <!-- 顶部筛选区域 -->
-    <div class="filter-section">
-      <div class="filter-tabs">
-        <button
-          v-for="filter in statusFilters"
-          :key="filter.value"
-          :class="['filter-tab', { active: statusFilter === filter.value }]"
-          @click="setStatusFilter(filter.value)"
-        >
-          {{ filter.label }}
-          <span v-if="filter.count > 0" class="count">{{ filter.count }}</span>
-        </button>
-      </div>
+    <!-- 首屏统一居中加载状态 -->
+    <div v-if="initialLoading" class="page-loading-state">
+      <n-spin size="large">
+        <template #description>{{ tString('app.orders.loading') }}</template>
+      </n-spin>
     </div>
 
-    <!-- 订单表格 -->
-    <div class="orders-table-container">
-      <div v-if="loading" class="loading-state">
-        <div class="loading-spinner"></div>
-        <p>{{ tString('app.orders.loading') }}</p>
+    <div v-else class="orders-content">
+      <!-- 顶部 4 格精炼 KPI 概览卡片（对齐全站极简翡翠风格） -->
+      <div class="orders-kpi-grid">
+        <button
+          type="button"
+          class="kpi-card is-clickable"
+          :class="{ 'is-selected': statusFilter === undefined }"
+          @click="setStatusFilter(undefined)"
+        >
+          <div class="kpi-top">
+            <span class="kpi-label">{{ tString('app.orders.totalOrders') }}</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <path d="M9 12h6M9 16h4" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value">{{ allOrders.length }}</div>
+        </button>
+
+        <button
+          type="button"
+          class="kpi-card is-clickable"
+          :class="{ 'is-selected': statusFilter === 0, 'has-alert': pendingOrdersCount > 0 }"
+          @click="setStatusFilter(0)"
+        >
+          <div class="kpi-top">
+            <span class="kpi-label">{{ tString('app.orders.statusPending') }}</span>
+            <span class="kpi-icon is-amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value" :class="{ 'is-amber': pendingOrdersCount > 0 }">{{ pendingOrdersCount }}</div>
+        </button>
+
+        <button
+          type="button"
+          class="kpi-card is-clickable"
+          :class="{ 'is-selected': statusFilter === 3 }"
+          @click="setStatusFilter(3)"
+        >
+          <div class="kpi-top">
+            <span class="kpi-label">{{ tString('app.orders.statusCompleted') }}</span>
+            <span class="kpi-icon is-emerald">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value is-emerald">{{ completedOrdersCount }}</div>
+        </button>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">{{ tString('app.orders.totalSpent') }}</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <path d="M2 10h20" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value">¥{{ formatPrice(totalSpentAmount) }}</div>
+        </div>
       </div>
 
-      <div v-else-if="orders.length === 0" class="empty-state">
-        <div class="empty-icon">📋</div>
-        <h3>{{ tString('app.orders.empty') }}</h3>
-        <p>{{ tString('app.orders.emptyDesc') }}</p>
-      </div>
+      <!-- 一体化满宽订单主卡片 -->
+      <div class="orders-table-container">
+        <!-- 卡片顶部工具栏：分段状态筛选 + 刷新按钮 -->
+        <div class="orders-toolbar">
+          <div class="order-filter-tabs" role="tablist">
+            <button
+              v-for="filter in statusFilters"
+              :key="String(filter.value)"
+              type="button"
+              role="tab"
+              :aria-selected="statusFilter === filter.value"
+              class="order-filter-btn"
+              :class="{ 'is-active': statusFilter === filter.value }"
+              @click="setStatusFilter(filter.value)"
+            >
+              <span>{{ filter.label }}</span>
+              <span class="filter-count">{{ filter.count }}</span>
+            </button>
+          </div>
 
-      <div v-else class="orders-table">
-        <div class="table-header">
-          <div class="header-cell">{{ tString('app.orders.colType') }}</div>
-          <div class="header-cell">{{ tString('app.orders.colInfo') }}</div>
-          <div class="header-cell">{{ tString('app.orders.colDetail') }}</div>
-          <div class="header-cell">{{ tString('app.orders.colAmount') }}</div>
-          <div class="header-cell">{{ tString('app.orders.colStatus') }}</div>
-          <div class="header-cell">{{ tString('app.orders.colTime') }}</div>
-          <div class="header-cell">{{ tString('app.orders.colActions') }}</div>
+          <button
+            type="button"
+            class="orders-refresh-btn"
+            :disabled="loading"
+            @click="loadOrders"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              :class="{ 'is-spinning': loading }"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span>{{ tString('app.common.refresh') }}</span>
+          </button>
         </div>
 
-        <div class="table-body">
-          <div
-            v-for="order in orders"
-            :key="order.trade_no"
-            class="table-row"
-            @click="viewOrderDetail(order)"
-          >
-            <!-- 订单类型 -->
-            <div class="table-cell type-info" :data-label="tString('app.orders.colType')">
-              <div :class="['order-type', getOrderTypeClass(order.type)]">{{ getOrderTypeText(order.type) }}</div>
-            </div>
+        <!-- 列表刷新中 -->
+        <div v-if="loading" class="loading-state">
+          <n-spin size="large">
+            <template #description>{{ tString('app.orders.loading') }}</template>
+          </n-spin>
+        </div>
 
-            <!-- 订单信息 -->
-            <div class="table-cell order-info" :data-label="tString('app.orders.orderNo')">
-              <div class="order-number">{{ order.trade_no }}</div>
-            </div>
+        <!-- 空状态 -->
+        <div v-else-if="orders.length === 0" class="empty-state">
+          <div class="empty-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+              <rect x="9" y="3" width="6" height="4" rx="1" />
+              <path d="M9 14h6" />
+            </svg>
+          </div>
+          <h3>{{ tString('app.orders.empty') }}</h3>
+          <p>{{ tString('app.orders.emptyDesc') }}</p>
+        </div>
 
-            <!-- 套餐详情 -->
-            <div class="table-cell plan-info" :data-label="tString('app.orders.planLabel')">
-              <div class="plan-name">{{ getOrderTitle(order) }}</div>
-              <div class="plan-details">
-                <template v-if="order.type === 9 || order.period === 'deposit'">
-                  <span class="plan-deposit">{{ tString('app.orders.depositTitle') }}</span>
-                  <span class="plan-amount">¥{{ formatPrice(order.total_amount) }}</span>
-                </template>
-                <template v-else>
-                  <span class="plan-traffic">{{ formatBytes(getOrderTransferEnable(order)) }}</span>
-                  <span class="plan-period">{{ getPeriodText(order.period) }}</span>
-                </template>
+        <!-- 订单列表 -->
+        <template v-else>
+          <!-- 桌面端标准语义表格 -->
+          <div class="desktop-table-wrap">
+            <table class="orders-table">
+              <thead>
+                <tr>
+                  <th class="col-type">{{ tString('app.orders.colType') }}</th>
+                  <th class="col-order-no">{{ tString('app.orders.colInfo') }}</th>
+                  <th class="col-detail">{{ tString('app.orders.colDetail') }}</th>
+                  <th class="col-amount">{{ tString('app.orders.colAmount') }}</th>
+                  <th class="col-status">{{ tString('app.orders.colStatus') }}</th>
+                  <th class="col-time">{{ tString('app.orders.colTime') }}</th>
+                  <th class="col-actions">{{ tString('app.orders.colActions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="order in paginatedOrders"
+                  :key="order.trade_no"
+                  class="order-row"
+                  @click="viewOrderDetail(order)"
+                >
+                  <!-- 类型（严格不换行） -->
+                  <td class="col-type">
+                    <span :class="['order-type-pill', getOrderTypeClass(order.type)]">
+                      {{ getOrderTypeText(order.type) }}
+                    </span>
+                  </td>
+
+                  <!-- 订单号 + 一键复制 -->
+                  <td class="col-order-no">
+                    <div class="order-no-cell">
+                      <span class="order-number" :title="order.trade_no">{{ order.trade_no }}</span>
+                      <button
+                        type="button"
+                        class="copy-trade-btn"
+                        :title="tString('app.orders.copyOrderNo')"
+                        :aria-label="tString('app.orders.copyOrderNo')"
+                        @click.stop="copyOrderNumber(order.trade_no)"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+
+                  <!-- 套餐详情（克制层级：主标题 + 低饱和元数据） -->
+                  <td class="col-detail">
+                    <div class="plan-name">{{ getOrderTitle(order) }}</div>
+                    <div class="plan-meta">
+                      <template v-if="isDepositOrder(order)">
+                        <span>{{ tString('app.orders.depositTitle') }}</span>
+                        <span class="meta-sep">·</span>
+                        <span>¥{{ formatPrice(order.total_amount) }}</span>
+                      </template>
+                      <template v-else>
+                        <span>{{ formatBytes(getOrderTransferEnable(order)) }}</span>
+                        <span class="meta-sep">·</span>
+                        <span>{{ getPeriodText(order.period) }}</span>
+                      </template>
+                    </div>
+                  </td>
+
+                  <!-- 实付金额 + 柔和抵扣标注 -->
+                  <td class="col-amount">
+                    <div class="amount-main">¥{{ formatPrice(getFinalAmount(order)) }}</div>
+                    <div v-if="(order.discount_amount && order.discount_amount > 0) || (order.balance_amount && order.balance_amount > 0)" class="amount-sub-list">
+                      <span v-if="order.discount_amount && order.discount_amount > 0" class="amount-sub-tag">
+                        {{ tString('app.orders.discountTag') }}¥{{ formatPrice(order.discount_amount) }}
+                      </span>
+                      <span v-if="order.balance_amount && order.balance_amount > 0" class="amount-sub-tag">
+                        {{ tString('app.orders.balanceTag') }}¥{{ formatPrice(order.balance_amount) }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <!-- 状态（带圆点的低饱和胶囊） -->
+                  <td class="col-status">
+                    <span :class="['status-pill', `is-${getStatusClass(order.status)}`]">
+                      <span class="status-dot" aria-hidden="true"></span>
+                      <span>{{ getStatusText(order.status) }}</span>
+                    </span>
+                  </td>
+
+                  <!-- 创建时间 -->
+                  <td class="col-time">
+                    <div class="time-date">{{ formatDate(order.created_at) }}</div>
+                    <div class="time-clock">{{ formatTime(order.created_at) }}</div>
+                  </td>
+
+                  <!-- 操作 -->
+                  <td class="col-actions" @click.stop>
+                    <div class="row-actions">
+                      <AppButton
+                        variant="secondary"
+                        size="sm"
+                        @click.stop="viewOrderDetail(order)"
+                      >
+                        {{ tString('app.orders.detailBtn') }}
+                      </AppButton>
+                      <AppButton
+                        v-if="order.status === 0"
+                        variant="primary"
+                        size="sm"
+                        @click.stop="payOrder(order)"
+                      >
+                        {{ tString('app.orders.payBtn') }}
+                      </AppButton>
+                      <AppButton
+                        v-if="order.status === 0"
+                        variant="danger"
+                        size="sm"
+                        @click.stop="cancelOrder(order)"
+                      >
+                        {{ tString('app.orders.cancelBtn') }}
+                      </AppButton>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 移动端卡片列表 -->
+          <div class="mobile-orders-list">
+            <div
+              v-for="order in paginatedOrders"
+              :key="`m-${order.trade_no}`"
+              class="mobile-order-card"
+              @click="viewOrderDetail(order)"
+            >
+              <div class="mobile-card-top">
+                <span :class="['order-type-pill', getOrderTypeClass(order.type)]">
+                  {{ getOrderTypeText(order.type) }}
+                </span>
+                <span :class="['status-pill', `is-${getStatusClass(order.status)}`]">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span>{{ getStatusText(order.status) }}</span>
+                </span>
               </div>
-            </div>
 
-            <!-- 金额 -->
-            <div class="table-cell amount-info" :data-label="tString('app.orders.colAmount')">
-              <div class="amount-main">¥{{ formatPrice(getFinalAmount(order)) }}</div>
-              <div class="amount-details">
-                <div v-if="order.discount_amount && order.discount_amount > 0" class="amount-discount">
-                  {{ tString('app.orders.discountTag') }}¥{{ formatPrice(order.discount_amount) }}
+              <div class="mobile-card-main">
+                <div class="mobile-card-title-block">
+                  <div class="plan-name">{{ getOrderTitle(order) }}</div>
+                  <div class="plan-meta">
+                    <template v-if="isDepositOrder(order)">
+                      <span>{{ tString('app.orders.depositTitle') }}</span>
+                    </template>
+                    <template v-else>
+                      <span>{{ formatBytes(getOrderTransferEnable(order)) }}</span>
+                      <span class="meta-sep">·</span>
+                      <span>{{ getPeriodText(order.period) }}</span>
+                    </template>
+                  </div>
                 </div>
-                <div v-if="order.balance_amount && order.balance_amount > 0" class="amount-balance">
-                  {{ tString('app.orders.balanceTag') }}¥{{ formatPrice(order.balance_amount) }}
+                <div class="mobile-card-amount">
+                  <div class="amount-main">¥{{ formatPrice(getFinalAmount(order)) }}</div>
+                  <div v-if="order.balance_amount && order.balance_amount > 0" class="amount-sub-tag">
+                    {{ tString('app.orders.balanceTag') }}¥{{ formatPrice(order.balance_amount) }}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- 状态 -->
-            <div class="table-cell status-info" :data-label="tString('app.orders.colStatus')">
-              <span :class="['status-badge', getStatusClass(order.status)]">
-                {{ getStatusText(order.status) }}
-              </span>
-            </div>
+              <div class="mobile-card-meta">
+                <span class="order-number" @click.stop="copyOrderNumber(order.trade_no)">{{ order.trade_no }}</span>
+                <span class="mobile-card-time">{{ formatDate(order.created_at) }} {{ formatTime(order.created_at) }}</span>
+              </div>
 
-            <!-- 创建时间 -->
-            <div class="table-cell time-info" :data-label="tString('app.orders.timeLabel')">
-              <div class="time-date">{{ formatDate(order.created_at) }}</div>
-              <div class="time-time">{{ formatTime(order.created_at) }}</div>
-            </div>
-
-            <!-- 操作 -->
-            <div class="table-cell actions" :data-label="tString('app.orders.colActions')" style="display: flex !important; flex-direction: row !important; gap: 6px; align-items: center;" @click.stop>
-              <AppButton
-                variant="secondary"
-                size="sm"
-                @click.stop="viewOrderDetail(order)"
-              >
-                {{ tString('app.orders.detailBtn') }}
-              </AppButton>
-              <AppButton
-                v-if="order.status === 0"
-                variant="primary"
-                size="sm"
-                @click.stop="payOrder(order)"
-              >
-                {{ tString('app.orders.payBtn') }}
-              </AppButton>
-              <AppButton
-                v-if="order.status === 0"
-                variant="danger"
-                size="sm"
-                @click.stop="cancelOrder(order)"
-              >
-                {{ tString('app.orders.cancelBtn') }}
-              </AppButton>
+              <div class="mobile-card-actions" @click.stop>
+                <AppButton variant="secondary" size="sm" @click.stop="viewOrderDetail(order)">
+                  {{ tString('app.orders.detailBtn') }}
+                </AppButton>
+                <AppButton v-if="order.status === 0" variant="primary" size="sm" @click.stop="payOrder(order)">
+                  {{ tString('app.orders.payBtn') }}
+                </AppButton>
+                <AppButton v-if="order.status === 0" variant="danger" size="sm" @click.stop="cancelOrder(order)">
+                  {{ tString('app.orders.cancelBtn') }}
+                </AppButton>
+              </div>
             </div>
           </div>
-        </div>
+
+          <!-- 规范底部分页栏（消除长列表与双滚动条） -->
+          <div v-if="orders.length > pageSize" class="orders-pagination">
+            <span class="pagination-summary">
+              {{ tString('app.common.itemsCount', { count: orders.length }) }}
+            </span>
+            <n-pagination
+              v-model:page="currentPage"
+              :page-size="pageSize"
+              :item-count="orders.length"
+              :page-slot="5"
+              size="small"
+            />
+          </div>
+        </template>
       </div>
     </div>
   </div>
@@ -133,144 +348,149 @@
   <Teleport to="body">
     <div v-if="showDetailModal" class="modal-overlay" @click="showDetailModal = false">
       <div class="modal-content" @click.stop>
-      <div class="modal-header">
-        <h3>{{ tString('app.orders.detailTitle') }}</h3>
-        <button class="modal-close-btn" @click="showDetailModal = false">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </button>
-      </div>
-      
-      <div class="modal-body">
-        <div v-if="selectedOrder">
-          <!-- 基本信息 -->
-          <div class="detail-section">
-            <h4>{{ tString('app.orders.basicInfo') }}</h4>
-            <div class="detail-grid">
-              <div class="detail-item">
-                <span class="label">{{ tString('app.orders.orderNo') }}</span>
-                <span class="value">{{ selectedOrder.trade_no }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="label">{{ tString('app.orders.colStatus') }}</span>
-                <span :class="['value', 'status', getStatusClass(selectedOrder.status)]">
-                  {{ getStatusText(selectedOrder.status) }}
-                </span>
-              </div>
-              <div class="detail-item">
-                <span class="label">{{ tString('app.orders.colTime') }}</span>
-                <span class="value">{{ formatDateTime(selectedOrder.created_at) }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="label">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositType') : tString('app.orders.periodLabel') }}</span>
-                <span class="value">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositTitle') : getPeriodText(selectedOrder.period) }}</span>
-              </div>
-            </div>
-          </div>
+        <div class="modal-header">
+          <h3>{{ tString('app.orders.detailTitle') }}</h3>
+          <button type="button" class="modal-close-btn" @click="showDetailModal = false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
 
-          <!-- 套餐信息 / 充值信息 -->
-          <div class="detail-section">
-            <h4>{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositInfo') : tString('app.orders.planInfo') }}</h4>
-
-            <!-- 余额充值订单 -->
-            <div v-if="selectedOrder.type === 9 || selectedOrder.period === 'deposit'" class="plan-detail-card">
-              <div class="plan-title">{{ tString('app.orders.depositTitle') }}</div>
-              <div class="plan-specs">
-                <div class="spec-item">
-                  <span class="spec-label">{{ tString('app.orders.depositAmount') }}</span>
-                  <span class="spec-value">¥{{ formatPrice(getOriginalAmount(selectedOrder)) }}</span>
+        <div class="modal-body">
+          <div v-if="selectedOrder">
+            <!-- 基本信息 -->
+            <div class="detail-section">
+              <h4>{{ tString('app.orders.basicInfo') }}</h4>
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <span class="label">{{ tString('app.orders.orderNo') }}</span>
+                  <span class="value mono">{{ selectedOrder.trade_no }}</span>
                 </div>
-                <div class="spec-item">
-                  <span class="spec-label">{{ tString('app.orders.depositDescLabel') }}</span>
-                  <span class="spec-value">{{ tString('app.orders.depositDescValue') }}</span>
+                <div class="detail-item">
+                  <span class="label">{{ tString('app.orders.colStatus') }}</span>
+                  <span :class="['status-pill', `is-${getStatusClass(selectedOrder.status)}`]">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>{{ getStatusText(selectedOrder.status) }}</span>
+                  </span>
+                </div>
+                <div class="detail-item">
+                  <span class="label">{{ tString('app.orders.colTime') }}</span>
+                  <span class="value mono">{{ formatDateTime(selectedOrder.created_at) }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="label">{{ isDepositOrder(selectedOrder) ? tString('app.orders.depositType') : tString('app.orders.periodLabel') }}</span>
+                  <span class="value">{{ isDepositOrder(selectedOrder) ? tString('app.orders.depositTitle') : getPeriodText(selectedOrder.period) }}</span>
                 </div>
               </div>
             </div>
 
-            <!-- 套餐订单 -->
-            <div v-else class="plan-detail-card">
-              <div class="plan-title">{{ getOrderTitle(selectedOrder) }}</div>
-              <div class="plan-specs">
-                <div class="spec-item">
-                  <span class="spec-label">{{ tString('app.purchase.trafficQuota') }}</span>
-                  <span class="spec-value">{{ formatBytes(getOrderTransferEnable(selectedOrder)) }}</span>
+            <!-- 套餐信息 / 充值信息 -->
+            <div class="detail-section">
+              <h4>{{ isDepositOrder(selectedOrder) ? tString('app.orders.depositInfo') : tString('app.orders.planInfo') }}</h4>
+
+              <div v-if="isDepositOrder(selectedOrder)" class="plan-detail-card">
+                <div class="plan-title">{{ tString('app.orders.depositTitle') }}</div>
+                <div class="plan-specs">
+                  <div class="spec-item">
+                    <span class="spec-label">{{ tString('app.orders.depositAmount') }}</span>
+                    <span class="spec-value">¥{{ formatPrice(getOriginalAmount(selectedOrder)) }}</span>
+                  </div>
+                  <div class="spec-item">
+                    <span class="spec-label">{{ tString('app.orders.depositDescLabel') }}</span>
+                    <span class="spec-value">{{ tString('app.orders.depositDescValue') }}</span>
+                  </div>
                 </div>
-                <div class="spec-item">
-                  <span class="spec-label">{{ tString('app.purchase.deviceLimit') }}</span>
-                  <span class="spec-value">{{ getOrderDeviceLimit(selectedOrder) ? `${getOrderDeviceLimit(selectedOrder)} ${tString('app.common.devicesUnit')}` : tString('app.common.unlimited') }}</span>
+              </div>
+
+              <div v-else class="plan-detail-card">
+                <div class="plan-title">{{ getOrderTitle(selectedOrder) }}</div>
+                <div class="plan-specs">
+                  <div class="spec-item">
+                    <span class="spec-label">{{ tString('app.purchase.trafficQuota') }}</span>
+                    <span class="spec-value">{{ formatBytes(getOrderTransferEnable(selectedOrder)) }}</span>
+                  </div>
+                  <div class="spec-item">
+                    <span class="spec-label">{{ tString('app.purchase.deviceLimit') }}</span>
+                    <span class="spec-value">{{ getOrderDeviceLimit(selectedOrder) ? `${getOrderDeviceLimit(selectedOrder)} ${tString('app.common.devicesUnit')}` : tString('app.common.unlimited') }}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- 费用明细 -->
-          <div class="detail-section">
-            <h4>{{ tString('app.orders.costBreakdown') }}</h4>
-            <div class="cost-breakdown">
-              <div class="cost-item">
-                <span class="cost-label">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositAmount') : tString('app.orders.planCost') }}</span>
-                <span class="cost-value">¥{{ formatPrice(getOriginalAmount(selectedOrder)) }}</span>
-              </div>
-              <div v-if="selectedOrder.discount_amount && selectedOrder.discount_amount > 0" class="cost-item">
-                <span class="cost-label">{{ tString('app.orders.discountAmount') }}</span>
-                <span class="cost-value discount-amount">-¥{{ formatPrice(selectedOrder.discount_amount) }}</span>
-              </div>
-              <div v-if="selectedOrder.balance_amount && selectedOrder.balance_amount > 0" class="cost-item">
-                <span class="cost-label">{{ tString('app.orders.balancePay') }}</span>
-                <span class="cost-value balance">-¥{{ formatPrice(selectedOrder.balance_amount) }}</span>
-              </div>
-              <div v-if="selectedOrder.handling_amount && selectedOrder.handling_amount > 0" class="cost-item">
-                <span class="cost-label">{{ tString('app.orders.handlingFee') }}</span>
-                <span class="cost-value">¥{{ formatPrice(selectedOrder.handling_amount) }}</span>
-              </div>
-              <div v-if="selectedOrder.surplus_amount && selectedOrder.surplus_amount > 0" class="cost-item">
-                <span class="cost-label">{{ tString('app.orders.surplusAmount') }}</span>
-                <span class="cost-value surplus">-¥{{ formatPrice(selectedOrder.surplus_amount) }}</span>
-              </div>
-              <div v-if="selectedOrder.refund_amount && selectedOrder.refund_amount > 0" class="cost-item">
-                <span class="cost-label">{{ tString('app.orders.refundAmount') }}</span>
-                <span class="cost-value refund">-¥{{ formatPrice(selectedOrder.refund_amount) }}</span>
-              </div>
-              <div class="cost-item total">
-                <span class="cost-label">{{ tString('app.orders.finalAmount') }}</span>
-                <span class="cost-value final-amount">¥{{ formatPrice(getFinalAmount(selectedOrder)) }}</span>
+            <!-- 费用明细 -->
+            <div class="detail-section">
+              <h4>{{ tString('app.orders.costBreakdown') }}</h4>
+              <div class="cost-breakdown">
+                <div class="cost-item">
+                  <span class="cost-label">{{ isDepositOrder(selectedOrder) ? tString('app.orders.depositAmount') : tString('app.orders.planCost') }}</span>
+                  <span class="cost-value">¥{{ formatPrice(getOriginalAmount(selectedOrder)) }}</span>
+                </div>
+                <div v-if="selectedOrder.discount_amount && selectedOrder.discount_amount > 0" class="cost-item">
+                  <span class="cost-label">{{ tString('app.orders.discountAmount') }}</span>
+                  <span class="cost-value discount-amount">-¥{{ formatPrice(selectedOrder.discount_amount) }}</span>
+                </div>
+                <div v-if="selectedOrder.balance_amount && selectedOrder.balance_amount > 0" class="cost-item">
+                  <span class="cost-label">{{ tString('app.orders.balancePay') }}</span>
+                  <span class="cost-value balance">-¥{{ formatPrice(selectedOrder.balance_amount) }}</span>
+                </div>
+                <div v-if="selectedOrder.handling_amount && selectedOrder.handling_amount > 0" class="cost-item">
+                  <span class="cost-label">{{ tString('app.orders.handlingFee') }}</span>
+                  <span class="cost-value">¥{{ formatPrice(selectedOrder.handling_amount) }}</span>
+                </div>
+                <div v-if="selectedOrder.surplus_amount && selectedOrder.surplus_amount > 0" class="cost-item">
+                  <span class="cost-label">{{ tString('app.orders.surplusAmount') }}</span>
+                  <span class="cost-value surplus">-¥{{ formatPrice(selectedOrder.surplus_amount) }}</span>
+                </div>
+                <div v-if="selectedOrder.refund_amount && selectedOrder.refund_amount > 0" class="cost-item">
+                  <span class="cost-label">{{ tString('app.orders.refundAmount') }}</span>
+                  <span class="cost-value refund">-¥{{ formatPrice(selectedOrder.refund_amount) }}</span>
+                </div>
+                <div class="cost-item total">
+                  <span class="cost-label">{{ tString('app.orders.finalAmount') }}</span>
+                  <span class="cost-value final-amount">¥{{ formatPrice(getFinalAmount(selectedOrder)) }}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="modal-footer detail-modal-footer">
-        <AppButton variant="secondary" size="md" @click="showDetailModal = false">
-          {{ tString('app.common.close') }}
-        </AppButton>
-        <AppButton
-          v-if="selectedOrder?.status === 0"
-          variant="primary"
-          size="md"
-          @click="payOrder(selectedOrder)"
-        >
-          {{ tString('app.orders.payNow') }}
-        </AppButton>
+        <div class="modal-footer detail-modal-footer">
+          <AppButton variant="secondary" size="md" @click="showDetailModal = false">
+            {{ tString('app.common.close') }}
+          </AppButton>
+          <AppButton
+            v-if="selectedOrder?.status === 0"
+            variant="primary"
+            size="md"
+            @click="payOrder(selectedOrder)"
+          >
+            {{ tString('app.orders.payNow') }}
+          </AppButton>
+        </div>
       </div>
     </div>
-  </div>
   </Teleport>
 
   <!-- 取消订单确认模态框 -->
   <Teleport to="body">
     <div v-if="showCancelModal" class="modal-overlay" @click="showCancelModal = false">
       <div class="modal-content cancel-modal-small" @click.stop>
-        <div class="cancel-modal-header">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" class="cancel-warning-icon">
-            <path d="M12 9V13M12 17H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span class="cancel-modal-title">{{ tString('app.orders.cancelModalTitle') }}</span>
-          <button class="cancel-close-btn" @click="showCancelModal = false">×</button>
+        <div class="modal-header">
+          <div class="cancel-header-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="cancel-warning-icon">
+              <path d="M12 9V13M12 17H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#d99a2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <h3>{{ tString('app.orders.cancelModalTitle') }}</h3>
+          </div>
+          <button type="button" class="modal-close-btn" @click="showCancelModal = false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
         </div>
 
-        <div class="cancel-modal-body">
+        <div class="modal-body">
           <div v-if="cancelOrderInfo" class="cancel-order-summary">
             <div class="order-info-section">
               <div class="order-main-info">
@@ -279,41 +499,41 @@
               </div>
 
               <div class="order-details-row">
-                <div class="detail-item">
+                <div class="detail-pair">
                   <span class="detail-label">{{ tString('app.orders.colType') }}</span>
-                  <span :class="['order-type-badge', getOrderTypeClass(cancelOrderInfo.type)]">
+                  <span :class="['order-type-pill', getOrderTypeClass(cancelOrderInfo.type)]">
                     {{ getOrderTypeText(cancelOrderInfo.type) }}
                   </span>
                 </div>
-                <div class="detail-item">
+                <div class="detail-pair">
                   <span class="detail-label">{{ tString('app.orders.colAmount') }}</span>
                   <span class="detail-value">¥{{ formatPrice(getFinalAmount(cancelOrderInfo)) }}</span>
                 </div>
               </div>
 
-              <div v-if="cancelOrderInfo.discount_amount || cancelOrderInfo.balance_amount" class="payment-breakdown">
+              <div v-if="(cancelOrderInfo.discount_amount && cancelOrderInfo.discount_amount > 0) || (cancelOrderInfo.balance_amount && cancelOrderInfo.balance_amount > 0)" class="payment-breakdown">
                 <div v-if="cancelOrderInfo.discount_amount && cancelOrderInfo.discount_amount > 0" class="breakdown-item">
                   <span class="breakdown-label">{{ tString('app.orders.discountAmount') }}</span>
-                  <span class="breakdown-value discount">-¥{{ formatPrice(cancelOrderInfo.discount_amount) }}</span>
+                  <span class="breakdown-value">-¥{{ formatPrice(cancelOrderInfo.discount_amount) }}</span>
                 </div>
                 <div v-if="cancelOrderInfo.balance_amount && cancelOrderInfo.balance_amount > 0" class="breakdown-item">
                   <span class="breakdown-label">{{ tString('app.orders.balancePay') }}</span>
-                  <span class="breakdown-value balance">-¥{{ formatPrice(cancelOrderInfo.balance_amount) }}</span>
+                  <span class="breakdown-value">-¥{{ formatPrice(cancelOrderInfo.balance_amount) }}</span>
                 </div>
               </div>
             </div>
 
             <div class="cancel-notice">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" class="notice-icon">
-                <circle cx="12" cy="12" r="10" stroke="#f59e0b" stroke-width="2"/>
-                <path d="M12 16v-4M12 8h.01" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="notice-icon">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
+                <path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
               <span>{{ tString('app.orders.cancelRefundNotice') }}</span>
             </div>
           </div>
         </div>
 
-        <div class="cancel-modal-actions">
+        <div class="modal-footer">
           <AppButton variant="secondary" size="md" @click="showCancelModal = false">
             {{ tString('app.orders.keepOrder') }}
           </AppButton>
@@ -331,9 +551,9 @@
       <div class="modal-content payment-modal" @click.stop>
         <div class="modal-header">
           <h3>{{ tString('app.payment.selectMethod') }}</h3>
-          <button class="modal-close-btn" @click="showPaymentModal = false">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          <button type="button" class="modal-close-btn" @click="showPaymentModal = false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
         </div>
@@ -343,11 +563,11 @@
             <div class="order-summary">
               <div class="summary-row">
                 <span class="summary-label">{{ tString('app.payment.orderNo') }}</span>
-                <span class="summary-value">{{ paymentOrderInfo.trade_no }}</span>
+                <span class="summary-value mono">{{ paymentOrderInfo.trade_no }}</span>
               </div>
               <div class="summary-row">
                 <span class="summary-label">{{ tString('app.orders.orderType') }}</span>
-                <span :class="['order-type-badge', getOrderTypeClass(paymentOrderInfo.type)]">
+                <span :class="['order-type-pill', getOrderTypeClass(paymentOrderInfo.type)]">
                   {{ getOrderTypeText(paymentOrderInfo.type) }}
                 </span>
               </div>
@@ -364,9 +584,10 @@
               <button
                 v-for="method in paymentMethods"
                 :key="method.id"
-                :class="['payment-method-item', { 'selected': selectedPaymentMethod?.id === method.id }]"
-                @click="handlePaymentMethodSelect(method)"
+                type="button"
+                :class="['payment-method-item', { selected: selectedPaymentMethod?.id === method.id }]"
                 :disabled="paymentLoading"
+                @click="handlePaymentMethodSelect(method)"
               >
                 <div class="payment-method-icon">
                   <img v-if="method.icon" :src="method.icon" :alt="method.name" />
@@ -382,8 +603,8 @@
                   </div>
                 </div>
                 <div v-if="selectedPaymentMethod?.id === method.id" class="payment-method-check">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                    <path d="M20 6L9 17L4 12" stroke="#66c9b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                 </div>
               </button>
@@ -409,21 +630,22 @@
     </div>
   </Teleport>
 
-  <!-- 支付二维码模态框 - 桌面端 -->
+  <!-- 支付二维码模态框 - 桌面端（显式指定 width，避免 DesktopModal 按最小内容收缩） -->
   <DesktopModal
     v-if="showQRCodeModal && !shouldUseMobileLayout()"
     :show="true"
     :title="tString('app.payment.scanPayTitle')"
-    max-width="400px"
+    :show-close-button="true"
+    width="420px"
     @update:show="showQRCodeModal = false"
     @close="showQRCodeModal = false"
   >
     <div class="payment-info">
-      <div class="payment-amount">
+      <div class="payment-amount-row">
         <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
-        <span class="amount-value">¥{{ formatPrice(paymentOrderInfo?.total_amount || 0) }}</span>
+        <span class="amount-value">¥{{ formatPrice(paymentOrderInfo ? getFinalAmount(paymentOrderInfo) : 0) }}</span>
       </div>
-      <div class="payment-order">
+      <div class="payment-order-row">
         <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
         <span class="order-value">{{ paymentOrderInfo?.trade_no || '' }}</span>
       </div>
@@ -437,11 +659,11 @@
           class="qrcode-image"
           @error="handleQrCodeError"
         />
-        <div v-if="!qrCodeDataUrl" class="qrcode-error">
+        <div v-if="!qrCodeDataUrl && !qrCodeError && !paymentQrCode" class="qrcode-error">
           {{ tString('app.payment.qrEmpty') }}
         </div>
         <div v-if="qrCodeError" class="qrcode-error">
-          {{ tString('app.payment.qrFailed') }}
+          <span>{{ tString('app.payment.qrFailed') }}</span>
           <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
         </div>
         <div v-if="paymentQrCode && !qrCodeDataUrl && !qrCodeError" class="qrcode-loading">
@@ -479,11 +701,11 @@
   >
     <div class="mobile-qrcode-content">
       <div class="payment-info">
-        <div class="payment-amount">
+        <div class="payment-amount-row">
           <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
-          <span class="amount-value">¥{{ formatPrice(paymentOrderInfo?.total_amount || 0) }}</span>
+          <span class="amount-value">¥{{ formatPrice(paymentOrderInfo ? getFinalAmount(paymentOrderInfo) : 0) }}</span>
         </div>
-        <div class="payment-order">
+        <div class="payment-order-row">
           <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
           <span class="order-value">{{ paymentOrderInfo?.trade_no || '' }}</span>
         </div>
@@ -497,11 +719,11 @@
             class="qrcode-image"
             @error="handleQrCodeError"
           />
-          <div v-if="!qrCodeDataUrl" class="qrcode-error">
+          <div v-if="!qrCodeDataUrl && !qrCodeError && !paymentQrCode" class="qrcode-error">
             {{ tString('app.payment.qrEmpty') }}
           </div>
           <div v-if="qrCodeError" class="qrcode-error">
-            {{ tString('app.payment.qrFailed') }}
+            <span>{{ tString('app.payment.qrFailed') }}</span>
             <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
           </div>
           <div v-if="paymentQrCode && !qrCodeDataUrl && !qrCodeError" class="qrcode-loading">
@@ -543,12 +765,19 @@ const { tString } = useGlobalI18n()
 const message = useMessage()
 const route = useRoute()
 
-// 状态
-const loading = ref(false)
+// 页面与数据状态
+const initialLoading = ref(true)
+const loading = ref(true)
 const allOrders = ref<Order[]>([])
 const orders = ref<Order[]>([])
 const plans = ref<Plan[]>([])
 const statusFilter = ref<number | undefined>(undefined)
+
+// 前端分页状态
+const currentPage = ref(1)
+const pageSize = 15
+
+// 弹窗状态
 const showDetailModal = ref(false)
 const selectedOrder = ref<Order | null>(null)
 const showCancelModal = ref(false)
@@ -563,6 +792,18 @@ const qrCodeDataUrl = ref('')
 const qrCodeError = ref(false)
 const paymentQrCode = ref('')
 
+// 判断是否为余额充值订单
+const isDepositOrder = (order: Order) => order.type === 9 || order.period === 'deposit'
+
+// 顶部 KPI 统计
+const pendingOrdersCount = computed(() => allOrders.value.filter(o => o.status === 0).length)
+const completedOrdersCount = computed(() => allOrders.value.filter(o => o.status === 3).length)
+const totalSpentAmount = computed(() =>
+  allOrders.value
+    .filter(o => o.status === 3)
+    .reduce((sum, order) => sum + getFinalAmount(order), 0)
+)
+
 // 状态筛选选项（响应式随语言与订单变化自动更新）
 const statusFilters = computed(() => [
   { label: tString('app.common.all'), value: undefined, count: allOrders.value.length },
@@ -572,6 +813,12 @@ const statusFilters = computed(() => [
   { label: tString('app.orders.statusCompleted'), value: 3, count: allOrders.value.filter(o => o.status === 3).length },
   { label: tString('app.orders.statusDiscounted'), value: 4, count: allOrders.value.filter(o => o.status === 4).length }
 ])
+
+// 当前页订单切片
+const paginatedOrders = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return orders.value.slice(start, start + pageSize)
+})
 
 // 加载订单列表
 const loadOrders = async () => {
@@ -585,22 +832,20 @@ const loadOrders = async () => {
     allOrders.value = ordersData || []
     plans.value = plansData || []
 
-    updateFilterCounts()
     applyStatusFilter()
   } catch (error) {
     console.error('加载订单列表失败:', error)
     message.error('加载订单列表失败，请刷新重试')
   } finally {
     loading.value = false
+    initialLoading.value = false
   }
 }
-
-// 更新筛选计数（已由 computed 自动计算，保留函数兼容现有调用点）
-const updateFilterCounts = () => {}
 
 // 设置状态筛选
 const setStatusFilter = (status: number | undefined) => {
   statusFilter.value = status
+  currentPage.value = 1
   applyStatusFilter()
 }
 
@@ -610,6 +855,28 @@ const applyStatusFilter = () => {
     orders.value = allOrders.value
   } else {
     orders.value = allOrders.value.filter(order => order.status === statusFilter.value)
+  }
+  const maxPage = Math.max(1, Math.ceil(orders.value.length / pageSize))
+  if (currentPage.value > maxPage) {
+    currentPage.value = maxPage
+  }
+}
+
+// 一键复制订单号
+const copyOrderNumber = async (tradeNo: string) => {
+  try {
+    await navigator.clipboard.writeText(tradeNo)
+    message.success(tString('app.orders.copiedOrderNo'))
+  } catch {
+    const input = document.createElement('textarea')
+    input.value = tradeNo
+    input.style.position = 'fixed'
+    input.style.opacity = '0'
+    document.body.appendChild(input)
+    input.select()
+    document.execCommand('copy')
+    document.body.removeChild(input)
+    message.success(tString('app.orders.copiedOrderNo'))
   }
 }
 
@@ -624,34 +891,28 @@ const payOrder = async (order: Order) => {
   try {
     paymentLoading.value = true
 
-    // 获取支付方式
     const methods = await apiClient.getPaymentMethods()
-
     if (!methods || methods.length === 0) {
       message.error('没有可用的支付方式，请联系管理员')
       return
     }
 
-    // 关闭订单详情模态框
     showDetailModal.value = false
     selectedOrder.value = null
 
-    // 设置支付订单信息
     paymentOrderInfo.value = order
     paymentMethods.value = methods
-    selectedPaymentMethod.value = null // 重置选择状态
+    selectedPaymentMethod.value = methods.length === 1 ? methods[0] : null
     showPaymentModal.value = true
-
   } catch (error: any) {
     console.error('获取支付方式失败:', error)
-    const errorMessage = translateError(error, '获取支付方式失败，请重试')
-    message.error(errorMessage)
+    message.error(translateError(error, '获取支付方式失败，请重试'))
   } finally {
     paymentLoading.value = false
   }
 }
 
-// 处理支付方式选择
+// 选择支付方式
 const handlePaymentMethodSelect = (method: PaymentMethod) => {
   selectedPaymentMethod.value = method
 }
@@ -664,44 +925,34 @@ const confirmPayment = async () => {
     paymentLoading.value = true
     message.loading('正在处理支付...')
 
-    // 调用支付API
     const paymentResult = await apiClient.checkoutOrder(paymentOrderInfo.value.trade_no, selectedPaymentMethod.value.id)
-
     message.destroyAll()
 
-    // 检测设备类型
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
 
     if (paymentResult.type === 1) {
-      // 跳转支付 - 移动端和桌面端都直接跳转
       window.location.href = paymentResult.data
       message.info('正在跳转到支付页面，请完成支付')
     } else if (paymentResult.type === 0) {
-      // 二维码支付
       if (!paymentResult.data) {
         throw new Error('支付链接为空，请重试')
       }
 
-      if (isMobile) {
-        // 移动端直接跳转到支付链接
+      if (isMobileDevice) {
         window.location.href = paymentResult.data
         message.info('正在跳转到支付应用，请完成支付')
       } else {
-        // 桌面端生成二维码
         await generatePaymentQRCode(paymentResult.data)
       }
     } else {
       message.error('未知的支付类型，请重试')
     }
 
-    // 关闭支付方式选择模态框
     showPaymentModal.value = false
-
   } catch (error: any) {
     console.error('支付处理失败:', error)
     message.destroyAll()
-    const errorMessage = translateError(error, '支付处理失败，请重试')
-    message.error(errorMessage)
+    message.error(translateError(error, '支付处理失败，请重试'))
   } finally {
     paymentLoading.value = false
   }
@@ -710,15 +961,14 @@ const confirmPayment = async () => {
 // 生成支付二维码
 const generatePaymentQRCode = async (paymentUrl: string) => {
   try {
-    // 设置支付相关状态
     paymentQrCode.value = paymentUrl
     qrCodeError.value = false
 
     const qrCodeData = await QRCode.toDataURL(paymentUrl, {
-      width: 200,
+      width: 220,
       margin: 2,
       color: {
-        dark: '#000000',
+        dark: '#0f172a',
         light: '#FFFFFF'
       },
       errorCorrectionLevel: 'M'
@@ -726,112 +976,83 @@ const generatePaymentQRCode = async (paymentUrl: string) => {
 
     qrCodeDataUrl.value = qrCodeData
     showQRCodeModal.value = true
-    message.info('请使用支付宝扫描二维码完成支付')
-
+    message.info('请扫描二维码完成支付')
   } catch (error) {
     console.error('生成二维码失败:', error)
     qrCodeError.value = true
     paymentQrCode.value = paymentUrl
-
-    // 即使生成失败也显示模态框，用户可以使用备用方案
     showQRCodeModal.value = true
     message.warning('二维码生成失败，请点击下方按钮直接打开支付链接')
   }
 }
 
-// 刷新支付状态
-const refreshPaymentStatus = async () => {
-  if (!paymentOrderInfo.value) return
-
-  try {
-    message.loading('正在检查支付状态...')
-
-    // 只检查当前订单的状态，不重新加载整个订单列表
-    const orderStatus = await apiClient.checkOrderStatus(paymentOrderInfo.value.trade_no)
-
-    message.destroyAll()
-
-    if (orderStatus === 3) {
-      // 支付成功
-      message.success('支付成功！订单已完成')
-      showQRCodeModal.value = false
-      paymentOrderInfo.value = null
-
-      // 只更新当前订单在列表中的状态，不重新加载整个列表
-      const orderIndex = orders.value.findIndex(order => order.trade_no === paymentOrderInfo.value!.trade_no)
-      if (orderIndex !== -1) {
-        orders.value[orderIndex].status = 3
-        // 更新筛选计数
-        updateFilterCounts()
-        applyStatusFilter()
-      }
-    } else if (orderStatus === 2) {
-      // 订单已取消
-      message.warning('订单已被取消')
-      showQRCodeModal.value = false
-      paymentOrderInfo.value = null
-
-      // 更新订单状态
-      const orderIndex = orders.value.findIndex(order => order.trade_no === paymentOrderInfo.value!.trade_no)
-      if (orderIndex !== -1) {
-        orders.value[orderIndex].status = 2
-        updateFilterCounts()
-        applyStatusFilter()
-      }
-    } else if (orderStatus === 0) {
-      // 仍在等待支付
-      message.info('订单仍在等待支付，请继续扫码支付')
-    } else if (orderStatus === 1) {
-      // 开通中
-      message.info('订单正在开通中，请稍候')
-
-      // 更新订单状态
-      const orderIndex = orders.value.findIndex(order => order.trade_no === paymentOrderInfo.value!.trade_no)
-      if (orderIndex !== -1) {
-        orders.value[orderIndex].status = 1
-        updateFilterCounts()
-        applyStatusFilter()
-      }
-    } else {
-      message.info(`订单状态已更新: ${getStatusText(orderStatus)}`)
-    }
-
-  } catch (error: any) {
-    console.error('刷新支付状态失败:', error)
-    message.destroyAll()
-    const errorMessage = translateError(error, '刷新支付状态失败，请重试')
-    message.error(errorMessage)
+// 更新本地某笔订单状态
+const updateLocalOrderStatus = (tradeNo: string, nextStatus: number) => {
+  const target = allOrders.value.find(order => order.trade_no === tradeNo)
+  if (target) {
+    target.status = nextStatus
+    applyStatusFilter()
   }
 }
 
-// 处理二维码错误
+// 刷新支付状态（先缓存 tradeNo，修复旧版先清空 paymentOrderInfo 导致的空指针问题）
+const refreshPaymentStatus = async () => {
+  if (!paymentOrderInfo.value) return
+  const currentTradeNo = paymentOrderInfo.value.trade_no
+
+  try {
+    message.loading('正在检查支付状态...')
+    const orderStatus = await apiClient.checkOrderStatus(currentTradeNo)
+    message.destroyAll()
+
+    if (orderStatus === 3) {
+      message.success('支付成功！订单已完成')
+      showQRCodeModal.value = false
+      paymentOrderInfo.value = null
+      updateLocalOrderStatus(currentTradeNo, 3)
+    } else if (orderStatus === 2) {
+      message.warning('订单已被取消')
+      showQRCodeModal.value = false
+      paymentOrderInfo.value = null
+      updateLocalOrderStatus(currentTradeNo, 2)
+    } else if (orderStatus === 0) {
+      message.info('订单仍在等待支付，请继续扫码支付')
+    } else if (orderStatus === 1) {
+      message.info('订单正在开通中，请稍候')
+      updateLocalOrderStatus(currentTradeNo, 1)
+    } else {
+      message.info(`订单状态已更新: ${getStatusText(orderStatus)}`)
+    }
+  } catch (error: any) {
+    console.error('刷新支付状态失败:', error)
+    message.destroyAll()
+    message.error(translateError(error, '刷新支付状态失败，请重试'))
+  }
+}
+
 const handleQrCodeError = () => {
   qrCodeError.value = true
 }
 
-// 重试生成二维码
 const retryQrCode = async () => {
   if (!paymentQrCode.value) return
-
   qrCodeError.value = false
   try {
-    const qrCodeData = await QRCode.toDataURL(paymentQrCode.value, {
-      width: 300,
+    qrCodeDataUrl.value = await QRCode.toDataURL(paymentQrCode.value, {
+      width: 240,
       margin: 2,
       color: {
-        dark: '#000000',
+        dark: '#0f172a',
         light: '#FFFFFF'
       },
       errorCorrectionLevel: 'M'
     })
-    qrCodeDataUrl.value = qrCodeData
-  } catch (error) {
+  } catch {
     qrCodeError.value = true
     message.error('重试生成二维码失败')
   }
 }
 
-// 打开支付链接
 const openPaymentUrl = () => {
   if (!paymentQrCode.value) {
     message.error('支付链接为空')
@@ -842,37 +1063,27 @@ const openPaymentUrl = () => {
 }
 
 // 取消订单
-const cancelOrder = async (order: Order) => {
-  // 设置取消确认模态框的订单信息
+const cancelOrder = (order: Order) => {
   cancelOrderInfo.value = order
   showCancelModal.value = true
 }
 
-// 确认取消订单
 const confirmCancelOrder = async () => {
   if (!cancelOrderInfo.value) return
 
   try {
-    // 调用取消订单API
     await apiClient.cancelOrder(cancelOrderInfo.value.trade_no)
-
     message.success('订单已成功取消')
-
-    // 关闭模态框
     showCancelModal.value = false
     cancelOrderInfo.value = null
-
-    // 重新加载订单列表
     await loadOrders()
-
   } catch (error: any) {
     console.error('取消订单失败:', error)
-    const errorMessage = error?.response?.data?.message || error?.message || '取消订单失败，请重试'
-    message.error(errorMessage)
+    message.error(error?.response?.data?.message || error?.message || '取消订单失败，请重试')
   }
 }
 
-// 格式化时间
+// 格式化工具
 const formatDateTime = (timestamp: number) => {
   const date = new Date(timestamp * 1000)
   return date.toLocaleString('zh-CN', {
@@ -884,7 +1095,6 @@ const formatDateTime = (timestamp: number) => {
   })
 }
 
-// 格式化日期
 const formatDate = (timestamp: number) => {
   const date = new Date(timestamp * 1000)
   return date.toLocaleDateString('zh-CN', {
@@ -894,7 +1104,6 @@ const formatDate = (timestamp: number) => {
   })
 }
 
-// 格式化时间
 const formatTime = (timestamp: number) => {
   const date = new Date(timestamp * 1000)
   return date.toLocaleTimeString('zh-CN', {
@@ -903,7 +1112,6 @@ const formatTime = (timestamp: number) => {
   })
 }
 
-// 获取订单类型文本
 const getOrderTypeText = (type: number) => {
   const typeMap: Record<number, string> = {
     1: tString('app.orders.typeNew'),
@@ -915,7 +1123,6 @@ const getOrderTypeText = (type: number) => {
   return typeMap[type] || tString('app.orders.unknown')
 }
 
-// 获取订单类型样式类
 const getOrderTypeClass = (type: number) => {
   const classMap: Record<number, string> = {
     1: 'type-new',
@@ -927,82 +1134,52 @@ const getOrderTypeClass = (type: number) => {
   return classMap[type] || 'type-unknown'
 }
 
-// 格式化字节数（后端返回的是GB单位）
 const formatBytes = (gb: number) => {
   if (gb === 0) return '0 GB'
-  if (gb < 1) {
-    return (gb * 1024).toFixed(0) + ' MB'
-  }
-  if (gb >= 1024) {
-    return (gb / 1024).toFixed(1) + ' TB'
-  }
-  return gb.toFixed(0) + ' GB'
+  if (gb < 1) return `${(gb * 1024).toFixed(0)} MB`
+  if (gb >= 1024) return `${(gb / 1024).toFixed(1)} TB`
+  return `${gb.toFixed(0)} GB`
 }
 
-// 格式化价格
-const formatPrice = (price: number) => {
-  return (price / 100).toFixed(2)
-}
+const formatPrice = (price: number) => (price / 100).toFixed(2)
 
-// 获取订单标题
 const getOrderTitle = (order: Order) => {
-  // 充值订单特殊处理
-  if (order.type === 9 || order.period === 'deposit') {
+  if (isDepositOrder(order)) {
     return tString('app.orders.accountRecharge')
   }
-
-  // 优先使用订单中附带的plan信息
-  if (order.plan?.name) {
-    return order.plan.name
-  }
-  // 备用：使用plan_name字段
-  if (order.plan_name) {
-    return order.plan_name
-  }
-  // 最后备用：从plans列表中查找
+  if (order.plan?.name) return order.plan.name
+  if (order.plan_name) return order.plan_name
   const plan = plans.value.find(p => p.id === order.plan_id)
   return plan?.name || tString('app.orders.unknownPlan')
 }
 
-// 获取订单流量配额
 const getOrderTransferEnable = (order: Order) => {
-  // 优先使用订单中附带的plan信息
-  if (order.plan?.transfer_enable) {
-    return order.plan.transfer_enable
-  }
-  // 备用：从plans列表中查找
+  if (order.plan?.transfer_enable) return order.plan.transfer_enable
   const plan = plans.value.find(p => p.id === order.plan_id)
   return plan?.transfer_enable || 0
 }
 
-// 获取订单设备限制
 const getOrderDeviceLimit = (order: Order) => {
-  // 优先使用订单中附带的plan信息
-  if (order.plan?.device_limit) {
-    return order.plan.device_limit
-  }
-  // 备用：从plans列表中查找
+  if (order.plan?.device_limit) return order.plan.device_limit
   const plan = plans.value.find(p => p.id === order.plan_id)
   return plan?.device_limit || 0
 }
 
-// 获取周期文本
 const getPeriodText = (period: string) => {
   const periodMap: Record<string, string> = {
-    'month_price': tString('app.period.month_price'),
-    'quarter_price': tString('app.period.quarter_price'),
-    'half_year_price': tString('app.period.half_year_price'),
-    'year_price': tString('app.period.year_price'),
-    'two_year_price': tString('app.period.two_year_price'),
-    'three_year_price': tString('app.period.three_year_price'),
-    'onetime_price': tString('app.period.onetime_price'),
-    'reset_price': tString('app.period.reset_price'),
-    'deposit': tString('app.period.deposit')
+    month_price: tString('app.period.month_price'),
+    quarter_price: tString('app.period.quarter_price'),
+    half_year_price: tString('app.period.half_year_price'),
+    year_price: tString('app.period.year_price'),
+    two_year_price: tString('app.period.two_year_price'),
+    three_year_price: tString('app.period.three_year_price'),
+    onetime_price: tString('app.period.onetime_price'),
+    reset_price: tString('app.period.reset_price'),
+    deposit: tString('app.period.deposit')
   }
   return periodMap[period] || period
 }
 
-// 获取状态文本
 const getStatusText = (status: number) => {
   const statusMap: Record<number, string> = {
     0: tString('app.orders.statusPending'),
@@ -1014,7 +1191,6 @@ const getStatusText = (status: number) => {
   return statusMap[status] || tString('app.orders.statusUnknown')
 }
 
-// 获取状态样式类
 const getStatusClass = (status: number) => {
   const classMap: Record<number, string> = {
     0: 'pending',
@@ -1026,118 +1202,48 @@ const getStatusClass = (status: number) => {
   return classMap[status] || 'unknown'
 }
 
-// 计算原始套餐价格（未使用任何优惠前的价格）
 const getOriginalAmount = (order: Order) => {
   let amount = order.total_amount || 0
-
-  // 加回优惠金额
-  if (order.discount_amount) {
-    amount += order.discount_amount
-  }
-
-  // 加回余额支付金额
-  if (order.balance_amount) {
-    amount += order.balance_amount
-  }
-
-  // 加回剩余价值
-  if (order.surplus_amount) {
-    amount += order.surplus_amount
-  }
-
-  // 减去手续费（手续费不是套餐本身的费用）
-  if (order.handling_amount) {
-    amount -= order.handling_amount
-  }
-
+  if (order.discount_amount) amount += order.discount_amount
+  if (order.balance_amount) amount += order.balance_amount
+  if (order.surplus_amount) amount += order.surplus_amount
+  if (order.handling_amount) amount -= order.handling_amount
   return Math.max(0, amount)
 }
 
-// 计算最终金额（实际需要支付的金额）
 const getFinalAmount = (order: Order) => {
-  // 从原始套餐价格开始计算
   let amount = getOriginalAmount(order)
-
-  // 减去优惠金额
-  if (order.discount_amount) {
-    amount -= order.discount_amount
-  }
-
-  // 减去余额支付金额
-  if (order.balance_amount) {
-    amount -= order.balance_amount
-  }
-
-  // 减去剩余价值
-  if (order.surplus_amount) {
-    amount -= order.surplus_amount
-  }
-
-  // 加上手续费
-  if (order.handling_amount) {
-    amount += order.handling_amount
-  }
-
-  // 减去已退款金额
-  if (order.refund_amount) {
-    amount -= order.refund_amount
-  }
-
+  if (order.discount_amount) amount -= order.discount_amount
+  if (order.balance_amount) amount -= order.balance_amount
+  if (order.surplus_amount) amount -= order.surplus_amount
+  if (order.handling_amount) amount += order.handling_amount
+  if (order.refund_amount) amount -= order.refund_amount
   return Math.max(0, amount)
 }
 
-// 翻译错误信息
 const translateError = (error: any, defaultMessage: string = '操作失败，请重试') => {
-  let errorMessage = error?.response?.data?.message || error?.message || defaultMessage
-
+  const errorMessage = error?.response?.data?.message || error?.message || defaultMessage
   if (typeof errorMessage === 'string') {
-    // 网络超时错误
-    if (errorMessage.includes('timeout') && errorMessage.includes('exceeded')) {
-      return '网络请求超时，请检查网络连接后重试'
-    }
-    // 网络连接错误
-    if (errorMessage.includes('Network Error')) {
-      return '网络连接失败，请检查网络后重试'
-    }
-    // 请求失败
-    if (errorMessage.includes('Request failed')) {
-      return '请求失败，请稍后重试'
-    }
-    // HTTP状态码错误
-    if (errorMessage.includes('500')) {
-      return '服务器内部错误，请稍后重试'
-    }
-    if (errorMessage.includes('404')) {
-      return '请求的资源不存在，请联系管理员'
-    }
-    if (errorMessage.includes('403')) {
-      return '没有权限访问，请重新登录'
-    }
-    if (errorMessage.includes('401')) {
-      return '登录已过期，请重新登录'
-    }
-    // CORS错误
-    if (errorMessage.includes('CORS')) {
-      return '跨域请求被阻止，请联系管理员'
-    }
-    // 连接被拒绝
-    if (errorMessage.includes('Connection refused') || errorMessage.includes('ECONNREFUSED')) {
-      return '无法连接到服务器，请稍后重试'
-    }
+    if (errorMessage.includes('timeout') && errorMessage.includes('exceeded')) return '网络请求超时，请检查网络连接后重试'
+    if (errorMessage.includes('Network Error')) return '网络连接失败，请检查网络后重试'
+    if (errorMessage.includes('Request failed')) return '请求失败，请稍后重试'
+    if (errorMessage.includes('500')) return '服务器内部错误，请稍后重试'
+    if (errorMessage.includes('404')) return '请求的资源不存在，请联系管理员'
+    if (errorMessage.includes('403')) return '没有权限访问，请重新登录'
+    if (errorMessage.includes('401')) return '登录已过期，请重新登录'
+    if (errorMessage.includes('CORS')) return '跨域请求被阻止，请联系管理员'
+    if (errorMessage.includes('Connection refused') || errorMessage.includes('ECONNREFUSED')) return '无法连接到服务器，请稍后重试'
   }
-
   return errorMessage
 }
 
-// 页面加载时获取数据
 onMounted(async () => {
   await loadOrders()
 
-  // 检查URL参数，如果有trade_no则自动显示支付界面
   const tradeNo = route.query.trade_no as string
   if (tradeNo) {
     const order = allOrders.value.find(o => o.trade_no === tradeNo)
-    if (order && order.status === 0) { // 只有待支付订单才显示支付界面
+    if (order && order.status === 0) {
       payOrder(order)
     }
   }
@@ -1146,490 +1252,775 @@ onMounted(async () => {
 
 <style scoped>
 .orders-page {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 筛选区域 */
-.filter-section {
-  margin-bottom: 24px;
-}
-
-.filter-tabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.filter-tab {
-  padding: 8px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: white;
-  color: #6b7280;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  outline: none;
-}
-
-.filter-tab:hover {
-  border-color: #66c9b3;
-  color: #66c9b3;
-}
-
-.filter-tab:focus {
-  border-color: #66c9b3;
-  box-shadow: 0 0 0 2px rgba(102, 201, 179, 0.2);
-}
-
-.filter-tab.active {
-  background: #66c9b3;
-  border-color: #66c9b3;
-  color: white;
-}
-
-.filter-tab.active:focus {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
-}
-
-.count {
-  background: rgba(255, 255, 255, 0.2);
-  padding: 2px 6px;
-  border-radius: 10px;
-  font-size: 12px;
-  min-width: 18px;
-  text-align: center;
-}
-
-.filter-tab.active .count {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* 表格容器 */
-.orders-table-container {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
+  width: 100%;
   flex: 1;
   display: flex;
   flex-direction: column;
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
 }
 
-/* 加载状态 */
-.loading-state {
-  padding: 60px 20px;
-  text-align: center;
-  color: #6b7280;
+.page-loading-state {
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.loading-spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #f3f4f6;
-  border-top: 3px solid #66c9b3;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 16px;
+.orders-content {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* 顶部 4 格精炼 KPI 卡片 */
+.orders-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.kpi-card.is-clickable {
+  cursor: pointer;
+}
+
+.kpi-card.is-clickable:hover {
+  border-color: rgba(41, 135, 115, 0.25);
+  transform: translateY(-1px);
+}
+
+.kpi-card.is-selected {
+  border-color: rgba(41, 135, 115, 0.45);
+  box-shadow:
+    0 0 0 2px rgba(41, 135, 115, 0.08),
+    0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kpi-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.kpi-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f0f7f5;
+  color: #298773;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-icon.is-amber {
+  background: #fef7eb;
+  color: #c2811a;
+}
+
+.kpi-icon.is-emerald {
+  background: #edf6f3;
+  color: #1f6b5b;
+}
+
+.kpi-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-value.is-emerald {
+  color: #1f6b5b;
+}
+
+.kpi-value.is-amber {
+  color: #c2811a;
+}
+
+/* 一体化满宽订单主卡片 */
+.orders-table-container {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+/* 顶部工具栏 */
+.orders-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  flex-wrap: wrap;
+}
+
+.order-filter-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f4f7f6;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.order-filter-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.order-filter-btn:hover:not(.is-active) {
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.order-filter-btn.is-active {
+  background: #ffffff;
+  color: #1f6b5b;
+  border-color: rgba(41, 135, 115, 0.16);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  font-weight: 600;
+}
+
+.filter-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-filter-btn.is-active .filter-count {
+  background: #edf6f3;
+  color: #1f6b5b;
+}
+
+.orders-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.orders-refresh-btn:hover:not(:disabled) {
+  border-color: rgba(41, 135, 115, 0.35);
+  color: #1f6b5b;
+  background: #f5fbf9;
+}
+
+.orders-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.orders-refresh-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.orders-refresh-btn svg.is-spinning {
+  animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-/* 空状态 */
+/* 加载与空状态 */
+.loading-state,
 .empty-state {
-  padding: 60px 20px;
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
   text-align: center;
-  color: #6b7280;
+  color: #64748b;
 }
 
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
+.empty-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #f1f6f4;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.empty-icon-wrap svg {
+  width: 24px;
+  height: 24px;
 }
 
 .empty-state h3 {
-  margin: 0 0 8px 0;
-  color: #374151;
-  font-size: 18px;
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
 }
 
 .empty-state p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+  color: #64748b;
 }
 
-/* 表格 */
+/* 桌面端标准语义表格 */
+.desktop-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .orders-table {
   width: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+  border-collapse: collapse;
+  table-layout: auto;
 }
 
-.table-header {
-  display: grid;
-  grid-template-columns: 0.2fr 1.2fr 1fr 0.8fr 0.6fr 0.8fr 1fr;
-  gap: 16px;
-  padding: 16px 20px;
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.header-cell {
+.orders-table thead th {
+  padding: 12px 18px;
+  font-size: 12px;
   font-weight: 600;
-  color: #374151;
-  font-size: 14px;
+  color: #64748b;
+  text-align: left;
+  background: #f8faf9;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  white-space: nowrap;
 }
 
-.header-cell:first-child,
-.header-cell:nth-child(2) {
-  text-align: center;
+.orders-table thead th.col-actions {
+  text-align: right;
 }
 
-.table-body {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-  max-height: calc(100vh - 200px); /* 确保有最大高度限制 */
-}
-
-.table-row {
-  display: grid;
-  grid-template-columns: 0.2fr 1.2fr 1fr 0.8fr 0.6fr 0.8fr 1fr;
-  gap: 16px;
-  padding: 4px 20px;
-  border-bottom: 1px solid #f3f4f6;
-  transition: background-color 0.2s ease;
+.orders-table tbody tr.order-row {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+  transition: background-color 0.15s ease;
   cursor: pointer;
 }
 
-.table-row:hover {
-  background: #f9fafb;
+.orders-table tbody tr.order-row:last-child {
+  border-bottom: none;
 }
 
-.table-cell {
-  display: flex;
-  flex-direction: column;
+.orders-table tbody tr.order-row:hover {
+  background: #f8fbfa;
+}
+
+.orders-table tbody td {
+  padding: 14px 18px;
+  vertical-align: middle;
+  font-size: 13.5px;
+  color: #1e293b;
+}
+
+.col-type {
+  width: 112px;
+  white-space: nowrap;
+}
+
+.col-status {
+  width: 116px;
+  white-space: nowrap;
+}
+
+.col-amount {
+  width: 144px;
+  white-space: nowrap;
+}
+
+.col-time {
+  width: 148px;
+  white-space: nowrap;
+}
+
+.col-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* 订单类型胶囊：严格单行、柔和低饱和配色 */
+.order-type-pill {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-/* 订单类型 */
-.type-info {
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  flex-direction: column !important;
+.order-type-pill.type-new {
+  background: #edf6f3;
+  color: #1f6b5b;
 }
 
-/* 订单信息 */
-.order-info {
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  flex-direction: column !important;
+.order-type-pill.type-renew {
+  background: #eef4fb;
+  color: #2b5f9e;
+}
+
+.order-type-pill.type-upgrade {
+  background: #fef6e8;
+  color: #a86b12;
+}
+
+.order-type-pill.type-reset {
+  background: #f3f1fb;
+  color: #5b46a8;
+}
+
+.order-type-pill.type-deposit {
+  background: #edf7f1;
+  color: #1f7450;
+}
+
+.order-type-pill.type-unknown {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* 订单号 + 轻复制按钮 */
+.order-no-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
 }
 
 .order-number {
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Consolas', monospace;
-  font-size: 13px;
-  color: #0e1927;
-  font-weight: 600;
-  word-break: break-all;
-  letter-spacing: 0.5px;
-  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  color: #475569;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
-.order-type {
-  font-size: 12px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  display: inline-block;
-  font-weight: 500;
+.copy-trade-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  flex-shrink: 0;
 }
 
-/* 订单类型颜色 */
-.order-type.type-new {
-  background: #e0f2fe;
-  color: #0277bd;
+.copy-trade-btn:hover {
+  opacity: 1;
+  background: #edf6f3;
+  color: #1f6b5b;
 }
 
-.order-type.type-renew {
-  background: #f3e5f5;
-  color: #7b1fa2;
+.copy-trade-btn svg {
+  width: 13.5px;
+  height: 13.5px;
 }
 
-.order-type.type-upgrade {
-  background: #fff3e0;
-  color: #f57c00;
-}
-
-.order-type.type-reset {
-  background: #fce4ec;
-  color: #c2185b;
-}
-
-.order-type.type-deposit {
-  background: #e8f5e8;
-  color: #2e7d32;
-}
-
-.order-type.type-unknown {
-  background: #f3f4f6;
-  color: #6b7280;
-}
-
-/* 套餐信息 */
+/* 套餐详情 */
 .plan-name {
-  font-size: 14px;
-  color: #374151;
-  font-weight: 500;
-  margin-bottom: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
 }
 
-.plan-details {
-  display: flex;
-  gap: 8px;
+.plan-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
   font-size: 12px;
-  color: #6b7280;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.meta-sep {
+  color: #cbd5e1;
+}
+
+/* 金额列：稳重深色主数字 + 克制翠绿抵扣备注 */
+.amount-main {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.amount-sub-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 3px;
+}
+
+.amount-sub-tag {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 状态胶囊 */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-pill.is-pending {
+  background: #fef6e8;
+  color: #b47314;
+}
+
+.status-pill.is-pending .status-dot {
+  background: #d99a2b;
+}
+
+.status-pill.is-processing {
+  background: #eef4fb;
+  color: #2b5f9e;
+}
+
+.status-pill.is-processing .status-dot {
+  background: #3b82f6;
+}
+
+.status-pill.is-completed {
+  background: #edf6f3;
+  color: #1f6b5b;
+}
+
+.status-pill.is-completed .status-dot {
+  background: #298773;
+}
+
+.status-pill.is-cancelled {
+  background: #f3f4f6;
+  color: #64748b;
+}
+
+.status-pill.is-cancelled .status-dot {
+  background: #94a3b8;
+}
+
+.status-pill.is-discounted {
+  background: #edf7f6;
+  color: #1f7468;
+}
+
+.status-pill.is-discounted .status-dot {
+  background: #2f9e88;
+}
+
+.status-pill.is-unknown {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.status-pill.is-unknown .status-dot {
+  background: #94a3b8;
+}
+
+/* 创建时间 */
+.time-date {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.time-clock {
+  font-size: 12px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+/* 操作区 */
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* 底部分页栏 */
+.orders-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  background: #fbfcfc;
   flex-wrap: wrap;
 }
 
-.plan-traffic {
-  background: #e0f2fe;
-  color: #0277bd;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 500;
+.pagination-summary {
+  font-size: 12.5px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
 }
 
-.plan-period {
-  background: #f3e5f5;
-  color: #7b1fa2;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 500;
+/* 移动端订单卡片列表（桌面隐藏） */
+.mobile-orders-list {
+  display: none;
+  padding: 12px;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.plan-deposit {
-  background: #e8f5e8;
-  color: #2e7d32;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 500;
-}
-
-.plan-amount {
-  background: #fff3e0;
-  color: #f57c00;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 500;
-}
-
-/* 金额信息 */
-.amount-main {
-  font-size: 16px;
-  color: #ef4444; /* 普通金额使用红色 */
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.amount-details {
+.mobile-order-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
 }
 
-.amount-discount {
-  font-size: 12px;
-  color: #22c55e; /* 优惠金额使用绿色 */
-  background: #f0f9ff;
-  padding: 2px 4px;
-  border-radius: 4px;
-  display: inline-block;
-  width: fit-content;
-}
-
-.amount-balance {
-  font-size: 12px;
-  color: #2563eb; /* 余额支付使用蓝色 */
-  background: #eff6ff;
-  padding: 2px 4px;
-  border-radius: 4px;
-  display: inline-block;
-  width: fit-content;
-}
-
-/* 时间信息 */
-.time-date {
-  font-size: 14px;
-  color: #374151;
-  font-weight: 500;
-  margin-bottom: 2px;
-}
-
-.time-time {
-  font-size: 12px;
-  color: #6b7280;
-}
-
-/* 状态 */
-.status-info {
-  justify-content: center !important;
-  align-items: flex-start !important;
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: center;
-}
-
-.status-badge.pending {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.status-badge.processing {
-  background: #dbeafe;
-  color: #2563eb;
-}
-
-.status-badge.cancelled {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.status-badge.completed {
-  background: #d1fae5;
-  color: #059669;
-}
-
-.status-badge.discounted {
-  background: #e0e7ff;
-  color: #7c3aed;
-}
-
-/* 操作按钮 */
-.actions {
-  display: flex !important;
-  flex-direction: row !important;
-  gap: 6px;
+.mobile-card-top {
+  display: flex;
   align-items: center;
-  justify-content: flex-start;
-  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.actions button,
-.actions .btn-base,
-.actions .btn,
-.actions .btn-small,
-.actions .btn-primary,
-.actions .btn-secondary,
-.actions .btn-danger {
-  display: inline-flex !important;
-  flex-direction: row !important;
-  flex-shrink: 0 !important;
-  flex-grow: 0 !important;
-  white-space: nowrap !important;
-  width: auto !important;
-  min-width: auto !important;
-  max-width: none !important;
-  margin: 0 !important;
-  float: none !important;
+.mobile-card-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* 模态框 */
+.mobile-card-title-block {
+  min-width: 0;
+}
+
+.mobile-card-amount {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.mobile-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(15, 23, 42, 0.08);
+  font-size: 12px;
+  color: #64748b;
+  flex-wrap: wrap;
+}
+
+.mobile-card-time {
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+}
+
+.mobile-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ============================================================
+ * 弹窗统一样式（三叶草极简风格）
+ * ============================================================ */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 1200;
   padding: 20px;
-  margin: 0;
 }
 
 .modal-content {
-  background: white;
-  width: 100%;
-  max-width: 600px;
-  max-height: 80vh;
+  background: #ffffff;
   border-radius: 16px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  max-width: 560px;
+  width: 100%;
+  max-height: 88vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.2);
+}
+
+.cancel-modal-small {
+  max-width: 440px;
+}
+
+.payment-modal {
+  max-width: 480px;
 }
 
 .modal-header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 24px;
-  border-bottom: 1px solid #f3f4f6;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eef2f1;
+  flex-shrink: 0;
 }
 
 .modal-header h3 {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: #0f172a;
+}
+
+.cancel-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .modal-close-btn {
-  background: none;
+  width: 30px;
+  height: 30px;
   border: none;
-  padding: 8px;
-  cursor: pointer;
-  color: #8e8e93;
   border-radius: 8px;
-  display: flex;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s ease;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .modal-close-btn:hover {
-  background: rgba(142, 142, 147, 0.1);
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .modal-body {
-  flex: 1;
+  padding: 20px;
   overflow-y: auto;
-  padding: 24px;
+  flex: 1;
 }
 
 .modal-footer {
-  padding: 24px;
-  border-top: 1px solid #f3f4f6;
+  padding: 14px 20px;
+  border-top: 1px solid #eef2f1;
+  background: #fbfcfc;
   display: flex;
-  gap: 12px;
   justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-/* 详情内容 */
 .detail-section {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .detail-section:last-child {
@@ -1637,1151 +2028,503 @@ onMounted(async () => {
 }
 
 .detail-section h4 {
-  margin: 0 0 16px 0;
-  font-size: 16px;
+  margin: 0 0 10px;
+  font-size: 13px;
   font-weight: 600;
-  color: #374151;
+  color: #64748b;
 }
 
 .detail-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .detail-item {
+  background: #f8faf9;
+  border: 1px solid #edf2f0;
+  border-radius: 10px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 5px;
 }
 
 .detail-item .label {
-  font-size: 14px;
-  color: #6b7280;
-  font-weight: 500;
+  font-size: 12px;
+  color: #64748b;
 }
 
 .detail-item .value {
-  font-size: 14px;
-  color: #1f2937;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-all;
 }
 
-.detail-item .value.status {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  width: fit-content;
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.detail-item .value.status.pending {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.detail-item .value.status.processing {
-  background: #dbeafe;
-  color: #2563eb;
-}
-
-.detail-item .value.status.cancelled {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.detail-item .value.status.completed {
-  background: #d1fae5;
-  color: #059669;
-}
-
-.detail-item .value.status.discounted {
-  background: #e0e7ff;
-  color: #7c3aed;
-}
-
-/* 套餐详情卡片 */
 .plan-detail-card {
-  background: #f9fafb;
-  border-radius: 12px;
-  padding: 16px;
+  background: #f8faf9;
+  border: 1px solid #edf2f0;
+  border-radius: 10px;
+  padding: 14px;
 }
 
 .plan-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
-  margin-bottom: 12px;
+  color: #0f172a;
+  margin-bottom: 10px;
 }
 
 .plan-specs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .spec-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .spec-label {
-  font-size: 13px;
-  color: #6b7280;
+  font-size: 12px;
+  color: #64748b;
 }
 
 .spec-value {
-  font-size: 14px;
-  color: #1f2937;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
 }
 
-/* 费用明细 */
 .cost-breakdown {
-  background: #f9fafb;
-  border-radius: 12px;
-  padding: 16px;
+  background: #f8faf9;
+  border: 1px solid #edf2f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .cost-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-}
-
-.cost-item:last-child {
-  margin-bottom: 0;
-}
-
-.cost-item.total {
-  border-top: 1px solid #e5e7eb;
-  padding-top: 8px;
-  margin-top: 8px;
+  font-size: 13px;
 }
 
 .cost-label {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-.cost-item.total .cost-label {
-  font-size: 16px;
-  color: #1f2937;
-  font-weight: 600;
+  color: #64748b;
 }
 
 .cost-value {
-  font-size: 14px;
-  color: #1f2937;
-  font-weight: 500;
-}
-
-.cost-value.discount {
-  color: #dc2626;
-}
-
-.cost-value.balance {
-  color: #2563eb;
-}
-
-.cost-value.surplus {
-  color: #7c3aed;
-}
-
-.cost-value.refund {
-  color: #dc2626;
-}
-
-.cost-item.total .cost-value {
-  font-size: 18px;
-  color: #22c55e;
-  font-weight: 700;
-}
-
-/* 取消订单模态框 - 小尺寸主题风格 */
-.cancel-modal-small {
-  max-width: 360px !important;
-  width: 360px !important;
-}
-
-.cancel-modal-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 20px 12px;
-  border-bottom: none;
-}
-
-.cancel-warning-icon {
-  flex-shrink: 0;
-  color: #f59e0b;
-}
-
-.cancel-modal-title {
-  font-size: 16px;
   font-weight: 600;
-  color: #374151;
-  flex: 1;
+  color: #1e293b;
+  font-variant-numeric: tabular-nums;
 }
 
-.cancel-close-btn {
-  background: none;
-  border: none;
-  font-size: 20px;
-  color: #9ca3af;
-  cursor: pointer;
-  padding: 0;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: all 0.2s ease;
+.cost-value.discount-amount,
+.cost-value.balance,
+.cost-value.surplus,
+.cost-value.refund {
+  color: #1f6b5b;
 }
 
-.cancel-close-btn:hover {
-  color: #374151;
-  background: #f3f4f6;
+.cost-item.total {
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid #e5ecea;
+  font-size: 14.5px;
 }
 
-.cancel-modal-body {
-  padding: 0 20px 16px;
+.cost-value.final-amount {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1f6b5b;
 }
 
+/* 取消弹窗信息区 */
 .cancel-order-summary {
-  /* 移除 text-align: center，让内容左对齐更易读 */
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .order-info-section {
-  background: #f9fafb;
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 12px;
-  border: 1px solid #f3f4f6;
-}
-
-.order-main-info {
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #f8faf9;
+  border: 1px solid #edf2f0;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .order-title {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
-  color: #374151;
-  margin-bottom: 6px;
+  color: #0f172a;
 }
 
 .order-number-full {
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Consolas', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
-  color: #6b7280;
-  font-weight: 500;
-  letter-spacing: 0.5px;
+  color: #64748b;
+  margin-top: 3px;
+  word-break: break-all;
 }
 
 .order-details-row {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #e9efed;
 }
 
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.detail-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
 }
 
 .detail-label {
-  font-size: 12px;
-  color: #6b7280;
-  font-weight: 500;
-}
-
-.order-type-badge {
-  font-size: 11px;
-  padding: 3px 6px;
-  border-radius: 4px;
-  font-weight: 500;
-  align-self: flex-start;
-}
-
-/* 订单类型徽章颜色 - 与 order-type 保持一致 */
-.order-type-badge.type-new {
-  background: #e0f2fe;
-  color: #0277bd;
-}
-
-.order-type-badge.type-renew {
-  background: #f3e5f5;
-  color: #7b1fa2;
-}
-
-.order-type-badge.type-upgrade {
-  background: #fff3e0;
-  color: #f57c00;
-}
-
-.order-type-badge.type-reset {
-  background: #fce4ec;
-  color: #c2185b;
-}
-
-.order-type-badge.type-deposit {
-  background: #e8f5e8;
-  color: #2e7d32;
-}
-
-.order-type-badge.type-unknown {
-  background: #f3f4f6;
-  color: #6b7280;
+  color: #64748b;
 }
 
 .detail-value {
-  font-size: 16px;
-  font-weight: 600;
-  color: #ef4444;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
 .payment-breakdown {
-  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   padding-top: 8px;
+  border-top: 1px dashed #e2eae7;
 }
 
 .breakdown-item {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.breakdown-item:last-child {
-  margin-bottom: 0;
+  font-size: 12.5px;
 }
 
 .breakdown-label {
-  font-size: 12px;
-  color: #6b7280;
+  color: #64748b;
 }
 
 .breakdown-value {
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.breakdown-value.discount {
-  color: #22c55e;
-}
-
-.breakdown-value.balance {
-  color: #2563eb;
+  color: #1f6b5b;
+  font-weight: 600;
 }
 
 .cancel-notice {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  background: #fef3c7;
   padding: 10px 12px;
-  border-radius: 6px;
-  border-left: 3px solid #f59e0b;
+  border-radius: 9px;
+  background: #fef8ec;
+  border: 1px solid rgba(217, 154, 43, 0.22);
+  color: #9a6412;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .notice-icon {
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
-.cancel-notice span {
-  font-size: 12px;
-  color: #92400e;
-  line-height: 1.4;
-}
-
-.cancel-modal-actions {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px 20px 20px;
-  border-top: 1px solid #f3f4f6;
-}
-
-.cancel-modal-actions .btn-base {
-  min-width: 100px;
-}
-
-/* 支付方式模态框样式 */
-.payment-modal {
-  max-width: 500px !important;
-  width: 500px !important;
-}
-
+/* 支付方式选择弹窗 */
 .payment-order-info {
-  margin-bottom: 24px;
+  background: #f8faf9;
+  border: 1px solid #edf2f0;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
 }
 
 .order-summary {
-  background: #f9fafb;
-  border-radius: 8px;
-  padding: 16px;
-  border: 1px solid #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
 .summary-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-}
-
-.summary-row:last-child {
-  margin-bottom: 0;
+  gap: 10px;
+  font-size: 13px;
 }
 
 .summary-label {
-  font-size: 14px;
-  color: #6b7280;
-  font-weight: 500;
+  color: #64748b;
 }
 
 .summary-value {
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Consolas', monospace;
-  font-size: 13px;
-  color: #374151;
-  font-weight: 500;
+  font-weight: 600;
+  color: #0f172a;
 }
 
 .payment-amount {
   font-size: 18px;
   font-weight: 700;
-  color: #ef4444;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
 }
 
 .payment-methods-section h4 {
-  font-size: 16px;
+  margin: 0 0 10px;
+  font-size: 13px;
   font-weight: 600;
-  color: #374151;
-  margin: 0 0 16px 0;
+  color: #475569;
 }
 
 .payment-methods-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .payment-method-item {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  background: white;
+  padding: 12px 14px;
+  border: 1.5px solid #e5ecea;
+  border-radius: 11px;
+  background: #ffffff;
   cursor: pointer;
-  transition: all 0.2s ease;
   text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.payment-method-item:hover {
-  border-color: #66c9b3;
-  background: #f0fdf4;
-}
-
-.payment-method-item:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.payment-method-item:hover:not(:disabled) {
+  border-color: rgba(41, 135, 115, 0.45);
+  background: #f8fbfa;
 }
 
 .payment-method-item.selected {
-  border-color: #66c9b3;
-  background: #f0fdf4;
-}
-
-.payment-method-check {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-color: #298773;
+  background: #edf6f3;
 }
 
 .payment-method-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f3f4f6;
+  background: #f1f5f9;
+  flex-shrink: 0;
 }
 
 .payment-method-icon img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .payment-method-placeholder {
-  font-size: 18px;
-  font-weight: 600;
-  color: #6b7280;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f6b5b;
 }
 
 .payment-method-info {
   flex: 1;
+  min-width: 0;
 }
 
 .payment-method-name {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  color: #374151;
-  margin-bottom: 4px;
+  color: #0f172a;
 }
 
 .payment-method-fee {
   font-size: 12px;
-  color: #6b7280;
+  color: #64748b;
+  margin-top: 2px;
 }
 
-/* 二维码模态框样式 */
-.qrcode-modal {
-  max-width: 400px !important;
-  width: 400px !important;
-}
-
-.qrcode-container {
-  text-align: center;
-  padding: 20px 0;
-}
-
-.qrcode-image {
-  margin-bottom: 20px;
-  display: flex;
-  justify-content: center;
-}
-
-.qrcode-image img {
-  width: 300px;
-  height: 300px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-}
-
-.qrcode-tips {
-  color: #6b7280;
-}
-
-.qrcode-tips p {
-  margin: 0 0 8px 0;
-  font-size: 14px;
-}
-
-.qrcode-note {
-  font-size: 12px !important;
-  color: #9ca3af !important;
-}
-
-.qrcode-modal-footer {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  padding: 8px 0;
-}
-
-.qrcode-modal-footer .btn-base {
-  min-width: 120px;
-}
-
-/* 二维码模态框按钮样式 - 与PurchasePlan.vue保持一致 */
-.qrcode-btn {
+.payment-method-check {
+  color: #298773;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  min-width: 140px;
-  text-decoration: none;
 }
 
-.qrcode-btn-primary {
-  background: linear-gradient(135deg, #66c9b3 0%, #5bb8a5 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(102, 201, 179, 0.3);
-}
-
-.qrcode-btn-primary:hover {
-  background: linear-gradient(135deg, #5bb8a5 0%, #4fa896 100%);
-  box-shadow: 0 4px 12px rgba(102, 201, 179, 0.4);
-  transform: translateY(-1px);
-}
-
-.qrcode-btn-primary:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 6px rgba(102, 201, 179, 0.3);
-}
-
-.qrcode-btn-secondary {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: white;
-  border: none;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
-}
-
-.qrcode-btn-secondary:hover {
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-  color: white;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
-}
-
-.qrcode-btn-secondary:active {
-  transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* 支付信息样式 - 与PurchasePlan.vue保持一致 */
+/* 二维码弹窗内容 */
 .payment-info {
+  background: #f8faf9;
+  border: 1px solid #edf2f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid #e5e7eb;
-  margin-bottom: 20px;
+  gap: 6px;
 }
 
-.payment-amount, .payment-order {
+.payment-amount-row,
+.payment-order-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  font-size: 13px;
 }
 
-.amount-label, .order-label {
-  font-size: 14px;
-  color: #6b7280;
-  font-weight: 500;
+.amount-label,
+.order-label {
+  color: #64748b;
 }
 
 .amount-value {
   font-size: 18px;
   font-weight: 700;
-  color: #ef4444;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
 }
 
 .order-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
-  color: #333;
-  font-family: monospace;
+  color: #334155;
+}
+
+.qrcode-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .qrcode-wrapper {
-  margin-bottom: 16px;
-  min-height: 200px;
+  width: 220px;
+  height: 220px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e5ecea;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f8f9fa;
-  border-radius: 8px;
 }
 
 .qrcode-image {
-  max-width: 200px;
-  max-height: 200px;
-  border-radius: 8px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
-.qrcode-error, .qrcode-loading {
-  color: #666;
-  padding: 20px;
-}
-
-.qrcode-fallback {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #e0e0e0;
-}
-
-.fallback-text {
-  color: #666;
-  font-size: 14px;
-  margin: 0 0 12px 0;
+.qrcode-error,
+.qrcode-loading {
+  font-size: 13px;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
 .qrcode-tip {
-  color: #666;
-  font-size: 14px;
+  margin: 12px 0 8px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.qrcode-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.fallback-text {
   margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
 }
 
 .qrcode-modal-actions {
   display: flex;
-  justify-content: center;
-  gap: 16px;
-  padding: 8px 0;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .mobile-qrcode-content {
-  padding: 16px;
+  padding: 8px 4px 12px;
 }
 
 .mobile-qrcode-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 0;
-}
-
-.qrcode-btn-mobile {
-  width: 100%;
-  min-width: auto;
-  padding: 14px 20px;
-  font-size: 15px;
-}
-
-/* 移动端按钮优化 */
-@media (max-width: 768px) {
-  .qrcode-btn-mobile {
-    padding: 16px 20px;
-    font-size: 16px;
-    border-radius: 10px;
-  }
-
-  .mobile-qrcode-actions {
-    gap: 16px;
-    padding: 20px 0;
-  }
-}
-
-.payment-modal-footer {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-.payment-modal-footer .btn-base {
-  min-width: 120px;
-}
-
-.detail-modal-footer {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-.detail-modal-footer .btn-base {
-  min-width: 120px;
-}
-
-/* 优惠金额颜色 - 绿色 */
-.cost-value.discount-amount {
-  color: #22c55e !important;
-  font-weight: 600;
-}
-
-/* 实付金额颜色 - 红色 */
-.cost-value.final-amount {
-  color: #ef4444 !important;
-  font-weight: 700;
-  font-size: 16px;
-}
-
-/* 取消订单模态框样式 */
-.cancel-confirm-content {
-  padding: 16px 0;
-}
-
-.cancel-header {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
-  justify-content: center;
+  margin-top: 16px;
 }
 
-.warning-icon-small {
-  flex-shrink: 0;
+/* 响应式断点 */
+@media (max-width: 1024px) {
+  .orders-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.cancel-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #374151;
-  margin: 0;
-}
-
-.order-info-compact {
-  background: #f9fafb;
-  border-radius: 6px;
-  padding: 12px;
-  margin-bottom: 12px;
-  text-align: center;
-}
-
-.order-number {
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Consolas', monospace;
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 8px;
-  word-break: break-all;
-}
-
-.order-meta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.order-type-small {
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 500;
-}
-
-.order-amount {
-  font-size: 14px;
-  font-weight: 600;
-  color: #ef4444;
-}
-
-.cancel-notice-compact {
-  background: #fef3c7;
-  border-radius: 4px;
-  padding: 8px 12px;
-  color: #92400e;
-  font-size: 12px;
-  text-align: center;
-}
-
-/* 移动端适配 - 最佳小屏幕观感 */
-@media (max-width: 768px) {
-  .orders-page {
-    padding: 16px 12px;
-    height: auto;
-    min-height: 100vh;
+@media (max-width: 900px) {
+  .desktop-table-wrap {
+    display: none;
   }
 
-  .page-header {
-    margin-bottom: 16px;
+  .mobile-orders-list {
+    display: flex;
   }
 
-  .page-title {
+  .orders-toolbar {
+    padding: 12px 14px;
+  }
+
+  .orders-pagination {
+    justify-content: center;
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .orders-kpi-grid {
+    gap: 10px;
+  }
+
+  .kpi-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .kpi-value {
     font-size: 20px;
-    margin-bottom: 8px;
   }
 
-  .page-subtitle {
-    font-size: 13px;
-  }
-
-  /* 筛选器移动端优化 */
-  .filters {
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .filter-group {
-    width: 100%;
-  }
-
-  .filter-buttons {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-    gap: 8px;
-    width: 100%;
-  }
-
-  .filter-btn {
-    padding: 8px 12px;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  /* 表格移动端卡片化 */
-  .orders-table {
-    display: block;
-  }
-
-  .table-header {
-    display: none; /* 隐藏表头 */
-  }
-
-  .table-body {
-    display: block;
-    gap: 12px;
-  }
-
-  .table-row {
-    display: block;
-    background: white;
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    border: 1px solid #f0f0f0;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .table-row:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-    transform: translateY(-1px);
-  }
-
-  .table-cell {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid #f5f5f5;
-    min-height: auto;
-  }
-
-  .table-cell:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
-  .table-cell::before {
-    content: attr(data-label);
-    font-weight: 600;
-    color: #666;
-    font-size: 12px;
-    flex-shrink: 0;
-    width: 80px;
-  }
-
-  /* 订单类型 - 居中显示 */
-  .type-info {
-    justify-content: center !important;
-  }
-
-  .type-info::before {
-    display: none; /* 隐藏标签，让类型徽章居中 */
-  }
-
-  .order-type {
-    font-size: 11px;
-    padding: 4px 8px;
-    margin: 0 auto;
-  }
-
-  /* 订单信息 - 居中显示 */
-  .order-info {
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center;
-    padding: 8px 0 !important;
-  }
-
-  .order-info::before {
-    content: "订单号";
-    text-align: center;
-    margin-bottom: 4px;
-    width: 100%;
-  }
-
-  .order-number {
-    font-size: 12px;
-    font-family: monospace;
-    text-align: center !important;
-    color: #666;
-    letter-spacing: 0.5px;
-  }
-
-  /* 套餐详情 */
-  .plan-info {
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center;
-    padding: 12px 0 !important;
-  }
-
-  .plan-info::before {
-    content: "套餐详情";
-    text-align: center;
-    margin-bottom: 8px;
-    width: 100%;
-  }
-
-  .plan-name {
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    text-align: center !important;
-    color: #333;
-    width: 100%;
-  }
-
-  .plan-details {
-    font-size: 12px;
-    text-align: center !important;
-    color: #666;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .plan-details > * {
-    text-align: center !important;
-  }
-
-  /* 金额信息 - 突出显示 */
-  .amount-info {
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center;
-    padding: 12px 0 !important;
-    background: rgba(34, 197, 94, 0.05);
-    border-radius: 8px;
-    margin: 4px 0;
-  }
-
-  .amount-info::before {
-    content: "支付金额";
-    text-align: center;
-    margin-bottom: 6px;
-    color: #059669;
-    font-weight: 700;
-  }
-
-  .amount-main {
-    font-size: 18px;
-    font-weight: 700;
-    color: #059669;
-    margin-bottom: 4px;
-  }
-
-  .amount-details {
-    font-size: 10px;
-    text-align: center;
-    color: #666;
-  }
-
-  /* 状态信息 - 居中显示 */
-  .status-info {
-    justify-content: center !important;
-    align-items: center !important;
-    padding: 8px 0 !important;
-  }
-
-  .status-info::before {
-    display: none; /* 隐藏标签，让状态徽章居中 */
-  }
-
-  .status-badge {
-    font-size: 12px;
-    padding: 6px 12px;
-    margin: 0 auto;
-  }
-
-  /* 时间信息 - 居中显示 */
-  .time-info {
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center;
-    padding: 8px 0 !important;
-  }
-
-  .time-info::before {
-    content: "创建时间";
-    text-align: center;
-    margin-bottom: 6px;
-    width: 100%;
-  }
-
-  .time-date {
-    font-size: 13px;
-    margin-bottom: 2px;
-    font-weight: 500;
-    color: #333;
-  }
-
-  .time-time {
-    font-size: 11px;
-    color: #666;
-  }
-
-  /* 操作按钮 - 居中显示 */
-  .actions {
-    justify-content: center !important;
-    gap: 8px !important;
-    padding: 12px 0 !important;
-  }
-
-  .actions::before {
-    display: none; /* 隐藏标签，让按钮居中 */
-  }
-
-  .btn-small {
-    padding: 8px 16px;
-    font-size: 12px;
-    min-width: 80px;
-    border-radius: 6px;
-  }
-
-  /* 空状态优化 */
-  .empty-state {
-    padding: 40px 20px;
-  }
-
-  .empty-state h3 {
-    font-size: 18px;
-  }
-
-  .empty-state p {
-    font-size: 14px;
-  }
-}
-
-/* 超小屏幕优化 */
-@media (max-width: 480px) {
-  .orders-page {
-    padding: 12px 8px;
-  }
-
-  .table-row {
-    padding: 12px;
-    margin-bottom: 8px;
-  }
-
-  .table-cell {
-    padding: 6px 0;
-  }
-
-  .table-cell::before {
-    width: 70px;
-    font-size: 11px;
-  }
-
-  .filter-buttons {
-    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
-    gap: 6px;
-  }
-
-  .filter-btn {
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-
-  .btn-small {
-    padding: 4px 8px;
-    font-size: 10px;
+  .detail-grid,
+  .plan-specs {
+    grid-template-columns: 1fr;
   }
 }
 </style>

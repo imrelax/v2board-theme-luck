@@ -59,7 +59,8 @@ export default {
   notice: {
     detailTitle: 'お知らせ詳細',
     closeAria: 'お知らせ詳細を閉じる',
-    understood: '了解しました'
+    understood: '了解しました',
+    dontAutoPopupAgain: 'このお知らせを今後自動表示しない'
   },
   giftcard: {
     title: 'ギフトカード引換',
@@ -304,7 +305,12 @@ export default {
     mapOnlineStatus: 'オンライン:',
     mapAvailability: '可用性:',
     mapStatus: 'ステータス:',
-    mapNoNodes: 'ノードなし'
+    mapNoNodes: 'ノードなし',
+    mapRegions: '展開地域',
+    mapZoomIn: '拡大',
+    mapZoomOut: '縮小',
+    mapResetView: '表示をリセット',
+    mapPartialOnline: '一部オンライン'
   },
   traffic: {
     todayTraffic: '本日の通信量',
@@ -391,7 +397,11 @@ export default {
     typeDeposit: 'チャージ',
     accountRecharge: '残高チャージ',
     unknownPlan: '不明なプラン',
-    unknown: '不明'
+    unknown: '不明',
+    totalOrders: '全注文',
+    totalSpent: '累計利用額',
+    copyOrderNo: '注文番号をコピー',
+    copiedOrderNo: '注文番号をコピーしました'
   },
   invite: {
     loading: '紹介データを読み込み中...',
@@ -511,6 +521,26 @@ export default {
     subscriptionTitle: '購読管理',
     resetSubTitle: '購読リンクをリセット',
     resetSubDesc: 'リセットすると従来の購読リンクは無効になります。各クライアントの設定を更新してください。',
-    resetSubBtn: '購読リンクをリセット'
+    resetSubBtn: '購読リンクをリセット',
+    securityDesc: 'アカウント保護のため定期的にパスワードを更新してください。変更後は再ログインが必要です。',
+    notificationDesc: '期限切れや通信量上限に関するメール通知を管理します。',
+    subscriptionDesc: '購読リンクの漏洩が疑われる場合は、いつでもリセットできます。',
+    accountStatusActive: '利用可能',
+    accountStatusBanned: '停止中',
+    accountBalance: 'アカウント残高',
+    commissionBalance: '紹介報酬',
+    currentPlan: '現在のプラン',
+    noActivePlan: '未契約',
+    permanentPlan: '無期限',
+    expiredLabel: '期限切れ',
+    expiresAt: '有効期限',
+    registeredAt: '登録日',
+    lastLoginAt: '最終ログイン',
+    currentSubUrl: '現在の購読リンク',
+    copySubUrl: 'コピー',
+    resetConfirmTitle: '購読リンクのリセット確認',
+    resetConfirmDesc: 'リセットすると既存の購読リンクは直ちに無効となり、すべてのクライアントで再設定が必要です。続行しますか？',
+    confirmResetBtn: 'リセットする',
+    loadingProfile: 'プロフィールを読み込み中...'
   }
 }

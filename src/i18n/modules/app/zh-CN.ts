@@ -59,7 +59,8 @@ export default {
   notice: {
     detailTitle: '通知详情',
     closeAria: '关闭通知详情',
-    understood: '我知道了'
+    understood: '我知道了',
+    dontAutoPopupAgain: '不再自动弹出此公告'
   },
   giftcard: {
     title: '礼品卡兑换',
@@ -304,7 +305,12 @@ export default {
     mapOnlineStatus: '在线状态:',
     mapAvailability: '可用性:',
     mapStatus: '状态:',
-    mapNoNodes: '暂无节点'
+    mapNoNodes: '暂无节点',
+    mapRegions: '覆盖地区',
+    mapZoomIn: '放大地图',
+    mapZoomOut: '缩小地图',
+    mapResetView: '重置视图',
+    mapPartialOnline: '部分在线'
   },
   traffic: {
     todayTraffic: '今日流量',
@@ -391,7 +397,11 @@ export default {
     typeDeposit: '余额充值',
     accountRecharge: '账户充值',
     unknownPlan: '未知套餐',
-    unknown: '未知'
+    unknown: '未知',
+    totalOrders: '全部订单',
+    totalSpent: '累计消费',
+    copyOrderNo: '复制订单号',
+    copiedOrderNo: '订单号已复制'
   },
   invite: {
     loading: '正在加载邀请数据...',
@@ -511,6 +521,26 @@ export default {
     subscriptionTitle: '订阅管理',
     resetSubTitle: '重置订阅链接',
     resetSubDesc: '重置后原有的订阅链接将失效，请及时更新客户端配置。',
-    resetSubBtn: '重置订阅链接'
+    resetSubBtn: '重置订阅链接',
+    securityDesc: '定期更新登录密码以保护账户安全，修改成功后需重新登录',
+    notificationDesc: '管理重要服务事件与流量预警的邮件推送偏好',
+    subscriptionDesc: '如怀疑订阅地址泄露，可随时重置并刷新客户端配置',
+    accountStatusActive: '账户正常',
+    accountStatusBanned: '账户已停用',
+    accountBalance: '账户余额',
+    commissionBalance: '推广佣金',
+    currentPlan: '当前套餐',
+    noActivePlan: '暂无套餐',
+    permanentPlan: '长期有效',
+    expiredLabel: '已过期',
+    expiresAt: '到期',
+    registeredAt: '注册于',
+    lastLoginAt: '最近登录',
+    currentSubUrl: '当前订阅地址',
+    copySubUrl: '复制链接',
+    resetConfirmTitle: '确认重置订阅链接',
+    resetConfirmDesc: '重置后原有的订阅地址会立即失效，已配置的客户端需使用新链接重新更新，是否继续？',
+    confirmResetBtn: '确认重置',
+    loadingProfile: '正在加载个人资料...'
   }
 }

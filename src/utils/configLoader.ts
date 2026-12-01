@@ -196,6 +196,13 @@ function getDefaultConfig() {
       ENABLED: false,
       THEME: ''
     },
+    LAYOUT: {
+      MODE: 'sidebar'
+    },
+    NOTICE_POPUP: {
+      ENABLED: true,
+      INTERVAL_MINUTES: 1440
+    },
     FEATURES: {
       INVITE_ENABLED: true,
       TICKET_ENABLED: true,
@@ -280,6 +287,7 @@ export async function checkApiHealth(): Promise<boolean> {
 }
 
 export type BackendType = 'v2board' | 'xboard'
+export type LayoutMode = 'sidebar' | 'top'
 
 export interface AppConfig {
   DEFAULT_API_URL?: string
@@ -290,6 +298,10 @@ export interface AppConfig {
   LOGO?: {
     CONTENT?: string
     SIZE?: number
+    [key: string]: any
+  }
+  LAYOUT?: {
+    MODE?: LayoutMode | string
     [key: string]: any
   }
   LOGIN_PAGE?: {
@@ -317,8 +329,23 @@ export interface AppConfig {
     EMAIL?: string
     TELEGRAM?: string
   }
+  NOTICE_POPUP?: {
+    ENABLED?: boolean
+    INTERVAL_MINUTES?: number
+    [key: string]: any
+  }
+  DASHBOARD?: {
+    AUTO_POPUP_NOTICE?: boolean
+    POPUP_INTERVAL_MINUTES?: number
+    [key: string]: any
+  }
   FEATURES?: Record<string, any>
   [key: string]: any
+}
+
+export interface NormalizedNoticePopupConfig {
+  enabled: boolean
+  intervalMinutes: number
 }
 
 export interface NormalizedContactInfo {
@@ -344,6 +371,47 @@ export function getBackendType(config?: AppConfig | null): BackendType {
  */
 export function isXboardBackend(config?: AppConfig | null): boolean {
   return getBackendType(config) === 'xboard'
+}
+
+/**
+ * 获取桌面端导航栏布局模式（sidebar=左侧导航栏，top=顶部导航栏，默认 sidebar）
+ */
+export function getLayoutMode(config?: AppConfig | null): LayoutMode {
+  const source = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null)
+  const raw = String(source?.LAYOUT?.MODE ?? source?.LAYOUT_MODE ?? '').trim().toLowerCase()
+  if (raw === 'top' || raw === 'topbar' || raw === 'horizontal') {
+    return 'top'
+  }
+  return 'sidebar'
+}
+
+/**
+ * 统一读取仪表盘公告自动弹窗配置
+ * 优先读取 NOTICE_POPUP，同时兼容 DASHBOARD.AUTO_POPUP_NOTICE / POPUP_INTERVAL_MINUTES
+ */
+export function getNoticePopupConfig(config?: AppConfig | null): NormalizedNoticePopupConfig {
+  const source = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null)
+  const noticePopup = source?.NOTICE_POPUP
+  const dashboard = source?.DASHBOARD
+
+  const rawEnabled =
+    typeof noticePopup?.ENABLED === 'boolean'
+      ? noticePopup.ENABLED
+      : typeof dashboard?.AUTO_POPUP_NOTICE === 'boolean'
+        ? dashboard.AUTO_POPUP_NOTICE
+        : true
+
+  const rawInterval = noticePopup?.INTERVAL_MINUTES ?? dashboard?.POPUP_INTERVAL_MINUTES
+  const parsedInterval = Number(rawInterval)
+  const intervalMinutes =
+    rawInterval !== undefined && rawInterval !== null && rawInterval !== '' && Number.isFinite(parsedInterval)
+      ? Math.trunc(parsedInterval)
+      : 1440
+
+  return {
+    enabled: rawEnabled,
+    intervalMinutes
+  }
 }
 
 /**

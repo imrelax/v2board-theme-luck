@@ -22,6 +22,14 @@
     <!-- 主要内容 -->
     <n-layout-content class="content">
       <div class="content-wrapper">
+        <!-- 首屏内容区居中加载状态 -->
+        <div v-if="loading && !subscribeInfo" class="page-loading-state">
+          <n-spin size="large">
+            <template #description>{{ tString('app.subscription.loadingInfo') }}</template>
+          </n-spin>
+        </div>
+
+        <template v-else>
         <!-- 当前套餐信息 -->
         <n-card :title="tString('app.subscription.currentSubscription')" class="subscription-card">
           <template #header-extra>
@@ -174,6 +182,7 @@
             </n-grid-item>
           </n-grid>
         </n-card>
+        </template>
       </div>
     </n-layout-content>
 
@@ -198,7 +207,7 @@ const message = useMessage()
 const authStore = useAuthStore()
 
 // 状态
-const loading = ref(false)
+const loading = ref(true)
 const resetting = ref(false)
 const subscribeInfo = ref<SubscribeInfo | null>(null)
 
@@ -322,6 +331,8 @@ const openSubscribeUrl = (client: string) => {
 <style scoped>
 .subscription-container {
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background-color: #f5f5f5;
 }
 
@@ -344,12 +355,34 @@ const openSubscribeUrl = (client: string) => {
 }
 
 .content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   padding: 24px;
 }
 
+.content :deep(.n-layout-scroll-container) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .content-wrapper {
+  width: 100%;
   max-width: 1200px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   margin: 0 auto;
+}
+
+.page-loading-state {
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .subscription-card,

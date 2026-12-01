@@ -69,7 +69,16 @@
           </div>
 
           <!-- 底部操作栏（接入公共按钮组件） -->
-          <div class="notice-modal-footer">
+          <div class="notice-modal-footer" :class="{ 'has-dismiss-option': allowDismissAutoPopup }">
+            <label v-if="allowDismissAutoPopup" class="notice-dismiss-option">
+              <input
+                v-model="dontAutoPopupAgain"
+                type="checkbox"
+                class="notice-dismiss-checkbox"
+              />
+              <span class="notice-dismiss-label">{{ tString('app.notice.dontAutoPopupAgain') }}</span>
+            </label>
+
             <AppButton
               variant="primary"
               size="md"
@@ -86,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { watch, onUnmounted } from 'vue'
+import { ref, watch, onUnmounted } from 'vue'
 import { Megaphone, Calendar, X } from 'lucide-vue-next'
 import { type Notice } from '@/api/client'
 import { parseMarkdown } from '@/utils/markdown'
@@ -99,21 +108,31 @@ const { tString } = useGlobalI18n()
 interface Props {
   show: boolean
   notice: Notice | null
+  allowDismissAutoPopup?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   show: false,
-  notice: null
+  notice: null,
+  allowDismissAutoPopup: false
 })
 
 // Events
 const emit = defineEmits<{
   'update:show': [value: boolean]
   'close': []
+  'dismiss-auto-popup': [noticeId: number]
 }>()
+
+// 是否勾选“不再自动弹出此公告”
+const dontAutoPopupAgain = ref(false)
 
 // 处理关闭
 const handleClose = () => {
+  if (props.allowDismissAutoPopup && dontAutoPopupAgain.value && props.notice?.id) {
+    emit('dismiss-auto-popup', props.notice.id)
+  }
+  dontAutoPopupAgain.value = false
   emit('update:show', false)
   emit('close')
 }
@@ -152,6 +171,7 @@ const enableBodyScroll = () => {
 // 监听模态框显示状态
 watch(() => props.show, (newShow) => {
   if (newShow) {
+    dontAutoPopupAgain.value = false
     disableBodyScroll()
     window.addEventListener('keydown', handleKeydown)
   } else {
@@ -514,10 +534,44 @@ const formatNoticeContent = (content: string) => {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
   flex-shrink: 0;
   border-top: 1px solid #eef2f1;
   background: #fbfcfc;
+}
+
+.notice-modal-footer.has-dismiss-option {
+  justify-content: space-between;
+}
+
+.notice-dismiss-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.4;
+  transition: color 0.16s ease;
+}
+
+.notice-dismiss-option:hover {
+  color: #334155;
+}
+
+.notice-dismiss-checkbox {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-radius: 4px;
+  accent-color: #298773;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.notice-dismiss-label {
+  white-space: nowrap;
 }
 
 .notice-confirm-action {
@@ -620,6 +674,18 @@ const formatNoticeContent = (content: string) => {
   border-top-color: rgba(148, 163, 184, 0.12);
 }
 
+:global(html.dark) .notice-dismiss-option {
+  color: #94a3b8;
+}
+
+:global(html.dark) .notice-dismiss-option:hover {
+  color: #e2e8f0;
+}
+
+:global(html.dark) .notice-dismiss-checkbox {
+  accent-color: #43b39c;
+}
+
 /* ============================================================
  * 移动端响应式适配
  * ============================================================ */
@@ -657,6 +723,12 @@ const formatNoticeContent = (content: string) => {
 
   .notice-modal-footer {
     padding: 12px 16px 14px;
+  }
+
+  .notice-modal-footer.has-dismiss-option {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   .notice-confirm-action {

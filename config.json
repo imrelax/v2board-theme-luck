@@ -53,6 +53,12 @@
     "THEME": "malio"
   },
 
+  // 桌面端导航布局配置（移动端固定使用底部导航栏）
+  "LAYOUT": {
+    // 导航栏模式：sidebar=左侧导航栏模式（默认）, top=顶部导航栏模式
+    "MODE": "sidebar"
+  },
+
   // 登录页背景配置
   "LOGIN_PAGE": {
     // 背景类型：default=默认背景, custom=自定义背景图片, galaxy=星空背景, aurora=极光背景, darkveil=暗黑面纱背景, hyperspeed=超光速背景, lightning=闪电背景, particles=粒子背景, lightrays=光线背景
@@ -120,6 +126,16 @@
 
     // 弹窗内容（支持HTML格式）
     "CONTENT": "<div style='text-align: center;'><h3>🔄 系统升级通知</h3></div><p>尊敬的用户，您好！</p><p>为了为您提供更好的服务体验，我们已将系统迁移至全新的管理面板。由于新旧系统数据库架构差异，<strong>原有账户数据无法直接迁移</strong>。</p><p>🔸 <strong>需要您重新注册账户</strong><br/><br/>🔸 新系统功能更强大，体验更流畅</p><p style='color: #2f9e88; font-weight: 500;'>感谢您的理解与支持！</p>"
+  },
+
+  // 公告自动弹窗配置（进入仪表盘后自动弹出最新公告）
+  "NOTICE_POPUP": {
+    // 是否启用进入仪表盘后自动弹窗公告
+    "ENABLED": true,
+
+    // 同一条公告的重复弹出间隔（分钟）：
+    // 0 = 每次进入仪表盘都弹出；1440 = 每24小时弹出一次；-1 = 每条公告仅自动弹出一次（发布新公告时会再次弹出）
+    "INTERVAL_MINUTES": 1440
   },
 
   // 功能开关 - 控制各功能模块的启用状态

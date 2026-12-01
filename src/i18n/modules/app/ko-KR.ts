@@ -59,7 +59,8 @@ export default {
   notice: {
     detailTitle: '공지 상세',
     closeAria: '공지 상세 닫기',
-    understood: '확인했습니다'
+    understood: '확인했습니다',
+    dontAutoPopupAgain: '이 공지를 다시 자동 팝업하지 않기'
   },
   giftcard: {
     title: '기프트카드 교환',
@@ -304,7 +305,12 @@ export default {
     mapOnlineStatus: '온라인:',
     mapAvailability: '가용성:',
     mapStatus: '상태:',
-    mapNoNodes: '노드 없음'
+    mapNoNodes: '노드 없음',
+    mapRegions: '서비스 지역',
+    mapZoomIn: '확대',
+    mapZoomOut: '축소',
+    mapResetView: '보기 초기화',
+    mapPartialOnline: '일부 온라인'
   },
   traffic: {
     todayTraffic: '오늘 트래픽',
@@ -391,7 +397,11 @@ export default {
     typeDeposit: '충전',
     accountRecharge: '계정 충전',
     unknownPlan: '알 수 없는 요금제',
-    unknown: '알 수 없음'
+    unknown: '알 수 없음',
+    totalOrders: '전체 주문',
+    totalSpent: '누적 결제액',
+    copyOrderNo: '주문번호 복사',
+    copiedOrderNo: '주문번호가 복사되었습니다'
   },
   invite: {
     loading: '초대 데이터를 불러오는 중...',
@@ -511,6 +521,26 @@ export default {
     subscriptionTitle: '구독 관리',
     resetSubTitle: '구독 링크 초기화',
     resetSubDesc: '초기화하면 기존 구독 링크는 무효화되므로 클라이언트 설정을 업데이트해 주세요.',
-    resetSubBtn: '구독 링크 초기화'
+    resetSubBtn: '구독 링크 초기화',
+    securityDesc: '계정 보호를 위해 비밀번호를 주기적으로 변경하세요. 변경 후 다시 로그인해야 합니다.',
+    notificationDesc: '서비스 만료 및 트래픽 임계값 이메일 알림 설정을 관리합니다.',
+    subscriptionDesc: '구독 주소가 유출된 것으로 의심되면 언제든지 초기화할 수 있습니다.',
+    accountStatusActive: '정상',
+    accountStatusBanned: '정지됨',
+    accountBalance: '계정 잔액',
+    commissionBalance: '추천 수수료',
+    currentPlan: '현재 요금제',
+    noActivePlan: '구독 없음',
+    permanentPlan: '무제한',
+    expiredLabel: '만료됨',
+    expiresAt: '만료일',
+    registeredAt: '가입일',
+    lastLoginAt: '최근 로그인',
+    currentSubUrl: '현재 구독 링크',
+    copySubUrl: '링크 복사',
+    resetConfirmTitle: '구독 링크 초기화 확인',
+    resetConfirmDesc: '초기화하면 기존 구독 링크는 즉시 무효화되며 모든 클라이언트에서 새 링크로 갱신해야 합니다. 계속하시겠습니까?',
+    confirmResetBtn: '초기화 확인',
+    loadingProfile: '프로필 불러오는 중...'
   }
 }

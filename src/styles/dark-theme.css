@@ -39,15 +39,20 @@ html.dark .sidebar {
 }
 
 html.dark .sidebar-header {
-  background: linear-gradient(135deg, rgba(17, 26, 37, 0.92) 0%, rgba(13, 21, 31, 0.88) 100%) !important;
+  background: rgba(15, 23, 33, 0.86) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
 }
 
-html.dark .sidebar-header::after {
-  background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.2) 50%, transparent 100%) !important;
+html.dark .sidebar .logo-section:hover {
+  background: rgba(102, 201, 179, 0.1) !important;
 }
 
 html.dark .sidebar .text-logo-content {
   color: #f8fafc !important;
+}
+
+html.dark .sidebar .logo-section:hover .text-logo-content {
+  color: #7ae0ca !important;
 }
 
 html.dark .sidebar-menu {
@@ -111,7 +116,7 @@ html.dark .collapse-btn-inner:hover {
 html.dark .top-header {
   background: rgba(15, 23, 33, 0.86) !important;
   border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+  box-shadow: none !important;
 }
 
 html.dark .page-title {
@@ -121,14 +126,91 @@ html.dark .page-title {
   color: #f8fafc !important;
 }
 
-html.dark .page-subtitle,
-html.dark .page-breadcrumb,
-html.dark .breadcrumb-current {
+html.dark .page-subtitle {
+  color: #94a3b8 !important;
+}
+
+html.dark .page-breadcrumb {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
   color: #94a3b8 !important;
 }
 
 html.dark .breadcrumb-home {
-  color: #66c9b3 !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .breadcrumb-home:hover {
+  color: #7ae0ca !important;
+}
+
+html.dark .breadcrumb-sep {
+  color: #475569 !important;
+}
+
+html.dark .breadcrumb-group {
+  color: #94a3b8 !important;
+}
+
+html.dark .breadcrumb-current {
+  color: #7cd4c0 !important;
+}
+
+/* 顶部导航栏模式深色适配 */
+html.dark .top-header.is-top-nav-header {
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.dark .top-nav-brand:hover {
+  background: rgba(102, 201, 179, 0.1) !important;
+}
+
+html.dark .top-nav-brand .text-logo-content {
+  color: #f8fafc !important;
+}
+
+html.dark .top-nav-brand:hover .text-logo-content {
+  color: #7ae0ca !important;
+}
+
+html.dark .top-nav-track {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .top-nav-item {
+  color: #94a3b8 !important;
+}
+
+html.dark .top-nav-item .top-nav-icon {
+  color: #64748b !important;
+}
+
+html.dark .top-nav-item:hover {
+  color: #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+html.dark .top-nav-item:hover .top-nav-icon {
+  color: #7cd4c0 !important;
+}
+
+html.dark .top-nav-item.is-active {
+  background: rgba(41, 135, 115, 0.24) !important;
+  border-color: rgba(102, 201, 179, 0.36) !important;
+  color: #8be0cc !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24) !important;
+}
+
+html.dark .top-nav-item.is-active .top-nav-icon {
+  color: #8be0cc !important;
+}
+
+html.dark .user-icon-btn.is-active {
+  background: linear-gradient(135deg, rgba(67, 179, 156, 0.32) 0%, rgba(35, 72, 68, 0.62) 100%) !important;
+  border-color: rgba(102, 201, 179, 0.58) !important;
+  color: #8be0cc !important;
+  box-shadow: 0 4px 14px rgba(67, 179, 156, 0.24) !important;
 }
 
 html.dark .header-btn,
@@ -476,36 +558,78 @@ html.dark .app-version {
   color: #94a3b8 !important;
 }
 
-/* 流量仪表盘暗色底座与统计卡 */
-html.dark .traffic-gauge-container {
-  background: rgba(13, 21, 30, 0.65) !important;
-  border: 1px solid rgba(148, 163, 184, 0.14) !important;
-  box-shadow: none !important;
+/* 流量使用情况（极简精密暗色适配） */
+html.dark .traffic-title-badge {
+  background: rgba(41, 135, 115, 0.2) !important;
+  color: #7cd4c0 !important;
 }
 
-html.dark .gauge-visual,
-html.dark .gauge-container {
-  background: linear-gradient(145deg, rgba(22, 33, 46, 0.92) 0%, rgba(16, 25, 36, 0.92) 100%) !important;
-  border: 1px solid rgba(148, 163, 184, 0.16) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+html.dark .traffic-status-chip.status-normal {
+  background: rgba(41, 135, 115, 0.18) !important;
+  color: #8be0cc !important;
+  border-color: rgba(102, 201, 179, 0.28) !important;
 }
 
-html.dark .gauge-label {
-  color: #cbd5e1 !important;
+html.dark .traffic-status-chip.status-normal .status-dot {
+  background: #66c9b3 !important;
 }
 
-html.dark .gauge-sublabel {
+html.dark .traffic-status-chip.status-warning {
+  background: rgba(217, 119, 6, 0.16) !important;
+  color: #fcd34d !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
+html.dark .traffic-status-chip.status-danger {
+  background: rgba(220, 38, 38, 0.16) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.28) !important;
+}
+
+html.dark .traffic-used-num,
+html.dark .traffic-metric-value {
+  color: #f1f5f9 !important;
+}
+
+html.dark .traffic-divider {
+  color: #475569 !important;
+}
+
+html.dark .traffic-total-num,
+html.dark .traffic-meter-caption,
+html.dark .traffic-metric-label {
   color: #94a3b8 !important;
 }
 
-html.dark .gauge-status {
-  background: rgba(102, 201, 179, 0.16) !important;
-  color: #7ae0ca !important;
-  border: 1px solid rgba(102, 201, 179, 0.28) !important;
+html.dark .traffic-percent-value.status-normal,
+html.dark .traffic-metric-value.is-accent {
+  color: #7cd4c0 !important;
 }
 
-html.dark .gauge-container svg path[stroke='url(#bgGradient)'] {
-  stroke: rgba(148, 163, 184, 0.22) !important;
+html.dark .traffic-percent-value.status-warning {
+  color: #fbbf24 !important;
+}
+
+html.dark .traffic-percent-value.status-danger {
+  color: #f87171 !important;
+}
+
+html.dark .traffic-progress-track {
+  background: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .traffic-metrics-strip {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .traffic-metric-cell + .traffic-metric-cell,
+html.dark .traffic-metric-cell {
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .traffic-metric-label svg {
+  color: #64748b !important;
 }
 
 html.dark .notice-text,
@@ -755,17 +879,151 @@ html.dark .world-map-container .legend-item {
   color: #94a3b8 !important;
 }
 
-html.dark .world-map-container .world-map {
+html.dark .world-map-container .world-map,
+html.dark .world-map-container .world-map.map-stage {
+  border-color: var(--app-dark-border) !important;
+  background-color: #0f1822 !important;
+  background-image: radial-gradient(rgba(124, 212, 192, 0.12) 1px, transparent 1px) !important;
+}
+
+html.dark .world-map-container .map-loading-text {
+  fill: #94a3b8 !important;
+}
+
+html.dark .world-map-container .country {
+  fill: #1c2a38 !important;
+  stroke: #2c3e50 !important;
+}
+
+html.dark .world-map-container .country:hover {
+  fill: #243749 !important;
+  stroke: #3c546b !important;
+}
+
+html.dark .world-map-container .country.online {
+  fill: #298773 !important;
+  stroke: #43b39c !important;
+}
+
+html.dark .world-map-container .country.online:hover {
+  fill: #319c85 !important;
+}
+
+html.dark .world-map-container .country.offline {
+  fill: #d95d5d !important;
+  stroke: #f08a8a !important;
+}
+
+html.dark .world-map-container .country.partial {
+  fill: #d49428 !important;
+  stroke: #ebb554 !important;
+}
+
+html.dark .world-map-container .country.is-focused {
+  stroke: #9be8d7 !important;
+}
+
+html.dark .world-map-container .map-controls {
+  background: rgba(15, 23, 33, 0.9) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36) !important;
+}
+
+html.dark .world-map-container .map-control-btn {
+  color: #cbd5e1 !important;
+}
+
+html.dark .world-map-container .map-control-btn:hover {
+  background: rgba(41, 135, 115, 0.22) !important;
+  color: #8ee5d1 !important;
+}
+
+html.dark .world-map-container .map-control-divider {
+  background: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .world-map-container .regions-panel {
+  background: rgba(13, 20, 29, 0.85) !important;
   border-color: var(--app-dark-border) !important;
 }
 
-html.dark .world-map-container .map-ocean-bg {
-  fill: #0f1822 !important;
+html.dark .world-map-container .regions-summary-bar {
+  border-bottom-color: rgba(148, 163, 184, 0.12) !important;
 }
 
-html.dark .country {
-  fill: #1c2a38 !important;
-  stroke: #2c3e50 !important;
+html.dark .world-map-container .summary-metric {
+  background: rgba(22, 32, 44, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.08) !important;
+}
+
+html.dark .world-map-container .summary-metric-value {
+  color: #f1f5f9 !important;
+}
+
+html.dark .world-map-container .summary-metric-value.is-online {
+  color: #66c9b3 !important;
+}
+
+html.dark .world-map-container .summary-metric-label {
+  color: #94a3b8 !important;
+}
+
+html.dark .world-map-container .region-item {
+  background: rgba(22, 32, 44, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.08) !important;
+}
+
+html.dark .world-map-container .region-item:hover {
+  border-color: rgba(102, 201, 179, 0.32) !important;
+  background: rgba(28, 41, 56, 0.95) !important;
+}
+
+html.dark .world-map-container .region-item.is-active {
+  border-color: #43b39c !important;
+  background: rgba(41, 135, 115, 0.22) !important;
+}
+
+html.dark .world-map-container .region-name {
+  color: #e2e8f0 !important;
+}
+
+html.dark .world-map-container .region-stat.online,
+html.dark .world-map-container .status-online {
+  color: #66c9b3 !important;
+}
+
+html.dark .world-map-container .region-stat.partial,
+html.dark .world-map-container .status-partial {
+  color: #f0b956 !important;
+}
+
+html.dark .world-map-container .region-stat.offline,
+html.dark .world-map-container .status-offline {
+  color: #f38b8b !important;
+}
+
+html.dark .world-map-container .region-bar-track {
+  background: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .world-map-container .country-tooltip {
+  background: rgba(17, 25, 36, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .world-map-container .tooltip-header {
+  border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .world-map-container .country-name,
+html.dark .world-map-container .tooltip-value {
+  color: #f1f5f9 !important;
+}
+
+html.dark .world-map-container .tooltip-label {
+  color: #94a3b8 !important;
 }
 
 html.dark .servers-page .servers-toolbar {
@@ -1217,4 +1475,348 @@ html.dark .user-panel .panel-btn {
   background: rgba(25, 36, 49, 0.85) !important;
   color: #e2e8f0 !important;
 }
+
+/* ---------- 6. 订单管理页深色适配（Orders.vue） ---------- */
+html.dark .orders-page .kpi-card {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%) !important;
+  border-color: var(--app-dark-border) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.dark .orders-page .kpi-card.is-selected {
+  border-color: rgba(102, 201, 179, 0.45) !important;
+  box-shadow: 0 0 0 2px rgba(102, 201, 179, 0.14), 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+}
+
+html.dark .orders-page .kpi-label {
+  color: #94a3b8 !important;
+}
+
+html.dark .orders-page .kpi-value {
+  color: #f1f5f9 !important;
+}
+
+html.dark .orders-page .kpi-value.is-emerald {
+  color: #66c9b3 !important;
+}
+
+html.dark .orders-page .kpi-value.is-amber {
+  color: #f0b956 !important;
+}
+
+html.dark .orders-page .kpi-icon {
+  background: rgba(41, 135, 115, 0.18) !important;
+  color: #7cd4c0 !important;
+}
+
+html.dark .orders-page .kpi-icon.is-amber {
+  background: rgba(217, 154, 43, 0.18) !important;
+  color: #f0b956 !important;
+}
+
+html.dark .orders-page .orders-toolbar {
+  border-bottom-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .orders-page .order-filter-tabs {
+  background: rgba(13, 20, 29, 0.85) !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .orders-page .order-filter-btn {
+  color: #94a3b8 !important;
+}
+
+html.dark .orders-page .order-filter-btn:hover:not(.is-active) {
+  color: #e2e8f0 !important;
+  background: rgba(148, 163, 184, 0.1) !important;
+}
+
+html.dark .orders-page .order-filter-btn.is-active {
+  background: rgba(41, 135, 115, 0.24) !important;
+  border-color: rgba(102, 201, 179, 0.32) !important;
+  color: #a7dfd3 !important;
+}
+
+html.dark .orders-page .filter-count {
+  background: rgba(148, 163, 184, 0.16) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .orders-page .order-filter-btn.is-active .filter-count {
+  background: rgba(102, 201, 179, 0.22) !important;
+  color: #a7dfd3 !important;
+}
+
+html.dark .orders-page .orders-refresh-btn {
+  background: rgba(22, 32, 44, 0.9) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .orders-page .orders-refresh-btn:hover:not(:disabled) {
+  border-color: rgba(102, 201, 179, 0.4) !important;
+  color: #7cd4c0 !important;
+  background: rgba(41, 135, 115, 0.18) !important;
+}
+
+html.dark .orders-page .orders-table tbody tr.order-row:hover {
+  background: rgba(41, 135, 115, 0.08) !important;
+}
+
+html.dark .orders-page .plan-name,
+html.dark .orders-page .amount-main {
+  color: #f1f5f9 !important;
+}
+
+html.dark .orders-page .order-number,
+html.dark .orders-page .time-date {
+  color: #cbd5e1 !important;
+}
+
+html.dark .orders-page .plan-meta,
+html.dark .orders-page .time-clock,
+html.dark .orders-page .pagination-summary {
+  color: #94a3b8 !important;
+}
+
+html.dark .orders-page .amount-sub-tag {
+  color: #66c9b3 !important;
+}
+
+html.dark .orders-page .order-type-pill.type-new,
+html.dark .orders-page .order-type-pill.type-deposit {
+  background: rgba(41, 135, 115, 0.2) !important;
+  color: #7cd4c0 !important;
+}
+
+html.dark .orders-page .order-type-pill.type-renew {
+  background: rgba(59, 130, 246, 0.18) !important;
+  color: #93c5fd !important;
+}
+
+html.dark .orders-page .order-type-pill.type-upgrade {
+  background: rgba(217, 154, 43, 0.2) !important;
+  color: #f0b956 !important;
+}
+
+html.dark .orders-page .order-type-pill.type-reset {
+  background: rgba(139, 92, 246, 0.2) !important;
+  color: #c4b5fd !important;
+}
+
+html.dark .orders-page .status-pill.is-completed,
+html.dark .orders-page .status-pill.is-discounted {
+  background: rgba(41, 135, 115, 0.2) !important;
+  color: #7cd4c0 !important;
+}
+
+html.dark .orders-page .status-pill.is-pending {
+  background: rgba(217, 154, 43, 0.2) !important;
+  color: #f0b956 !important;
+}
+
+html.dark .orders-page .status-pill.is-processing {
+  background: rgba(59, 130, 246, 0.2) !important;
+  color: #93c5fd !important;
+}
+
+html.dark .orders-page .status-pill.is-cancelled {
+  background: rgba(148, 163, 184, 0.14) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .orders-page .orders-pagination {
+  background: rgba(15, 23, 33, 0.85) !important;
+  border-top-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .orders-page .mobile-order-card {
+  background: rgba(22, 32, 44, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .orders-page .mobile-card-meta {
+  border-top-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .orders-page .empty-icon-wrap {
+  background: rgba(30, 41, 59, 0.8) !important;
+  color: #64748b !important;
+}
+
+html.dark .modal-content {
+  background: #131c26 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .modal-header {
+  border-bottom-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .modal-header h3,
+html.dark .detail-item .value,
+html.dark .plan-title,
+html.dark .spec-value,
+html.dark .cost-value,
+html.dark .order-title,
+html.dark .detail-value,
+html.dark .summary-value,
+html.dark .payment-method-name {
+  color: #f1f5f9 !important;
+}
+
+html.dark .modal-footer {
+  background: #101821 !important;
+  border-top-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .detail-item,
+html.dark .plan-detail-card,
+html.dark .cost-breakdown,
+html.dark .order-info-section,
+html.dark .payment-order-info,
+html.dark .payment-info {
+  background: #0e151e !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .payment-method-item {
+  background: #16212e !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .payment-method-item.selected {
+  background: rgba(41, 135, 115, 0.2) !important;
+  border-color: #43b39c !important;
+}
+
+html.dark .cost-value.final-amount,
+html.dark .payment-amount,
+html.dark .amount-value {
+  color: #66c9b3 !important;
+}
+
+/* ---------- 7. 邀请推广页深色适配（Invite.vue） ---------- */
+html.dark .invite-page .commission-banner,
+html.dark .invite-page .stat-card,
+html.dark .invite-page .invite-section-card {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%) !important;
+  border-color: var(--app-dark-border) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.dark .invite-page .commission-banner-icon,
+html.dark .invite-page .stat-icon,
+html.dark .invite-page .section-title-icon,
+html.dark .invite-page .record-icon {
+  background: rgba(41, 135, 115, 0.18) !important;
+  color: #7cd4c0 !important;
+}
+
+html.dark .invite-page .stat-icon.is-amber {
+  background: rgba(217, 154, 43, 0.18) !important;
+  color: #f0b956 !important;
+}
+
+html.dark .invite-page .commission-amount .amount,
+html.dark .invite-page .stat-value,
+html.dark .invite-page .section-title-group h3,
+html.dark .invite-page .code-text,
+html.dark .invite-page .record-source,
+html.dark .invite-page .empty-title {
+  color: #f1f5f9 !important;
+}
+
+html.dark .invite-page .amount-symbol,
+html.dark .invite-page .stat-value.is-emerald,
+html.dark .invite-page .record-amount,
+html.dark .invite-page .balance-amount,
+html.dark .invite-page .amount-highlight {
+  color: #66c9b3 !important;
+}
+
+html.dark .invite-page .commission-label,
+html.dark .invite-page .commission-amount .currency,
+html.dark .invite-page .stat-label,
+html.dark .invite-page .code-meta,
+html.dark .invite-page .empty-tip {
+  color: #94a3b8 !important;
+}
+
+html.dark .invite-page .code-meta-item strong {
+  color: #e2e8f0 !important;
+}
+
+html.dark .invite-page .section-card-header {
+  border-bottom-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .invite-page .section-count-badge,
+html.dark .invite-page .code-status-pill.is-active {
+  background: rgba(41, 135, 115, 0.22) !important;
+  color: #7cd4c0 !important;
+}
+
+html.dark .invite-page .code-status-pill.is-inactive {
+  background: rgba(148, 163, 184, 0.14) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .invite-page .code-card,
+html.dark .invite-page .record-row {
+  background: rgba(13, 20, 29, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .invite-page .code-card:hover,
+html.dark .invite-page .record-row:hover {
+  border-color: rgba(102, 201, 179, 0.34) !important;
+  background: rgba(20, 30, 42, 0.94) !important;
+}
+
+html.dark .invite-page .empty-icon-wrap {
+  background: rgba(30, 41, 59, 0.8) !important;
+  color: #64748b !important;
+}
+
+html.dark .transfer-info,
+html.dark .withdraw-banner {
+  background: rgba(41, 135, 115, 0.14) !important;
+  border-color: rgba(102, 201, 179, 0.24) !important;
+}
+
+html.dark .withdraw-banner-icon {
+  background: rgba(15, 23, 33, 0.85) !important;
+  color: #7cd4c0 !important;
+}
+
+html.dark .withdraw-banner p,
+html.dark .balance-label,
+html.dark .form-label,
+html.dark .transfer-summary {
+  color: #cbd5e1 !important;
+}
+
+html.dark .transfer-note {
+  background: #0e151e !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .confirm-title {
+  color: #f1f5f9 !important;
+}
+
+html.dark .warning-notice {
+  background: rgba(217, 154, 43, 0.12) !important;
+  border-color: rgba(217, 154, 43, 0.28) !important;
+}
+
+html.dark .warning-item {
+  color: #f0b956 !important;
+}
+
+
 

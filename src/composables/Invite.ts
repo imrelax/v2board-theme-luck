@@ -1,6 +1,16 @@
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, type Ref } from 'vue'
+import QRCode from 'qrcode'
 import { useMessage } from '@/composables/useToast'
 import { apiClient } from '@/api/client'
+
+/**
+ * 构造基于当前前端域名的邀请注册链接（History 路由格式，不暴露后端 API 地址）
+ */
+function buildInviteLink(code: string): string {
+  const normalizedCode = String(code || '').trim()
+  if (!normalizedCode) return ''
+  return `${window.location.origin}/register?code=${encodeURIComponent(normalizedCode)}`
+}
 
 /**
  * 邀请功能组合式函数
@@ -15,14 +25,14 @@ export function useInvite() {
   const recordFilter = ref('all')
   const showQRModal = ref(false)
   const qrCodeData = ref('')
+  const qrCodeImageUrl = ref('')
 
   const message = useMessage()
 
   // 邀请链接
   const inviteLink = computed(() => {
     if (inviteCodes.value.length > 0) {
-      const code = inviteCodes.value[0].code
-      return `${window.location.origin}/#/register?code=${code}`
+      return buildInviteLink(inviteCodes.value[0].code)
     }
     return ''
   })
@@ -240,7 +250,8 @@ export function useInvite() {
   }
 
   const copyInviteLink = async (code: string) => {
-    const link = `${window.location.origin}/#/register?code=${code}`
+    const link = buildInviteLink(code)
+    if (!link) return
     try {
       await navigator.clipboard.writeText(link)
       message.success('邀请链接复制成功')
@@ -264,7 +275,7 @@ export function useInvite() {
     window.open(`https://connect.qq.com/widget/shareqq/index.html?url=${url}&title=${title}`)
   }
 
-  const generateQRCode = (code?: string) => {
+  const generateQRCode = async (code?: string) => {
     // 如果传入了邀请码，使用该邀请码生成链接，否则使用第一个邀请码
     const inviteCode = code || (inviteCodes.value.length > 0 ? inviteCodes.value[0].code : '')
     if (!inviteCode) {
@@ -272,18 +283,39 @@ export function useInvite() {
       return
     }
 
-    const link = `${window.location.origin}/#/register?code=${inviteCode}`
-    // 使用更稳定的二维码生成服务
-    const qrUrl = `https://qr-server.com/api/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(link)}&format=png&ecc=M`
-    qrCodeData.value = link // 存储链接而不是二维码URL，让前端组件处理二维码生成
+    const link = buildInviteLink(inviteCode)
+    qrCodeData.value = link
+    qrCodeImageUrl.value = ''
     showQRModal.value = true
+
+    try {
+      // 纯本地生成二维码 DataURL，避免将站点链接发送给第三方接口
+      qrCodeImageUrl.value = await QRCode.toDataURL(link, {
+        width: 300,
+        margin: 2,
+        color: {
+          dark: '#0f172a',
+          light: '#ffffff'
+        },
+        errorCorrectionLevel: 'M'
+      })
+    } catch (error) {
+      console.error('本地生成二维码失败:', error)
+      message.error('二维码生成失败，请稍后重试')
+    }
   }
 
   const downloadQRCode = () => {
+    if (!qrCodeImageUrl.value) {
+      message.error('二维码尚未生成完成，请稍后重试')
+      return
+    }
     const link = document.createElement('a')
-    link.href = qrCodeData.value
+    link.href = qrCodeImageUrl.value
     link.download = 'invite-qrcode.png'
+    document.body.appendChild(link)
     link.click()
+    document.body.removeChild(link)
   }
 
   // 佣金划转
@@ -352,22 +384,14 @@ export function useInvite() {
     }
   }
 
-  // 二维码相关函数
-  const getQRCodeUrl = (link: string) => {
-    if (!link) return ''
-    // 使用多个二维码服务作为备选
-    return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(link)}&format=png&ecc=M`
+  // 二维码相关函数（直接返回本地生成的 DataURL，避免外部服务泄露或不可用）
+  const getQRCodeUrl = (_link: string) => {
+    return qrCodeImageUrl.value
   }
 
-  const handleQRError = (event: Event, qrCodeData: string, message: any) => {
-    const img = event.target as HTMLImageElement
-    // 如果第一个服务失败，尝试备用服务
-    if (img.src.includes('qrserver.com')) {
-      img.src = `https://chart.googleapis.com/chart?chs=300x300&cht=qr&chl=${encodeURIComponent(qrCodeData)}&choe=UTF-8`
-    } else {
-      console.error('二维码生成失败')
-      message.error('二维码生成失败，请稍后重试')
-    }
+  const handleQRError = (_event: Event, _qrCodeData: string, msg: any) => {
+    console.error('二维码渲染失败')
+    msg?.error?.('二维码加载失败，请稍后重试')
   }
 
   // 划转相关方法

@@ -1,7 +1,14 @@
 <template>
-  <div class="dashboard-app" :style="{ '--sidebar-width': collapsed ? '80px' : '280px', '--header-height': '72px' }">
-    <!-- 侧边栏 -->
-    <div class="sidebar" :class="{ 'collapsed': collapsed }">
+  <div
+    class="dashboard-app"
+    :class="{ 'layout-top': isTopNavMode }"
+    :style="{
+      '--sidebar-width': isTopNavMode ? '0px' : (collapsed ? '80px' : '280px'),
+      '--header-height': isTopNavMode ? '72px' : '76px'
+    }"
+  >
+    <!-- 侧边栏（仅左侧导航栏模式显示） -->
+    <div v-if="!isTopNavMode" class="sidebar" :class="{ 'collapsed': collapsed }">
       <!-- 侧边栏头部 - 极简设计 -->
       <div class="sidebar-header">
         <div class="sidebar-header-content">
@@ -99,24 +106,84 @@
     <!-- 主要内容区域 -->
     <div class="main-area">
       <!-- 顶部导航栏 -->
-      <div class="top-header">
-        <div class="header-content">
-          <div class="header-left">
+      <div class="top-header" :class="{ 'is-top-nav-header': isTopNavMode }">
+        <div class="header-content" :class="{ 'is-top-nav': isTopNavMode }">
+          <!-- 顶部导航栏模式：左侧品牌 Logo + 中间水平菜单 -->
+          <template v-if="isTopNavMode">
+            <div class="top-nav-brand" @click="handleLogoClick">
+              <img
+                v-if="logoInfo.isImage"
+                :src="logoInfo.imageUrl"
+                :alt="appTitle"
+                :style="{
+                  height: Math.min(logoInfo.size, 36) + 'px',
+                  width: 'auto',
+                  maxWidth: '180px'
+                }"
+                @error="handleImageError"
+                @load="handleImageLoad"
+                class="logo-img top-brand-img"
+              />
+              <div v-else class="text-logo">
+                <div
+                  class="text-logo-content"
+                  :style="{
+                    fontSize: Math.min(logoInfo.size, 24) + 'px',
+                    fontWeight: 700
+                  }"
+                >{{ logoInfo.text }}</div>
+              </div>
+            </div>
+
+            <nav class="top-nav-menu" :aria-label="tString('navigation.home')">
+              <div class="top-nav-track">
+                <button
+                  v-for="item in topNavItems"
+                  :key="item.key"
+                  type="button"
+                  class="top-nav-item"
+                  :class="{ 'is-active': isNavItemActive(item.key) }"
+                  @click="handleMenuClick(item)"
+                >
+                  <span class="top-nav-icon">
+                    <component :is="item.icon" />
+                  </span>
+                  <span class="top-nav-label">{{ item.label }}</span>
+                </button>
+              </div>
+            </nav>
+          </template>
+
+          <!-- 左侧导航栏模式：顶栏左侧页面标题与胶囊面包屑 -->
+          <div v-else class="header-left">
             <div class="ios-page-header">
               <div class="page-title-container">
-                <h1 class="page-title">{{ currentPageTitle }}</h1>
-                <div class="page-subtitle">{{ currentPageSubtitle }}</div>
-                <div class="page-breadcrumb">
-                  <span class="breadcrumb-home" @click="router.push({ name: 'Dashboard' })">
-                    {{ tString('navigation.home') }}
-                  </span>
-                  <span class="breadcrumb-chevron">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                      <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                  </span>
-                  <span class="breadcrumb-current">{{ currentPageTitle }}</span>
+                <div class="page-title-row">
+                  <h1 class="page-title">{{ currentPageTitle }}</h1>
+                  <nav class="page-breadcrumb" :aria-label="tString('navigation.home')">
+                    <button
+                      type="button"
+                      class="breadcrumb-home"
+                      :class="{ 'is-current': route.name === 'Dashboard' }"
+                      @click="router.push({ name: 'Dashboard' })"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10.5L12 3l9 7.5" />
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5" />
+                      </svg>
+                      <span>{{ tString('navigation.home') }}</span>
+                    </button>
+                    <span class="breadcrumb-sep" aria-hidden="true">/</span>
+                    <span :class="route.name === 'Dashboard' ? 'breadcrumb-current' : 'breadcrumb-group'">
+                      {{ currentPageGroup }}
+                    </span>
+                    <template v-if="route.name !== 'Dashboard'">
+                      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+                      <span class="breadcrumb-current">{{ currentPageTitle }}</span>
+                    </template>
+                  </nav>
                 </div>
+                <p v-if="currentPageSubtitle" class="page-subtitle">{{ currentPageSubtitle }}</p>
               </div>
             </div>
           </div>
@@ -169,6 +236,7 @@
                 <button
                   type="button"
                   class="header-btn user-icon-btn"
+                  :class="{ 'is-active': route.name === 'Profile' }"
                   :aria-label="authStore.user?.email || tString('navigation.profile')"
                   @click="showUserDropdown = !showUserDropdown; showUserTooltip = false"
                 >
@@ -287,12 +355,16 @@ import {
 } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
 import { generateAvatar } from '@/utils/avatarGenerator'
-import { getLogoConfig } from '@/utils/configLoader'
+import { getLogoConfig, getLayoutMode, getGlobalConfig, type LayoutMode } from '@/utils/configLoader'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 const { tString } = useGlobalI18n()
+
+// 桌面端导航布局模式（由配置文件 LAYOUT.MODE 控制：sidebar | top）
+const layoutMode = ref<LayoutMode>(getLayoutMode())
+const isTopNavMode = computed(() => layoutMode.value === 'top')
 
 // 侧边栏折叠状态
 const collapsed = ref(false)
@@ -393,11 +465,20 @@ const handleLogoClick = () => {
     } else {
       window.location.href = logoConfig.value.CLICK_URL
     }
+    return
+  }
+  if (route.name !== 'Dashboard') {
+    router.push({ name: 'Dashboard' })
   }
 }
 
-// 当前激活的菜单项
-const activeKey = computed(() => route.name as string)
+// 当前激活的菜单项（兼容子路由高亮，例如购买套餐详情归属套餐列表）
+const activeKey = computed(() => {
+  const name = route.name as string
+  return name === 'PurchasePlan' ? 'Plans' : name
+})
+
+const isNavItemActive = (key: string) => activeKey.value === key
 
 // 礼品卡功能是否启用
 const isGiftcardEnabled = computed(() => {
@@ -457,56 +538,71 @@ const userRole = computed(() => {
   return '用户'
 })
 
-// iOS风格页面信息系统（响应多语言切换）
+// 页面标题、副标题与所属分组（响应多语言切换）
 const pageConfig = computed(() => {
-  const configMap: Record<string, { title: string, subtitle: string }> = {
+  const configMap: Record<string, { title: string; subtitle: string; group: string }> = {
     'Dashboard': {
       title: tString('sidebar.menu.dashboard'),
-      subtitle: tString('dashboard.accountOverviewDesc')
+      subtitle: tString('dashboard.accountOverviewDesc'),
+      group: tString('sidebar.groups.overview')
     },
     'Plans': {
       title: tString('sidebar.menu.plans'),
-      subtitle: tString('plans.subtitle')
+      subtitle: tString('plans.subtitle'),
+      group: tString('sidebar.groups.services')
     },
     'PurchasePlan': {
       title: tString('sidebar.menu.plans'),
-      subtitle: tString('plans.subtitle')
+      subtitle: tString('plans.subtitle'),
+      group: tString('sidebar.groups.services')
     },
     'Servers': {
       title: tString('sidebar.menu.servers'),
-      subtitle: tString('servers.description')
+      subtitle: tString('servers.description'),
+      group: tString('sidebar.groups.services')
     },
     'Orders': {
       title: tString('sidebar.menu.orders'),
-      subtitle: tString('orders.description')
+      subtitle: tString('orders.description'),
+      group: tString('sidebar.groups.commerce')
     },
     'Tickets': {
       title: tString('sidebar.menu.tickets'),
-      subtitle: tString('tickets.description')
+      subtitle: tString('tickets.description'),
+      group: tString('sidebar.groups.support')
     },
     'TrafficDetails': {
       title: tString('sidebar.menu.traffic'),
-      subtitle: tString('trafficStats.description')
+      subtitle: tString('trafficStats.description'),
+      group: tString('sidebar.groups.services')
     },
     'Invite': {
       title: tString('sidebar.menu.invite'),
-      subtitle: tString('invite.description')
+      subtitle: tString('invite.description'),
+      group: tString('sidebar.groups.commerce')
     },
     'Profile': {
       title: tString('sidebar.menu.profile'),
-      subtitle: tString('profile.description')
+      subtitle: tString('profile.description'),
+      group: tString('sidebar.groups.account')
     },
     'Docs': {
       title: tString('sidebar.menu.documents'),
-      subtitle: tString('documents.description')
+      subtitle: tString('documents.description'),
+      group: tString('sidebar.groups.support')
     }
   }
 
-  return configMap[route.name as string] || { title: tString('sidebar.menu.dashboard'), subtitle: '' }
+  return configMap[route.name as string] || {
+    title: tString('sidebar.menu.dashboard'),
+    subtitle: '',
+    group: tString('sidebar.groups.overview')
+  }
 })
 
 const currentPageTitle = computed(() => pageConfig.value.title)
 const currentPageSubtitle = computed(() => pageConfig.value.subtitle)
+const currentPageGroup = computed(() => pageConfig.value.group)
 
 // 切换语言或路由时同步更新浏览器标签页标题
 watch([currentPageTitle, appTitle], ([title, site]) => {
@@ -589,6 +685,28 @@ const menuGroups = computed(() => [
     ]
   }
 ])
+
+// 顶部导航栏模式下的水平导航项（复用功能开关与套餐权限，个人资料已收纳至右上角用户菜单）
+const topNavItems = computed(() => {
+  return menuGroups.value
+    .flatMap(group => group.items)
+    .filter(item => {
+      if (item.key === 'Profile') return false
+      if (item.key === 'Invite' && !isInviteEnabled.value) return false
+      if (item.key === 'Tickets' && !isTicketEnabled.value) return false
+      if (item.key === 'TrafficDetails' && !isTrafficDetailsEnabled.value) return false
+      return true
+    })
+})
+
+onMounted(async () => {
+  try {
+    const cfg = await getGlobalConfig()
+    layoutMode.value = getLayoutMode(cfg)
+  } catch {
+    layoutMode.value = getLayoutMode()
+  }
+})
 
 // 扁平菜单选项已移除，不再需要
 
@@ -754,42 +872,30 @@ onMounted(() => {
   right: 44px; /* 工具提示位置调整 */
 }
 
-/* 极简设计 - 侧边栏头部 - 淡雅背景，柔和分隔线 */
+/* 侧边栏头部 - 与右侧顶栏严格共享 --header-height，保持 1px 底线像素级贯通 */
 .sidebar-header {
-  padding: 16px 24px;
+  height: var(--header-height);
+  min-height: var(--header-height);
+  flex-shrink: 0;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-bottom: none;  /* 移除硬边框 */
-  background: linear-gradient(135deg,
-    rgba(252, 253, 254, 0.85) 0%,     /* 极淡的暖白色 */
-    rgba(249, 250, 251, 0.80) 100%);  /* 淡雅的灰白色 */
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  background: #ffffff;
   position: relative;
-  min-height: 80px;
+}
+
+.sidebar.collapsed .sidebar-header {
+  padding: 0 10px;
 }
 
 .sidebar-header-content {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
   width: 100%;
-}
-
-.sidebar-header::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 32px;  /* 增加左右边距，让分隔线更短更柔和 */
-  right: 32px;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(148, 163, 184, 0.15) 20%,  /* 更淡的颜色 */
-    rgba(148, 163, 184, 0.08) 50%,  /* 中间最淡 */
-    rgba(148, 163, 184, 0.15) 80%,
-    transparent 100%);  /* 更柔和的渐变 */
-  border-radius: 1px;  /* 圆润的分隔线 */
+  height: 100%;
 }
 
 /* 极简Logo区域设计 */
@@ -798,28 +904,30 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.3s ease;
-  padding: 12px;
-  border-radius: 16px;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  padding: 6px 14px;
+  max-height: calc(var(--header-height) - 18px);
+  border-radius: 12px;
   position: relative;
 }
 
 .logo-section:hover {
   transform: translateY(-1px);
-  background: rgba(102, 201, 179, 0.08);
+  background: rgba(41, 135, 115, 0.07);
 }
 
 /* 极简Logo图片样式 */
 .logo-img {
+  max-height: calc(var(--header-height) - 30px);
   object-fit: contain;
   border-radius: 8px;
-  transition: all 0.3s ease;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.1));
+  transition: all 0.25s ease;
+  filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.08));
 }
 
 .logo-section:hover .logo-img {
   transform: scale(1.02);
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.12));
 }
 
 /* 收缩状态的完整APP标题 */
@@ -829,14 +937,14 @@ onMounted(() => {
   justify-content: center;
   transition: all 0.3s ease;
   width: 100%;
-  padding: 0 8px;
+  padding: 0 4px;
 }
 
 .app-title-full {
-  background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%);
-  color: white;
-  padding: 8px 12px;
-  border-radius: 12px;
+  background: linear-gradient(135deg, #298773 0%, #1f6b5b 100%);
+  color: #ffffff;
+  padding: 7px 10px;
+  border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
@@ -846,28 +954,22 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  box-shadow:
-    0 2px 8px rgba(0, 122, 255, 0.25),
-    0 1px 3px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 8px rgba(41, 135, 115, 0.24);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .logo-section:hover .app-title-full {
-  transform: scale(1.02) translateY(-1px);
-  box-shadow:
-    0 4px 16px rgba(0, 122, 255, 0.35),
-    0 2px 6px rgba(0, 0, 0, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(41, 135, 115, 0.32);
 }
 
 /* 侧边栏收缩状态下的Logo区域优化 */
 .sidebar.collapsed .logo-section {
-  padding: 8px;
-  border-radius: 12px;
+  padding: 6px;
+  border-radius: 10px;
 }
 
 /* 文字Logo样式 */
@@ -875,22 +977,21 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
 }
 
 .text-logo-content {
-  color: #1d1d1f;
-  transition: all 0.3s ease;
-  letter-spacing: -0.5px;
-
-  /* iOS风格的文字渲染 */
+  color: #111827;
+  line-height: 1.1;
+  transition: color 0.2s ease, transform 0.2s ease;
+  letter-spacing: -0.025em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
 .logo-section:hover .text-logo-content {
-  transform: scale(1.02) translateY(-1px);
+  color: #1f6b5b;
 }
 
 /* 极简默认图标设计 */
@@ -1030,8 +1131,9 @@ onMounted(() => {
 /* 响应式设计 - 移动端优化 */
 @media (max-width: 768px) {
   .sidebar-header {
-    padding: 14px 20px;
-    min-height: 70px;
+    padding: 0 16px;
+    height: var(--header-height);
+    min-height: var(--header-height);
   }
 
   .sidebar-header-content {
@@ -1373,119 +1475,330 @@ onMounted(() => {
   box-sizing: border-box;
 }
 
-/* 顶部导航栏 - 干净纯白表面与柔和细底线 */
+.dashboard-app.layout-top {
+  --top-content-max-width: 1440px;
+  --top-content-gutter: clamp(20px, 2.4vw, 32px);
+  flex-direction: column;
+}
+
+.dashboard-app.layout-top .main-area {
+  width: 100%;
+}
+
+/* 顶部导航栏 - 与左侧 .sidebar-header 严格同高同底线，无缝贯通 */
 .top-header {
+  height: var(--header-height);
+  min-height: var(--header-height);
+  flex-shrink: 0;
   background: #ffffff;
   border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.02);
   position: relative;
   z-index: 100;
 }
 
+.top-header.is-top-nav-header {
+  box-shadow: 0 1px 8px rgba(15, 23, 42, 0.03);
+}
+
 .header-content {
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: clamp(12px, 1.5vw, 20px) clamp(20px, 3vw, 40px);
-  min-height: clamp(60px, 5vh, 72px);
+  gap: 20px;
+  padding: 0 clamp(20px, 3vw, 36px);
 }
 
-/* iOS风格页面标题系统 */
+.header-content.is-top-nav {
+  width: 100%;
+  max-width: calc(var(--top-content-max-width) + var(--top-content-gutter) * 2);
+  margin: 0 auto;
+  gap: 16px;
+  padding: 0 var(--top-content-gutter);
+}
+
+.top-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 6px 10px;
+  margin-left: -6px;
+  border-radius: 12px;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.top-nav-brand:hover {
+  background: rgba(41, 135, 115, 0.07);
+}
+
+.top-nav-brand:hover .text-logo-content {
+  color: #1f6b5b;
+}
+
+.top-brand-img {
+  max-height: 36px;
+  object-fit: contain;
+}
+
+.top-nav-menu {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.top-nav-menu::-webkit-scrollbar {
+  display: none;
+}
+
+.top-nav-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f4f8f6;
+  border: 1px solid #e5eeea;
+  max-width: 100%;
+}
+
+.top-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.top-nav-item:hover {
+  color: #1f6b5b;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.top-nav-item.is-active {
+  background: #ffffff;
+  color: #1f6b5b;
+  font-weight: 600;
+  border-color: rgba(41, 135, 115, 0.22);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.top-nav-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  flex-shrink: 0;
+  transition: color 0.18s ease;
+}
+
+.top-nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.top-nav-item:hover .top-nav-icon,
+.top-nav-item.is-active .top-nav-icon {
+  color: #298773;
+}
+
+.top-nav-label {
+  line-height: 1.25;
+}
+
+.dashboard-app.layout-top .ios-content-container {
+  padding: clamp(20px, 2vw, 28px) var(--top-content-gutter) 36px;
+}
+
+.dashboard-app.layout-top .content-wrapper {
+  max-width: var(--top-content-max-width);
+  margin: 0 auto;
+}
+
+.user-icon-btn.is-active {
+  background: linear-gradient(135deg, rgba(41, 135, 115, 0.16) 0%, rgba(102, 201, 179, 0.24) 100%);
+  border-color: rgba(41, 135, 115, 0.45);
+  color: #1f6b5b;
+  box-shadow: 0 3px 10px rgba(41, 135, 115, 0.16);
+}
+
+@media (max-width: 1280px) {
+  .top-nav-item {
+    padding: 7px 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .top-nav-menu {
+    justify-content: flex-start;
+  }
+}
+
+.header-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.header-right {
+  flex-shrink: 0;
+}
+
+/* 页面标题与精致胶囊面包屑 */
 .ios-page-header {
   display: flex;
   align-items: center;
-  animation: pageHeaderSlideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  min-width: 0;
+  animation: pageHeaderSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .page-title-container {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .page-title {
-  font-size: 32px;
+  font-size: 20px;
   font-weight: 700;
-  color: #1d1d1f;
+  color: #111827;
   margin: 0;
-  line-height: 1.125;
-  letter-spacing: -0.022em;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
-  background: linear-gradient(135deg, #1d1d1f 0%, #424245 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  white-space: nowrap;
+  flex-shrink: 0;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .page-subtitle {
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 400;
-  color: #86868b;
+  color: #6b7280;
   margin: 0;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  opacity: 0.9;
 }
 
 .page-breadcrumb {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: #f4f8f6;
+  border: 1px solid #e4eeea;
   font-size: 12px;
-  font-weight: 400;
-  color: #86868b;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #6b7280;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
-  margin-top: 2px;
-  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
 }
 
 .breadcrumb-home {
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #007aff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: #5c706a;
+  font-size: 12px;
   font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.breadcrumb-home svg {
+  width: 12.5px;
+  height: 12.5px;
+  flex-shrink: 0;
 }
 
 .breadcrumb-home:hover {
-  background: rgba(0, 122, 255, 0.08);
-  color: #0056cc;
-  transform: scale(1.02);
+  color: #1f6b5b;
 }
 
-.breadcrumb-chevron {
-  display: flex;
-  align-items: center;
-  color: #d1d1d6;
-  margin: 0 2px;
+.breadcrumb-home.is-current {
+  cursor: default;
+  color: #5c706a;
 }
 
-.breadcrumb-chevron svg {
-  width: 12px;
-  height: 12px;
+.breadcrumb-sep {
+  color: #c2d1cc;
+  font-size: 11px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.breadcrumb-group {
+  color: #6b7280;
+  flex-shrink: 0;
 }
 
 .breadcrumb-current {
-  color: #1d1d1f;
-  font-weight: 500;
+  color: #1f6b5b;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* iOS风格页面切换动画 */
+@media (max-width: 960px) {
+  .page-breadcrumb {
+    display: none;
+  }
+}
+
+/* 页面标题切换动画 */
 @keyframes pageHeaderSlideIn {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -1907,8 +2220,8 @@ onMounted(() => {
 
   /* 移动端使用单独模板，此处保留基础样式 */
   .header-content {
-    padding: 16px 20px !important;
-    min-height: 64px !important;
+    padding: 0 20px !important;
+    height: 100% !important;
   }
 }
 

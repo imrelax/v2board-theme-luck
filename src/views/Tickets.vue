@@ -1,6 +1,13 @@
 <template>
   <div class="tickets-page">
-    <n-card :title="tString('app.tickets.title')">
+    <!-- 首屏内容区居中加载状态 -->
+    <div v-if="initialLoading" class="page-loading-state">
+      <n-spin size="large">
+        <template #description>{{ tString('app.common.loading') }}</template>
+      </n-spin>
+    </div>
+
+    <n-card v-else :title="tString('app.tickets.title')">
       <template #header-extra>
         <n-space>
           <AppButton variant="primary" size="md" @click="showCreateModal = true">
@@ -53,7 +60,8 @@ const { tString } = useGlobalI18n()
 const message = useMessage()
 
 // 状态
-const loading = ref(false)
+const initialLoading = ref(true)
+const loading = ref(true)
 const tickets = ref<Ticket[]>([])
 const showCreateModal = ref(false)
 const showDetailModal = ref(false)
@@ -317,6 +325,7 @@ const loadTickets = async () => {
     console.error('加载工单失败:', error)
   } finally {
     loading.value = false
+    initialLoading.value = false
   }
 }
 
@@ -351,7 +360,28 @@ const closeTicket = async (ticket: Ticket) => {
 
 <style scoped>
 .tickets-page {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   padding: 0;
+}
+
+.page-loading-state {
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tickets-page :deep(.n-card) {
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
 }
 
 .tickets-table {
