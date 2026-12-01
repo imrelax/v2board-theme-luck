@@ -8,6 +8,8 @@ dist-ssr/
 .env
 .env.local
 .env.*.local
+config.local.json
+server/config.json
 .serena/
 .codegraph/
 *.code-workspace

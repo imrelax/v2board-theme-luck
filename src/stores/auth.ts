@@ -4,6 +4,7 @@ import { apiClient, type LoginRequest, type UserInfo } from '@/api/client'
 
 const TOKEN_KEY = 'v2board_token'
 const USER_KEY = 'v2board_user'
+const AUTH_VERIFY_TTL = 5 * 60 * 1000 // 5 分钟内不重复请求 checkLogin
 
 export const useAuthStore = defineStore('auth', () => {
   // 状态
@@ -11,6 +12,8 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserInfo | null>(null)
   const isLoading = ref(false)
   const rememberMe = ref(false)
+  const lastVerifiedAt = ref<number>(0)
+  let pendingCheckPromise: Promise<boolean> | null = null
 
   // 根据当前登录模式选择持久化位置：勾选“记住我”用 localStorage，否则用 sessionStorage（关闭浏览器自动失效）
   const getActiveStorage = (): Storage => {
@@ -129,6 +132,7 @@ export const useAuthStore = defineStore('auth', () => {
       const userInfo = await apiClient.getUserInfo()
       user.value = userInfo
       persistUser(userInfo)
+      lastVerifiedAt.value = Date.now()
     } catch (error: any) {
       console.error('获取用户信息失败:', error)
 
@@ -160,35 +164,57 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // 检查登录状态
-  const checkAuth = async (): Promise<boolean> => {
+  // 判断当前是否需要向服务端复验登录态
+  const needsVerification = (): boolean => {
+    if (!token.value) return false
+    if (!user.value) return true
+    return Date.now() - lastVerifiedAt.value > AUTH_VERIFY_TTL
+  }
+
+  // 检查登录状态（支持 TTL 缓存与并发去重）
+  const checkAuth = async (force = false): Promise<boolean> => {
     if (!token.value) return false
 
-    try {
-      const isValid = await apiClient.checkLogin()
-      if (!isValid) {
-        console.log('🔒 Token验证失败，执行登出')
-        logout()
-        return false
-      }
-
-      // 如果没有用户信息，尝试获取
-      if (!user.value) {
-        await fetchUserInfo()
-      }
-
+    if (!force && user.value && Date.now() - lastVerifiedAt.value <= AUTH_VERIFY_TTL) {
       return true
-    } catch (error: any) {
-      console.error('检查登录状态失败:', error)
-
-      // 如果是401或403错误，说明token已过期
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        console.log('🔒 Token已过期或无效，执行登出')
-        logout()
-      }
-
-      return false
     }
+
+    if (pendingCheckPromise) {
+      return pendingCheckPromise
+    }
+
+    pendingCheckPromise = (async () => {
+      try {
+        const isValid = await apiClient.checkLogin()
+        if (!isValid) {
+          console.log('🔒 Token验证失败，执行登出')
+          logout()
+          return false
+        }
+
+        // 如果没有用户信息，尝试获取
+        if (!user.value) {
+          await fetchUserInfo()
+        }
+
+        lastVerifiedAt.value = Date.now()
+        return true
+      } catch (error: any) {
+        console.error('检查登录状态失败:', error)
+
+        // 如果是401或403错误，说明token已过期
+        if (error.response?.status === 401 || error.response?.status === 403) {
+          console.log('🔒 Token已过期或无效，执行登出')
+          logout()
+        }
+
+        return false
+      } finally {
+        pendingCheckPromise = null
+      }
+    })()
+
+    return pendingCheckPromise
   }
 
   // 登出（同时清理 localStorage 与 sessionStorage）
@@ -196,6 +222,8 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = ''
     user.value = null
     rememberMe.value = false
+    lastVerifiedAt.value = 0
+    pendingCheckPromise = null
 
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
@@ -224,6 +252,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     fetchUserInfo,
-    checkAuth
+    checkAuth,
+    needsVerification
   }
 })

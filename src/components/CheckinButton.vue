@@ -24,26 +24,26 @@
       <div v-if="loading" class="tooltip-loading">
         <div class="tooltip-header">
           <span class="tooltip-icon">⏳</span>
-          <span class="tooltip-title">加载中...</span>
+          <span class="tooltip-title">{{ tString('app.checkin.loading') }}</span>
         </div>
       </div>
 
       <div v-else-if="checkinStatus?.today_checked" class="tooltip-success">
         <div class="tooltip-header">
           <span class="tooltip-icon">✅</span>
-          <span class="tooltip-title">今日已签到</span>
+          <span class="tooltip-title">{{ tString('app.checkin.checkedInToday') }}</span>
         </div>
         <div class="tooltip-content">
           <div class="tooltip-item">
-            <span class="tooltip-label">连续签到：</span>
-            <span class="tooltip-value">{{ checkinStatus.consecutive_days }} 天</span>
+            <span class="tooltip-label">{{ tString('app.checkin.consecutiveDays') }}</span>
+            <span class="tooltip-value">{{ checkinStatus.consecutive_days }} {{ tString('app.common.daysUnit') }}</span>
           </div>
           <div class="tooltip-item">
-            <span class="tooltip-label">总签到：</span>
-            <span class="tooltip-value">{{ checkinStatus.total_days }} 天</span>
+            <span class="tooltip-label">{{ tString('app.checkin.totalCheckins') }}</span>
+            <span class="tooltip-value">{{ checkinStatus.total_days }} {{ tString('app.common.daysUnit') }}</span>
           </div>
           <div class="tooltip-item">
-            <span class="tooltip-label">总获得：</span>
+            <span class="tooltip-label">{{ tString('app.checkin.totalEarned') }}</span>
             <span class="tooltip-value highlight">{{ formatTraffic(checkinStatus.total_traffic || 0) }}</span>
           </div>
         </div>
@@ -52,15 +52,15 @@
       <div v-else class="tooltip-info">
         <div class="tooltip-header">
           <span class="tooltip-icon">🎁</span>
-          <span class="tooltip-title">每日签到奖励</span>
+          <span class="tooltip-title">{{ tString('app.checkin.dailyRewardTitle') }}</span>
         </div>
         <div class="tooltip-content">
           <div class="tooltip-item">
-            <span class="tooltip-label">奖励模式：</span>
-            <span class="tooltip-value">{{ checkinConfig?.reward_mode === 'random' ? '随机奖励' : '固定奖励' }}</span>
+            <span class="tooltip-label">{{ tString('app.checkin.rewardMode') }}</span>
+            <span class="tooltip-value">{{ checkinConfig?.reward_mode === 'random' ? tString('app.checkin.randomReward') : tString('app.checkin.fixedReward') }}</span>
           </div>
           <div class="tooltip-item">
-            <span class="tooltip-label">流量奖励：</span>
+            <span class="tooltip-label">{{ tString('app.checkin.trafficReward') }}</span>
             <span v-if="checkinConfig?.reward_mode === 'random'" class="tooltip-value highlight">
               {{ formatTraffic(checkinConfig.min_traffic || 0) }} ~ {{ formatTraffic(checkinConfig.max_traffic || 0) }}
             </span>
@@ -69,8 +69,8 @@
             </span>
           </div>
           <div v-if="checkinConfig?.consecutive_bonus && checkinConfig?.reward_mode !== 'random'" class="tooltip-item">
-            <span class="tooltip-label">连续奖励：</span>
-            <span class="tooltip-value">{{ checkinConfig.consecutive_days }}天额外{{ formatTraffic(checkinConfig.consecutive_bonus) }}</span>
+            <span class="tooltip-label">{{ tString('app.checkin.streakReward') }}</span>
+            <span class="tooltip-value">{{ tString('app.checkin.streakExtra', { days: checkinConfig.consecutive_days, amount: formatTraffic(checkinConfig.consecutive_bonus) }) }}</span>
           </div>
         </div>
       </div>
@@ -85,6 +85,7 @@ import { NTooltip,
 } from 'naive-ui'
 import { useMessage } from '@/composables/useToast'
 import { apiClient, type CheckinStatus, type CheckinConfig } from '@/api/client'
+import { useGlobalI18n } from '@/i18n'
 
 // 响应式数据
 const loading = ref(false)
@@ -94,13 +95,14 @@ const checkinConfig = ref<CheckinConfig | null>(null)
 const showTooltip = ref(false)
 
 const message = useMessage()
+const { tString } = useGlobalI18n()
 
 // 计算属性
 const buttonText = computed(() => {
-  if (checkinLoading.value) return '签到中'
-  if (loading.value) return '加载中'
-  if (checkinStatus.value?.today_checked) return '已签到'
-  return '签到'
+  if (checkinLoading.value) return tString('app.common.processing')
+  if (loading.value) return tString('app.checkin.loading')
+  if (checkinStatus.value?.today_checked) return tString('app.checkin.checkedInToday')
+  return tString('app.checkin.checkinBtn')
 })
 
 // 格式化流量显示

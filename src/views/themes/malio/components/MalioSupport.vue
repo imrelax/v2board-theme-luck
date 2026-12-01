@@ -73,7 +73,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { getGlobalConfig, getContactConfig, type AppConfig } from '@/utils/configLoader'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 const { tString } = useGlobalI18n()
 const config = ref<AppConfig | null>(null)

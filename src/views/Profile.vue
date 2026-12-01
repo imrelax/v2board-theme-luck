@@ -3,39 +3,39 @@
     <n-grid :cols="1" :x-gap="24" :y-gap="24">
       <!-- 安全设置 -->
       <n-grid-item>
-        <n-card title="安全设置">
+        <n-card :title="tString('app.profile.securityTitle')">
           <n-form :model="securityForm" :rules="securityRules" ref="securityFormRef" label-placement="left" label-width="120px">
-            <n-form-item label="当前密码" path="currentPassword">
+            <n-form-item :label="tString('app.profile.currentPassword')" path="currentPassword">
               <n-input
                 v-model:value="securityForm.currentPassword"
                 type="password"
-                placeholder="请输入当前密码"
+                :placeholder="tString('app.profile.enterCurrentPassword')"
                 show-password-on="mousedown"
               />
             </n-form-item>
 
-            <n-form-item label="新密码" path="newPassword">
+            <n-form-item :label="tString('app.profile.newPassword')" path="newPassword">
               <n-input
                 v-model:value="securityForm.newPassword"
                 type="password"
-                placeholder="请输入新密码"
+                :placeholder="tString('app.profile.enterNewPassword')"
                 show-password-on="mousedown"
               />
             </n-form-item>
 
-            <n-form-item label="确认密码" path="confirmPassword">
+            <n-form-item :label="tString('app.profile.confirmPassword')" path="confirmPassword">
               <n-input
                 v-model:value="securityForm.confirmPassword"
                 type="password"
-                placeholder="请再次输入新密码"
+                :placeholder="tString('app.profile.enterConfirmPassword')"
                 show-password-on="mousedown"
               />
             </n-form-item>
 
             <n-form-item>
-              <n-button type="primary" @click="changePassword" :loading="changingPassword">
-                修改密码
-              </n-button>
+              <AppButton variant="primary" size="md" :loading="changingPassword" @click="changePassword">
+                {{ tString('app.profile.changePasswordBtn') }}
+              </AppButton>
             </n-form-item>
           </n-form>
         </n-card>
@@ -43,9 +43,9 @@
 
       <!-- 通知设置 -->
       <n-grid-item>
-        <n-card title="通知设置">
+        <n-card :title="tString('app.profile.notificationTitle')">
           <n-form :model="notificationForm" label-placement="left" label-width="120px">
-            <n-form-item label="到期邮件提醒">
+            <n-form-item :label="tString('app.profile.expireEmail')">
               <n-space align="center">
                 <n-switch
                   v-model:value="notificationForm.remind_expire"
@@ -55,12 +55,12 @@
                   @update:value="(value: number) => handleNotificationChange('remind_expire', value)"
                 />
                 <n-text depth="3" style="font-size: 14px;">
-                  开启后，服务到期前24小时会发送邮件提醒
+                  {{ tString('app.profile.expireEmailDesc') }}
                 </n-text>
               </n-space>
             </n-form-item>
 
-            <n-form-item label="流量邮件提醒">
+            <n-form-item :label="tString('app.profile.trafficEmail')">
               <n-space align="center">
                 <n-switch
                   v-model:value="notificationForm.remind_traffic"
@@ -70,7 +70,7 @@
                   @update:value="(value: number) => handleNotificationChange('remind_traffic', value)"
                 />
                 <n-text depth="3" style="font-size: 14px;">
-                  开启后，流量使用达到95%时会发送邮件提醒
+                  {{ tString('app.profile.trafficEmailDesc') }}
                 </n-text>
               </n-space>
             </n-form-item>
@@ -80,16 +80,16 @@
 
       <!-- 订阅管理 -->
       <n-grid-item>
-        <n-card title="订阅管理">
+        <n-card :title="tString('app.profile.subscriptionTitle')">
           <n-space vertical>
             <n-alert type="warning">
-              <strong>重置订阅链接</strong><br>
-              重置后原有的订阅链接将失效，请及时更新客户端配置。
+              <strong>{{ tString('app.profile.resetSubTitle') }}</strong><br>
+              {{ tString('app.profile.resetSubDesc') }}
             </n-alert>
 
-            <n-button type="warning" @click="resetSubscription" :loading="resetting">
-              重置订阅链接
-            </n-button>
+            <AppButton variant="warning" size="md" :loading="resetting" @click="resetSubscription">
+              {{ tString('app.profile.resetSubBtn') }}
+            </AppButton>
           </n-space>
         </n-card>
       </n-grid-item>
@@ -104,6 +104,10 @@ import type { FormInst, FormRules } from 'naive-ui'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 const message = useMessage()
 const authStore = useAuthStore()

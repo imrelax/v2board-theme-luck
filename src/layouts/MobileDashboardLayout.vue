@@ -6,7 +6,7 @@
         <!-- 用户头像和信息 -->
         <div class="user-section" @click="showUserPanel = !showUserPanel">
           <div class="user-avatar">
-            <img :src="userAvatar" alt="用户头像" />
+            <img :src="userAvatar" :alt="tString('app.common.userAvatar')" />
             <div class="online-indicator"></div>
           </div>
           <div class="user-info">
@@ -81,7 +81,7 @@
               <path v-else d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <span class="nav-label">{{ showMoreMenu ? '收起' : '更多' }}</span>
+          <span class="nav-label">{{ showMoreMenu ? tString('app.common.collapse') : tString('app.common.more') }}</span>
         </div>
       </div>
     </div>
@@ -91,7 +91,7 @@
       <div class="user-panel" @click.stop>
         <div class="panel-header">
           <div class="user-avatar-large">
-            <img :src="userAvatar" alt="用户头像" />
+            <img :src="userAvatar" :alt="tString('app.common.userAvatar')" />
           </div>
           <div class="user-details">
             <h3>{{ authStore.user?.email }}</h3>
@@ -141,7 +141,7 @@ import { generateAvatar } from '@/utils/avatarGenerator'
 import CheckinButton from '@/components/CheckinButton.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 const router = useRouter()
 const route = useRoute()

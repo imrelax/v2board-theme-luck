@@ -121,7 +121,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getGlobalConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import { useAuthStore } from '@/stores/auth'
 

@@ -1,170 +1,232 @@
 <template>
   <div class="servers-page">
-    <!-- 统一容器：地图 + 表格 -->
-    <div class="servers-container">
-      <!-- 世界地图标题栏 -->
+    <!-- 整体加载状态（内容区水平垂直居中） -->
+    <div v-if="loading && servers.length === 0" class="loading-container">
+      <n-spin size="large">
+        <template #description>{{ tString('app.servers.loading') }}</template>
+      </n-spin>
+    </div>
+
+    <!-- 错误状态 -->
+    <div v-else-if="error && servers.length === 0" class="error-container">
+      <n-result status="error" :title="tString('app.common.loadFailed')" :description="error">
+        <template #footer>
+          <AppButton variant="primary" size="md" @click="fetchServers">{{ tString('app.common.retry') }}</AppButton>
+        </template>
+      </n-result>
+    </div>
+
+    <!-- 空状态 -->
+    <div v-else-if="servers.length === 0" class="empty-container">
+      <n-empty :description="tString('app.servers.empty')">
+        <template #extra>
+          <AppButton variant="secondary" size="sm" @click="fetchServers">{{ tString('app.common.refresh') }}</AppButton>
+        </template>
+      </n-empty>
+    </div>
+
+    <!-- 加载完成后：地图卡片 + 节点列表卡片同帧整体展示 -->
+    <div v-else class="servers-container">
+      <!-- 全球节点分布地图卡片 -->
       <WorldMap :servers="servers" @refresh="fetchServers" />
-      <!-- 加载状态 -->
-      <div v-if="loading" class="loading-container">
-        <n-spin size="large">
-          <template #description>正在加载节点列表...</template>
-        </n-spin>
-      </div>
 
-      <!-- 错误状态 -->
-      <div v-else-if="error" class="error-container">
-        <n-result status="error" title="加载失败" :description="error">
-          <template #footer>
-            <n-button @click="fetchServers" type="primary">重试</n-button>
-          </template>
-        </n-result>
-      </div>
+      <!-- 节点列表主卡片 -->
+      <div class="servers-table-container">
+        <!-- 顶部筛选与刷新工具栏 -->
+        <div class="servers-toolbar">
+          <div class="server-filter-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="statusFilter === 'all'"
+              class="server-filter-btn"
+              :class="{ 'is-active': statusFilter === 'all' }"
+              @click="statusFilter = 'all'"
+            >
+              <span>{{ tString('app.common.all') }}</span>
+              <span class="server-filter-count">{{ servers.length }}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="statusFilter === 'online'"
+              class="server-filter-btn"
+              :class="{ 'is-active': statusFilter === 'online' }"
+              @click="statusFilter = 'online'"
+            >
+              <span>{{ tString('app.servers.online') }}</span>
+              <span class="server-filter-count">{{ onlineCount }}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="statusFilter === 'offline'"
+              class="server-filter-btn"
+              :class="{ 'is-active': statusFilter === 'offline' }"
+              @click="statusFilter = 'offline'"
+            >
+              <span>{{ tString('app.servers.offline') }}</span>
+              <span class="server-filter-count">{{ offlineCount }}</span>
+            </button>
+          </div>
 
-      <!-- 空状态 -->
-      <div v-else-if="servers.length === 0" class="empty-container">
-        <n-empty description="暂无节点数据">
-          <template #extra>
-            <n-button @click="fetchServers" size="small">刷新</n-button>
-          </template>
-        </n-empty>
-      </div>
+          <AppButton
+            variant="secondary"
+            size="sm"
+            :loading="loading"
+            @click="fetchServers"
+          >
+            <template #icon>
+              <svg class="toolbar-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+            </template>
+            {{ tString('app.common.refresh') }}
+          </AppButton>
+        </div>
 
-      <!-- 服务器表格 -->
-      <div v-else class="servers-table-container">
-        <!-- 移动端详细服务器列表 -->
-        <div class="mobile-server-list" style="display: block; padding: 8px;">
-          <div v-for="server in servers" :key="`mobile-${server.type}-${server.id}`"
-               class="mobile-server-item"
-               style="background: white; margin-bottom: 10px; padding: 14px; border-radius: 10px; border: 1px solid #e8e8e8; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+        <!-- 筛选为空时的轻提示 -->
+        <div v-if="filteredServers.length === 0" class="filtered-empty">
+          <n-empty :description="tString('app.servers.empty')" />
+        </div>
 
-            <!-- 头部：国旗 + 名称 + 状态 -->
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f5f5f5;">
-              <img :src="`/flags/${getCountryInfo(server.name).code.toLowerCase()}.svg`"
-                   :alt="getCountryInfo(server.name).name"
-                   style="width: 28px; height: 19px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); box-shadow: 0 1px 2px rgba(0,0,0,0.1); user-select: none; pointer-events: none;"
-                   @error="(e: Event) => { const target = e.target as HTMLImageElement; if (target) target.src = '/flags/un.svg' }"
-                   @contextmenu.prevent
-                   draggable="false">
-              <div style="flex: 1;">
-                <div style="font-size: 15px; font-weight: 600; color: #333; margin-bottom: 2px;">{{ server.name }}</div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <span :style="{
-                    display: 'inline-block',
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    background: isServerOnline(server) ? '#52c41a' : '#ff4d4f'
-                  }"></span>
-                  <span :style="{
-                    fontSize: '11px',
-                    fontWeight: '500',
-                    color: isServerOnline(server) ? '#52c41a' : '#ff4d4f'
-                  }">{{ isServerOnline(server) ? '在线' : '离线' }}</span>
+        <template v-else>
+          <!-- 移动端节点卡片列表 -->
+          <div class="mobile-server-list">
+            <div
+              v-for="server in filteredServers"
+              :key="`mobile-${server.type}-${server.id}`"
+              class="mobile-server-item"
+            >
+              <!-- 头部：国旗 + 名称 + 状态胶囊 -->
+              <div class="mobile-server-header">
+                <img
+                  :src="`/flags/${getCountryInfo(server.name).code.toLowerCase()}.svg`"
+                  :alt="getCountryInfo(server.name).name"
+                  class="mobile-server-flag"
+                  @error="(e: Event) => { const target = e.target as HTMLImageElement; if (target) target.src = '/flags/un.svg' }"
+                  @contextmenu.prevent
+                  draggable="false"
+                />
+                <div class="mobile-server-name">{{ server.name }}</div>
+                <span
+                  class="status-pill"
+                  :class="isServerOnline(server) ? 'is-online' : 'is-offline'"
+                >
+                  <span class="status-pill-dot"></span>
+                  <span>{{ isServerOnline(server) ? tString('app.servers.online') : tString('app.servers.offline') }}</span>
+                </span>
+              </div>
+
+              <!-- 规格参数条 -->
+              <div class="mobile-server-specs">
+                <div class="mobile-spec-cell">
+                  <span class="mobile-spec-label">{{ tString('app.servers.protocolType') }}</span>
+                  <span class="protocol-pill" :style="getProtocolTagStyle(server.type)">
+                    {{ getServerTypeLabel(server.type) }}
+                  </span>
+                </div>
+                <div class="mobile-spec-cell">
+                  <span class="mobile-spec-label">{{ tString('app.servers.trafficRate') }}</span>
+                  <span
+                    class="rate-pill"
+                    :class="getNumericRate(server.rate) > 1 ? 'is-high' : 'is-normal'"
+                  >
+                    {{ formatServerRate(server.rate) }}
+                  </span>
                 </div>
               </div>
-            </div>
 
-            <!-- 主要信息网格 -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px;">
-              <!-- 类型 -->
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 10px; color: #999; font-weight: 500;">协议类型</span>
-                <span :style="{
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  color: getTypeColor(server.type),
-                  background: getTypeColor(server.type) + '15',
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                  display: 'inline-block',
-                  width: 'fit-content'
-                }">{{ getServerTypeLabel(server.type) }}</span>
+              <!-- 服务器地址 -->
+              <div
+                v-if="config.FEATURES?.SERVERS_SHOW_ADDRESS_COLUMN !== false"
+                class="mobile-server-address"
+              >
+                <span class="mobile-spec-label">{{ tString('app.servers.serverAddress') }}</span>
+                <code class="server-address-code">{{ server.host }}:{{ server.port }}</code>
               </div>
 
-              <!-- 倍率 -->
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 10px; color: #999; font-weight: 500;">流量倍率</span>
-                <span :style="{
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  color: (server.rate && server.rate > 1) ? '#ff4d4f' : '#52c41a'
-                }">{{ server.rate || 1 }}x</span>
-              </div>
-
-              <!-- 地址 -->
-              <div v-if="config.FEATURES?.SERVERS_SHOW_ADDRESS_COLUMN !== false" style="display: flex; flex-direction: column; gap: 2px; grid-column: 1 / -1;">
-                <span style="font-size: 10px; color: #999; font-weight: 500;">服务器地址</span>
-                <code style="font-size: 11px; background: #f8f8f8; padding: 3px 6px; border-radius: 4px; color: #666; font-family: Monaco, Consolas, monospace;">{{ server.host }}:{{ server.port }}</code>
-              </div>
-            </div>
-
-            <!-- 解锁信息区域 -->
-            <div v-if="separateTags(server.tags).unlockTags.length > 0" style="margin-bottom: 12px;">
-              <div style="font-size: 10px; color: #999; font-weight: 500; margin-bottom: 6px;">流媒体解锁</div>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <div v-for="tag in separateTags(server.tags).unlockTags" :key="tag"
-                     class="mobile-streaming-icon"
-                     style="position: relative; display: flex; justify-content: center; align-items: center;">
-                  <img
-                    :src="getStreamingIconConfig(parseUnlockTag(tag).service).url"
-                    :alt="parseUnlockTag(tag).service"
-                    :title="`${parseUnlockTag(tag).service}: ${parseUnlockTag(tag).status}${parseUnlockTag(tag).region ? ` (${parseUnlockTag(tag).region})` : ''}`"
-                    :style="{
-                      width: getStreamingIconConfig(parseUnlockTag(tag).service).size.mobile.width,
-                      height: getStreamingIconConfig(parseUnlockTag(tag).service).size.mobile.height,
-                      borderRadius: '8px',
-                      objectFit: 'contain',
-                      filter: 'none',
-                      border: (parseUnlockTag(tag).region === 'CN' || (parseUnlockTag(tag).status.includes('No') && parseUnlockTag(tag).region)) && parseUnlockTag(tag).service !== 'YouTube' ? '2px solid #fa8c16' : 'none',
-                      transition: 'all 0.3s ease',
-                      cursor: 'pointer',
-                      userSelect: 'none'
-                    }"
-                    draggable="false"
-                    @error="handleMobileIconError"
-                    @mouseenter="handleMobileIconHover"
-                    @mouseleave="handleMobileIconLeave"
-                    @contextmenu.prevent
-                  />
-                  <!-- 地区限制状态指示器 -->
-                  <div v-if="parseUnlockTag(tag).region === 'CN' || (parseUnlockTag(tag).status.includes('No') && parseUnlockTag(tag).region)"
-                       style="position: absolute; top: -3px; right: -3px; width: 18px; height: 18px; background: #fa8c16; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; color: white; font-weight: bold; border: 1px solid white;">
-                    ⚠
+              <!-- 解锁信息区域 -->
+              <div v-if="separateTags(server.tags).unlockTags.length > 0" class="mobile-server-unlock">
+                <div class="mobile-spec-label">{{ tString('app.servers.mediaUnlock') }}</div>
+                <div class="mobile-unlock-icons">
+                  <div
+                    v-for="tag in separateTags(server.tags).unlockTags"
+                    :key="tag"
+                    class="mobile-streaming-icon"
+                  >
+                    <template v-if="getStreamingIconConfig(parseUnlockTag(tag).service).url">
+                      <img
+                        :src="getStreamingIconConfig(parseUnlockTag(tag).service).url"
+                        :alt="parseUnlockTag(tag).service"
+                        :title="formatUnlockTooltip(parseUnlockTag(tag))"
+                        :style="{
+                          height: '20px',
+                          width: 'auto',
+                          maxWidth: '52px',
+                          borderRadius: '4px',
+                          objectFit: 'contain',
+                          border: isUnlockRestricted(parseUnlockTag(tag)) ? '1.5px solid #d97706' : 'none',
+                          transition: 'transform 0.2s ease',
+                          cursor: 'pointer',
+                          userSelect: 'none'
+                        }"
+                        draggable="false"
+                        @error="handleMobileIconError"
+                        @mouseenter="handleMobileIconHover"
+                        @mouseleave="handleMobileIconLeave"
+                        @contextmenu.prevent
+                      />
+                      <div
+                        v-if="isUnlockRestricted(parseUnlockTag(tag))"
+                        class="unlock-warn-badge"
+                      >!</div>
+                    </template>
+                    <span
+                      v-else
+                      class="unlock-text-pill"
+                      :class="{ 'is-warning': isUnlockRestricted(parseUnlockTag(tag)) }"
+                      :title="formatUnlockTooltip(parseUnlockTag(tag))"
+                    >
+                      {{ parseUnlockTag(tag).displayLabel }}
+                    </span>
                   </div>
                 </div>
               </div>
-            </div>
 
-
-
-            <!-- 操作按钮 -->
-            <div style="display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid #f5f5f5;">
-              <button @click="showQRCode(server)" class="btn btn-block">
-                <svg class="btn-icon" viewBox="0 0 1024 1024" fill="currentColor">
-                  <path d="M516.9664 513.3312m-450.816 0a450.816 450.816 0 1 0 901.632 0 450.816 450.816 0 1 0-901.632 0Z" fill="currentColor" opacity="0.2"></path>
-                  <path d="M447.8464 232.6528H287.4368a43.6224 43.6224 0 0 0-43.6224 43.6224v159.0272a43.6224 43.6224 0 0 0 43.6224 43.6224h160.4096a43.6224 43.6224 0 0 0 43.6224-43.6224V276.2752c0-24.064-19.5072-43.6224-43.6224-43.6224z" fill="currentColor"></path>
-                  <path d="M447.8464 532.6336H287.4368a43.6224 43.6224 0 0 0-43.6224 43.6224v159.0272a43.6224 43.6224 0 0 0 43.6224 43.6224h160.4096a43.6224 43.6224 0 0 0 43.6224-43.6224v-159.0784c0-24.0128-19.5072-43.5712-43.6224-43.5712zM588.6464 478.976h160.3584a43.6224 43.6224 0 0 0 43.6224-43.6224V276.2752a43.6224 43.6224 0 0 0-43.6224-43.6224h-160.3584a43.6224 43.6224 0 0 0-43.6224 43.6224v159.0272c-0.0512 24.1152 19.5072 43.6736 43.6224 43.6736z" fill="currentColor"></path>
-                  <path d="M577.024 529.8688c-17.7664 0-32.1536 14.3872-32.1536 32.1536v197.632c0 17.7664 14.3872 32.1536 32.1536 32.1536s32.1536-14.3872 32.1536-32.1536v-197.632c0-17.7664-14.3872-32.1536-32.1536-32.1536zM760.7296 529.8688c-17.7664 0-32.1536 14.3872-32.1536 32.1536v197.632c0 17.7664 14.3872 32.1536 32.1536 32.1536s32.1536-14.3872 32.1536-32.1536v-197.632c0-17.7664-14.3872-32.1536-32.1536-32.1536zM671.5392 592.128c-17.7664 0-32.1536 14.3872-32.1536 32.1536v135.3728c0 17.7664 14.3872 32.1536 32.1536 32.1536s32.1536-14.3872 32.1536-32.1536v-135.3728c0-17.7152-14.3872-32.1536-32.1536-32.1536z" fill="currentColor"></path>
-                </svg>
-                查看二维码
-              </button>
+              <!-- 操作按钮 -->
+              <div class="mobile-server-footer">
+                <AppButton variant="soft" size="sm" block @click="showQRCode(server)">
+                  <template #icon>
+                    <svg class="qr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <path d="M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1" />
+                    </svg>
+                  </template>
+                  {{ tString('app.servers.viewQr') }}
+                </AppButton>
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- 桌面端表格（移动端隐藏） -->
-        <n-data-table
-          :columns="columns"
-          :data="servers"
-          :loading="loading"
-          :pagination="pagination"
-          :row-key="(row: Server) => `${row.type}-${row.id}`"
-          :row-class-name="getRowClassName"
-          size="medium"
-          striped
-          :scroll-x="1200"
-          class="compact-table desktop-table"
-        />
+          <!-- 桌面端表格（移动端隐藏） -->
+          <n-data-table
+            :columns="columns"
+            :data="filteredServers"
+            :loading="loading"
+            :pagination="pagination"
+            :row-key="(row: Server) => `${row.type}-${row.id}`"
+            :bordered="false"
+            size="medium"
+            :scroll-x="860"
+            class="servers-data-table desktop-table"
+          />
+        </template>
       </div>
     </div>
 
@@ -172,35 +234,47 @@
     <DesktopModal
       :show="showQRModal"
       @update:show="showQRModal = $event"
-      title="节点二维码"
-      :width="400"
+      :title="tString('app.servers.nodeQrTitle')"
+      :show-close-button="true"
+      width="420px"
+      max-width="calc(100vw - 32px)"
     >
       <div class="qr-modal-content">
+        <div v-if="selectedServer" class="qr-server-meta">
+          <img
+            :src="`/flags/${getCountryInfo(selectedServer.name).code.toLowerCase()}.svg`"
+            :alt="getCountryInfo(selectedServer.name).name"
+            class="qr-server-flag"
+            @error="(e: Event) => { const target = e.target as HTMLImageElement; if (target) target.src = '/flags/un.svg' }"
+          />
+          <span class="qr-server-name">{{ selectedServer.name }}</span>
+        </div>
         <div class="qr-code-container">
           <div ref="qrCodeRef" class="qr-code"></div>
         </div>
-        <div class="qr-actions">
-          <button @click="copySubscriptionLink" class="btn">
-            复制链接
-          </button>
-          <button @click="showQRModal = false" class="btn-base btn-large btn-danger">
-            关闭
-          </button>
-        </div>
       </div>
+
+      <template #footer>
+        <div class="qr-actions">
+          <AppButton variant="secondary" size="md" @click="showQRModal = false">
+            {{ tString('app.common.close') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" @click="copySubscriptionLink">
+            {{ tString('app.common.copyLink') }}
+          </AppButton>
+        </div>
+      </template>
     </DesktopModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, h, nextTick, computed } from 'vue'
-import { NButton,
+import {
   NSpin,
   NResult,
   NEmpty,
-  NDataTable,
-  NTag,
-  NBadge
+  NDataTable
 } from 'naive-ui'
 import { useMessage } from '@/composables/useToast'
 import type { DataTableColumns } from 'naive-ui'
@@ -208,15 +282,65 @@ import { apiClient, type Server } from '../api/client'
 import QRCode from 'qrcode'
 import DesktopModal from '../components/DesktopModal.vue'
 import WorldMap from '../components/WorldMap.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 // 获取配置
 const config = (window as any).V2BOARD_CONFIG || {}
 
 // 响应式数据
 const servers = ref<Server[]>([])
-const loading = ref(false)
+const loading = ref(true)
 const error = ref('')
+const statusFilter = ref<'all' | 'online' | 'offline'>('all')
 const message = useMessage()
+
+// 节点统计与筛选
+const onlineCount = computed(() => servers.value.filter(isServerOnline).length)
+const offlineCount = computed(() => servers.value.length - onlineCount.value)
+const filteredServers = computed(() => {
+  if (statusFilter.value === 'online') return servers.value.filter(isServerOnline)
+  if (statusFilter.value === 'offline') return servers.value.filter(server => !isServerOnline(server))
+  return servers.value
+})
+
+// 节点倍率解析与格式化（兼容后端字符串如 "0.50" / "1.00" 及 0 倍率）
+const getNumericRate = (rate: number | string | null | undefined): number => {
+  if (rate === null || rate === undefined || rate === '') return 1
+  const parsed = Number(rate)
+  return Number.isFinite(parsed) ? parsed : 1
+}
+
+const formatServerRate = (rate: number | string | null | undefined): string => {
+  const num = getNumericRate(rate)
+  // 去掉无意义的尾随零：0.50 -> 0.5x，1.00 -> 1x，1.50 -> 1.5x
+  const formatted = Number.isInteger(num) ? String(num) : String(parseFloat(num.toFixed(2)))
+  return `${formatted}x`
+}
+
+// 低饱和度协议标签样式
+const getProtocolTagStyle = (type: string) => {
+  const palette: Record<string, { bg: string; color: string; border: string }> = {
+    shadowsocks: { bg: 'rgba(37, 99, 235, 0.08)', color: '#2563eb', border: 'rgba(37, 99, 235, 0.18)' },
+    vmess: { bg: 'rgba(41, 135, 115, 0.1)', color: '#1f6b5b', border: 'rgba(41, 135, 115, 0.22)' },
+    trojan: { bg: 'rgba(124, 58, 237, 0.08)', color: '#6d28d9', border: 'rgba(124, 58, 237, 0.18)' },
+    hysteria: { bg: 'rgba(219, 39, 119, 0.08)', color: '#be185d', border: 'rgba(219, 39, 119, 0.18)' },
+    vless: { bg: 'rgba(217, 119, 6, 0.09)', color: '#b45309', border: 'rgba(217, 119, 6, 0.2)' },
+    anytls: { bg: 'rgba(14, 116, 144, 0.09)', color: '#0e7490', border: 'rgba(14, 116, 144, 0.2)' }
+  }
+  const token = palette[type?.toLowerCase()] || {
+    bg: 'rgba(100, 116, 139, 0.09)',
+    color: '#475569',
+    border: 'rgba(100, 116, 139, 0.18)'
+  }
+  return {
+    backgroundColor: token.bg,
+    color: token.color,
+    borderColor: token.border
+  }
+}
 
 // 二维码相关
 const showQRModal = ref(false)
@@ -233,57 +357,39 @@ const pagination = {
   showQuickJumper: true
 }
 
-// 基础表格列定义（不包含地址列）
-const baseColumns: DataTableColumns<Server> = [
+// 基础表格列定义（不包含地址列，响应式支持语言切换）
+const baseColumns = computed<DataTableColumns<Server>>(() => [
   {
-    title: '状态',
+    title: tString('app.servers.colStatus'),
     key: 'status',
-    width: 50,
+    width: 96,
     align: 'center',
     render: (row) => {
       const isOnline = isServerOnline(row)
-      return h(NBadge, {
-        dot: true,
-        type: isOnline ? 'success' : 'error',
-        processing: isOnline
-      }, {
-        default: () => h('span', {
-          style: {
-            color: isOnline ? '#18a058' : '#d03050',
-            fontWeight: '600',
-            fontSize: '12px'
-          }
-        }, isOnline ? '在线' : '离线')
-      })
+      return h('span', {
+        class: `status-pill ${isOnline ? 'is-online' : 'is-offline'}`
+      }, [
+        h('span', { class: 'status-pill-dot' }),
+        h('span', isOnline ? tString('app.servers.online') : tString('app.servers.offline'))
+      ])
     }
   },
   {
-    title: '节点名称',
+    title: tString('app.servers.colName'),
     key: 'name',
-    width: 100,
+    minWidth: 190,
     ellipsis: {
       tooltip: true
     },
     render: (row) => {
       const countryInfo = getCountryInfo(row.name)
-      return h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      return h('div', { class: 'server-name-cell' }, [
         h('img', {
           src: `/flags/${countryInfo.code.toLowerCase()}.svg`,
           alt: countryInfo.name,
           draggable: false,
-          style: {
-            width: '32px',
-            height: '22px',
-            borderRadius: '4px',
-            border: '1px solid rgba(0,0,0,0.2)',
-            flexShrink: '0',
-            objectFit: 'cover',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-            userSelect: 'none',
-            pointerEvents: 'none'
-          },
+          class: 'server-flag-img',
           onError: (e: Event) => {
-            // 如果国旗文件不存在，使用默认图标
             const target = e.target as HTMLImageElement
             target.src = '/flags/un.svg'
           },
@@ -291,73 +397,52 @@ const baseColumns: DataTableColumns<Server> = [
             e.preventDefault()
           }
         }),
-        h('span', { style: { fontWeight: '600' } }, row.name)
+        h('span', { class: 'server-name-text' }, row.name)
       ])
     }
   },
   {
-    title: '类型',
+    title: tString('app.servers.colType'),
     key: 'type',
-    width: 50,
+    width: 112,
     align: 'center',
     render: (row) => {
-      const typeColors: Record<string, string> = {
-        'shadowsocks': '#1890ff',
-        'vmess': '#52c41a',
-        'trojan': '#722ed1',
-        'hysteria': '#eb2f96',
-        'vless': '#fa8c16'
-      }
-      return h(NTag, {
-        type: 'info',
-        size: 'small',
-        style: {
-          backgroundColor: typeColors[row.type] || '#1890ff',
-          color: 'white',
-          border: 'none'
-        }
-      }, { default: () => getServerTypeLabel(row.type) })
+      return h('span', {
+        class: 'protocol-pill',
+        style: getProtocolTagStyle(row.type)
+      }, getServerTypeLabel(row.type))
     }
   }
-]
+])
 
 // 地址列定义
-const addressColumn = {
-  title: '地址',
+const addressColumn = computed(() => ({
+  title: tString('app.servers.colAddress'),
   key: 'address',
-  width: 90,
+  minWidth: 170,
   ellipsis: {
     tooltip: true
   },
   render: (row: Server) => h('code', {
-    style: {
-      fontSize: '12px',
-      background: 'rgba(0,0,0,0.05)',
-      padding: '2px 6px',
-      borderRadius: '4px',
-      fontFamily: 'Monaco, Consolas, monospace'
-    }
+    class: 'server-address-code'
   }, `${row.host}:${row.port}`)
-}
+}))
 
 // 其他列定义（倍率、解锁、操作）
-const otherColumns: DataTableColumns<Server> = [
+const otherColumns = computed<DataTableColumns<Server>>(() => [
   {
-    title: '倍率',
+    title: tString('app.servers.colRate'),
     key: 'rate',
-    width: 80,
+    width: 96,
     align: 'center',
     render: (row) => h('span', {
-      style: {
-        fontWeight: '600',
-        color: row.rate && row.rate > 1 ? '#d03050' : '#18a058'
-      }
-    }, `${row.rate || 1}x`)
+      class: `rate-pill ${getNumericRate(row.rate) > 1 ? 'is-high' : 'is-normal'}`
+    }, formatServerRate(row.rate))
   },
   {
-    title: '流媒体解锁',
+    title: tString('app.servers.mediaUnlock'),
     key: 'unlock',
-    width: 250,
+    minWidth: 200,
     align: 'center',
     titleAlign: 'center',
     render: (row) => {
@@ -365,139 +450,94 @@ const otherColumns: DataTableColumns<Server> = [
       const { unlockTags } = separateTags(row.tags)
 
       if (unlockTags.length === 0) {
-        return h('div', {
-          style: {
-            color: '#999',
-            fontSize: '12px',
-            textAlign: 'center',
-            width: '100%'
-          }
-        }, '暂无')
+        return h('span', { class: 'unlock-empty-text' }, tString('app.servers.none'))
       }
 
       return h('div', {
         style: {
           display: 'flex',
-          gap: '6px',
+          gap: '8px',
           flexWrap: 'wrap',
           justifyContent: 'center',
           alignItems: 'center',
-          padding: '4px 0'
+          padding: '2px 0'
         }
       },
         unlockTags.map((tag: string) => {
-          const { service, status, region } = parseUnlockTag(tag)
+          const parsed = parseUnlockTag(tag)
+          const restricted = isUnlockRestricted(parsed)
+          const iconConfig = getStreamingIconConfig(parsed.service)
 
-          // 地区限制判断
-          const isRegionRestricted = (region === 'CN' || (status.includes('No') && region)) && service !== 'YouTube'
-
-          // 获取图标配置
-          const iconConfig = getStreamingIconConfig(service)
+          // 无内置图标的自定义解锁标签（如 TikTok / ChatGPT / 流媒体解锁）渲染为清爽胶囊
+          if (!iconConfig.url) {
+            return h('span', {
+              class: `unlock-text-pill ${restricted ? 'is-warning' : ''}`,
+              title: formatUnlockTooltip(parsed)
+            }, parsed.displayLabel)
+          }
 
           return h('div', {
             class: 'streaming-icon-wrapper',
             style: {
               position: 'relative',
-              display: 'flex',
+              display: 'inline-flex',
               justifyContent: 'center',
               alignItems: 'center',
               cursor: 'pointer'
             },
-            title: `${service}: ${status}${region ? ` (${region})` : ''}`
+            title: formatUnlockTooltip(parsed)
           }, [
-            // 流媒体图标
             h('img', {
               src: iconConfig.url,
-              alt: service,
+              alt: parsed.service,
               draggable: false,
               style: {
-                width: iconConfig.size.desktop.width,
-                height: iconConfig.size.desktop.height,
-                borderRadius: '6px',
+                height: '22px',
+                width: 'auto',
+                maxWidth: '58px',
+                borderRadius: '4px',
                 objectFit: 'contain',
                 filter: 'none',
-                border: isRegionRestricted ? '2px solid #fa8c16' : 'none',
-                transition: 'all 0.3s ease',
+                border: restricted ? '1.5px solid #d97706' : 'none',
+                transition: 'transform 0.2s ease',
                 cursor: 'pointer',
                 userSelect: 'none'
               },
               onMouseenter: (e: Event) => {
                 const target = e.target as HTMLImageElement
-                target.style.transform = 'scale(1.1)'
-                target.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)'
+                target.style.transform = 'scale(1.08)'
               },
               onMouseleave: (e: Event) => {
                 const target = e.target as HTMLImageElement
                 target.style.transform = 'scale(1)'
-                target.style.boxShadow = 'none'
               },
               onContextmenu: (e: Event) => {
                 e.preventDefault()
               },
               onError: (e: Event) => {
                 const target = e.target as HTMLImageElement
-                const currentSrc = target.src
-                const serviceName = service.replace('+', '')
-
-                // 尝试所有可能的文件名格式
-                const formats = [
-                  `${serviceName.charAt(0).toUpperCase() + serviceName.slice(1).toLowerCase()}.svg`, // Netflix.svg
-                  `${serviceName}.svg`, // OpenAI.svg (原始名称)
-                  `${serviceName.toLowerCase()}.svg`, // netflix.svg
-                  `${serviceName.toUpperCase()}.svg`, // NETFLIX.svg
-                  `${serviceName.charAt(0).toUpperCase() + serviceName.slice(1).toLowerCase()}.png`, // Netflix.png
-                  `${serviceName}.png`, // OpenAI.png (原始名称)
-                  `${serviceName.toLowerCase()}.png`, // netflix.png
-                  `${serviceName.toUpperCase()}.png` // NETFLIX.png
-                ]
-
-                const currentFormat = currentSrc.split('/').pop()
-                const currentIndex = formats.indexOf(currentFormat || '')
-
-                if (currentIndex >= 0 && currentIndex < formats.length - 1) {
-                  target.src = `/icons/streaming/${formats[currentIndex + 1]}`
-                  return
-                }
-
-                // 所有格式都失败，显示首字母
                 target.style.display = 'none'
                 const parent = target.parentElement
-                if (parent) {
-                  const textNode = document.createElement('div')
-                  textNode.textContent = service.charAt(0)
-                  textNode.style.cssText = `width:${iconConfig.size.desktop};height:${iconConfig.size.desktop};background:#666;color:white;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:16px;font-weight:bold`
-                  parent.appendChild(textNode)
+                if (parent && !parent.querySelector('.unlock-text-pill')) {
+                  const pill = document.createElement('span')
+                  pill.className = 'unlock-text-pill'
+                  pill.textContent = parsed.displayLabel
+                  parent.appendChild(pill)
                 }
               }
             }),
-            // 状态指示器（地区限制时显示警告）
-            (region === 'CN' || (status.includes('No') && region)) ? h('div', {
-              style: {
-                position: 'absolute',
-                top: '-3px',
-                right: '-3px',
-                width: '16px',
-                height: '16px',
-                background: '#fa8c16',
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '10px',
-                color: 'white',
-                fontWeight: 'bold',
-                border: '1px solid white'
-              }
-            }, '⚠') : null
+            restricted ? h('div', {
+              class: 'unlock-warn-badge'
+            }, '!') : null
           ])
         })
       )
     }
   },
   {
-    title: '操作',
+    title: tString('app.servers.colActions'),
     key: 'qrcode',
-    width: 50,
+    width: 80,
     align: 'center',
     titleAlign: 'center',
     render: (row) => h('div', {
@@ -508,41 +548,32 @@ const otherColumns: DataTableColumns<Server> = [
         width: '100%'
       }
     }, [
-      h(NButton, {
-        size: 'small',
-        type: 'primary',
-        ghost: true,
-        onClick: () => showQRCode(row),
-        style: {
-          padding: '6px',
-          width: '32px',
-          height: '32px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }
-      }, {
-      default: () => h('svg', {
-        width: '18',
-        height: '18',
-        viewBox: '0 0 1024 1024',
-        fill: 'currentColor'
+      h('button', {
+        type: 'button',
+        class: 'table-qr-btn',
+        title: tString('app.servers.viewQr'),
+        'aria-label': tString('app.servers.viewQr'),
+        onClick: () => showQRCode(row)
       }, [
-        h('path', { d: 'M259.2 262.4h64v64h-64z' }),
-        h('path', { d: 'M451.2 134.4h-320v320h320v-320z m-64 256h-192v-192h192v192zM259.2 704h64v64h-64z' }),
-        h('path', { d: 'M451.2 576h-320v320h320V576z m-64 256h-192v-192h192v192zM700.8 262.4h64v64h-64z' }),
-        h('path', { d: 'M892.8 134.4h-320v320h320v-320z m-64 256h-192v-192h192v192z' }),
-        h('path', { d: 'M444.8 531.2v-32H134.4v32z' }),
-        h('path', { d: 'M524.8 140.8h-32v748.8h32z' }),
-        h('path', { d: 'M854.4 716.8h32v-214.4h-32z' }),
-        h('path', { d: 'M755.2 716.8h32v-214.4h-32z' }),
-        h('path', { d: 'M665.6 502.4v387.2h32V502.4h-16z' }),
-        h('path', { d: 'M579.2 502.4v387.2h32V502.4h-16zM758.4 761.6h128v128h-128z' })
+        h('svg', {
+          width: '15',
+          height: '15',
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '1.8',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }, [
+          h('rect', { x: '3', y: '3', width: '7', height: '7', rx: '1' }),
+          h('rect', { x: '14', y: '3', width: '7', height: '7', rx: '1' }),
+          h('rect', { x: '3', y: '14', width: '7', height: '7', rx: '1' }),
+          h('path', { d: 'M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1' })
+        ])
       ])
-      })
     ])
   }
-]
+])
 
 // 动态表格列定义 - 根据配置决定是否显示地址列
 const columns = computed<DataTableColumns<Server>>(() => {
@@ -551,15 +582,15 @@ const columns = computed<DataTableColumns<Server>>(() => {
   if (showAddressColumn) {
     // 插入地址列到类型列之后
     return [
-      ...baseColumns,
-      addressColumn,
-      ...otherColumns
+      ...baseColumns.value,
+      addressColumn.value,
+      ...otherColumns.value
     ]
   } else {
     // 不显示地址列
     return [
-      ...baseColumns,
-      ...otherColumns
+      ...baseColumns.value,
+      ...otherColumns.value
     ]
   }
 })
@@ -597,6 +628,171 @@ const isServerOnline = (server: Server): boolean => {
   const diffSeconds = (now.getTime() - lastCheck.getTime()) / 1000
   return diffSeconds <= 300 // 5分钟内检查过的认为在线，与后端逻辑一致
 }
+
+// 常见机房城市/地区别名映射到所属国家（同时支持大小写不敏感英文名与词边界代码）
+const cityAndAliasCountryMap: Array<{
+  info: { name: string; code: string }
+  keywords: string[]
+  codes?: string[]
+}> = [
+  {
+    info: { name: '美国', code: 'US' },
+    keywords: [
+      '圣何塞', '圣荷西', '洛杉矶', '硅谷', '西雅图', '纽约', '芝加哥', '达拉斯',
+      '迈阿密', '亚特兰大', '凤凰城', '拉斯维加斯', '旧金山', '弗里蒙特', '阿什本',
+      '俄勒冈', '波特兰', '美西', '美东', 'san jose', 'los angeles', 'silicon valley',
+      'seattle', 'new york', 'chicago', 'dallas', 'miami', 'atlanta', 'phoenix',
+      'las vegas', 'san francisco', 'fremont', 'ashburn', 'oregon', 'portland',
+      'united states', '🇺🇸'
+    ],
+    codes: ['US', 'USA', 'SJC', 'LAX', 'SEA', 'NYC', 'SFO', 'DFW', 'ORD', 'MIA']
+  },
+  {
+    info: { name: '日本', code: 'JP' },
+    keywords: ['东京', '大阪', '京都', '名古屋', '福冈', '札幌', 'tokyo', 'osaka', 'japan', '🇯🇵'],
+    codes: ['JP', 'NRT', 'TYO', 'KIX']
+  },
+  {
+    info: { name: '香港', code: 'HK' },
+    keywords: ['hong kong', 'hongkong', '🇭🇰'],
+    codes: ['HK', 'HKG']
+  },
+  {
+    info: { name: '新加坡', code: 'SG' },
+    keywords: ['狮城', 'singapore', '🇸🇬'],
+    codes: ['SG', 'SIN']
+  },
+  {
+    info: { name: '台湾', code: 'TW' },
+    keywords: ['台北', '新北', '台中', '高雄', '彰化', 'taipei', 'taiwan', '🇹🇼'],
+    codes: ['TW', 'TPE']
+  },
+  {
+    info: { name: '韩国', code: 'KR' },
+    keywords: ['首尔', '釜山', '春川', 'seoul', 'korea', '🇰🇷'],
+    codes: ['KR', 'ICN']
+  },
+  {
+    info: { name: '英国', code: 'GB' },
+    keywords: ['伦敦', '曼彻斯特', '爱丁堡', 'london', 'united kingdom', 'britain', '🇬🇧'],
+    codes: ['UK', 'GB', 'LHR']
+  },
+  {
+    info: { name: '德国', code: 'DE' },
+    keywords: ['法兰克福', '柏林', '慕尼黑', '纽伦堡', '杜塞尔多夫', 'frankfurt', 'berlin', 'munich', 'germany', '🇩🇪'],
+    codes: ['DE', 'FRA']
+  },
+  {
+    info: { name: '法国', code: 'FR' },
+    keywords: ['巴黎', '马赛', '斯特拉斯堡', 'paris', 'france', '🇫🇷'],
+    codes: ['FR', 'CDG']
+  },
+  {
+    info: { name: '荷兰', code: 'NL' },
+    keywords: ['阿姆斯特丹', '鹿特丹', 'amsterdam', 'netherlands', '🇳🇱'],
+    codes: ['NL', 'AMS']
+  },
+  {
+    info: { name: '加拿大', code: 'CA' },
+    keywords: ['多伦多', '温哥华', '蒙特利尔', 'toronto', 'vancouver', 'montreal', 'canada', '🇨🇦'],
+    codes: ['CA', 'YYZ', 'YVR']
+  },
+  {
+    info: { name: '澳大利亚', code: 'AU' },
+    keywords: ['悉尼', '墨尔本', '布里斯班', '珀斯', 'sydney', 'melbourne', 'australia', '🇦🇺'],
+    codes: ['AU', 'SYD']
+  },
+  {
+    info: { name: '瑞士', code: 'CH' },
+    keywords: ['苏黎世', '日内瓦', 'zurich', 'geneva', 'switzerland', '🇨🇭'],
+    codes: ['CH']
+  },
+  {
+    info: { name: '俄罗斯', code: 'RU' },
+    keywords: ['莫斯科', '圣彼得堡', '伯力', '海参崴', '新西伯利亚', 'moscow', 'russia', '🇷🇺'],
+    codes: ['RU']
+  },
+  {
+    info: { name: '印度', code: 'IN' },
+    keywords: ['孟买', '班加罗尔', '新德里', '钦奈', 'mumbai', 'bangalore', 'india', '🇮🇳'],
+    codes: ['IN']
+  },
+  {
+    info: { name: '阿联酋', code: 'AE' },
+    keywords: ['迪拜', '阿布扎比', 'dubai', 'uae', '🇦🇪'],
+    codes: ['AE']
+  },
+  {
+    info: { name: '巴西', code: 'BR' },
+    keywords: ['圣保罗', '里约', 'sao paulo', 'brazil', '🇧🇷'],
+    codes: ['BR']
+  },
+  {
+    info: { name: '泰国', code: 'TH' },
+    keywords: ['曼谷', 'bangkok', 'thailand', '🇹🇭'],
+    codes: ['TH']
+  },
+  {
+    info: { name: '马来西亚', code: 'MY' },
+    keywords: ['吉隆坡', 'kuala lumpur', 'malaysia', '🇲🇾'],
+    codes: ['MY']
+  },
+  {
+    info: { name: '越南', code: 'VN' },
+    keywords: ['胡志明', '河内', 'vietnam', '🇻🇳'],
+    codes: ['VN']
+  },
+  {
+    info: { name: '菲律宾', code: 'PH' },
+    keywords: ['马尼拉', 'manila', 'philippines', '🇵🇭'],
+    codes: ['PH']
+  },
+  {
+    info: { name: '印尼', code: 'ID' },
+    keywords: ['雅加达', '印度尼西亚', 'jakarta', 'indonesia', '🇮🇩'],
+    codes: ['ID']
+  },
+  {
+    info: { name: '土耳其', code: 'TR' },
+    keywords: ['伊斯坦布尔', '安卡拉', 'istanbul', 'turkey', '🇹🇷'],
+    codes: ['TR']
+  },
+  {
+    info: { name: '意大利', code: 'IT' },
+    keywords: ['米兰', '罗马', 'milan', 'rome', 'italy', '🇮🇹'],
+    codes: ['IT']
+  },
+  {
+    info: { name: '西班牙', code: 'ES' },
+    keywords: ['马德里', '巴塞罗那', 'madrid', 'barcelona', 'spain', '🇪🇸'],
+    codes: ['ES']
+  },
+  {
+    info: { name: '瑞典', code: 'SE' },
+    keywords: ['斯德哥尔摩', 'stockholm', 'sweden', '🇸🇪'],
+    codes: ['SE']
+  },
+  {
+    info: { name: '芬兰', code: 'FI' },
+    keywords: ['赫尔辛基', 'helsinki', 'finland', '🇫🇮'],
+    codes: ['FI']
+  },
+  {
+    info: { name: '波兰', code: 'PL' },
+    keywords: ['华沙', 'warsaw', 'poland', '🇵🇱'],
+    codes: ['PL']
+  },
+  {
+    info: { name: '爱尔兰', code: 'IE' },
+    keywords: ['都柏林', 'dublin', 'ireland', '🇮🇪'],
+    codes: ['IE']
+  },
+  {
+    info: { name: '澳门', code: 'MO' },
+    keywords: ['澳门', 'macau', 'macao', '🇲🇴'],
+    codes: ['MO']
+  }
+]
 
 // 获取国家信息
 const getCountryInfo = (serverName: string) => {
@@ -704,6 +900,30 @@ const getCountryInfo = (serverName: string) => {
     }
   }
 
+  // 匹配常见机房城市名、英文名与旗帜 Emoji
+  const lowerName = serverName.toLowerCase()
+  for (const entry of cityAndAliasCountryMap) {
+    if (entry.keywords.some(keyword => lowerName.includes(keyword.toLowerCase()))) {
+      return entry.info
+    }
+  }
+
+  // 匹配独立词边界的地区/机场缩写（如 US、US01、SJC、LAX，避免误匹配协议词内字母）
+  const tokens = serverName.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean)
+  for (const entry of cityAndAliasCountryMap) {
+    if (!entry.codes) continue
+    const matched = entry.codes.some(code =>
+      tokens.some(token =>
+        token === code ||
+        (token.startsWith(code) && /^\d+$/.test(token.slice(code.length))) ||
+        (token.endsWith(code) && /^\d+$/.test(token.slice(0, -code.length)))
+      )
+    )
+    if (matched) {
+      return entry.info
+    }
+  }
+
   return { name: '未知', code: 'UN' }
 }
 
@@ -737,26 +957,70 @@ const getTypeColor = (type: string): string => {
   return typeColors[type] || '#1890ff'
 }
 
-// 解锁服务名称列表（匹配v2board.sh脚本中的服务）
-const unlockServices = [
-  'Netflix', 'Disney+', 'YouTube', 'OpenAI', 'Bahamut', 'Discovery+', 'Paramount+'
+// 标准化后端 tags 字段（兼容数组、JSON 字符串、逗号分隔字符串）
+const normalizeServerTags = (tags: unknown): string[] => {
+  if (!tags) return []
+  if (Array.isArray(tags)) {
+    return tags.map(item => String(item || '').trim()).filter(Boolean)
+  }
+  if (typeof tags === 'string') {
+    const trimmed = tags.trim()
+    if (!trimmed) return []
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (Array.isArray(parsed)) {
+          return parsed.map(item => String(item || '').trim()).filter(Boolean)
+        }
+      } catch {
+        // 非法 JSON 时按分隔符拆分
+      }
+    }
+    return trimmed.split(/[,，|]/).map(item => item.trim()).filter(Boolean)
+  }
+  return []
+}
+
+// 流媒体解锁关键词（兼容 v2board-theme-NexGen / NexGen-metronic 及常见后台标签格式）
+const unlockKeywordPatterns = [
+  /解锁/i,
+  /流媒体/i,
+  /netflix/i,
+  /\bnf\b/i,
+  /disney/i,
+  /youtube/i,
+  /\bytb\b/i,
+  /openai/i,
+  /chatgpt/i,
+  /\bgpt\b/i,
+  /claude/i,
+  /gemini/i,
+  /bahamut/i,
+  /巴哈/i,
+  /discovery/i,
+  /paramount/i,
+  /tiktok/i,
+  /spotify/i,
+  /hbo/i,
+  /hulu/i,
+  /abema/i,
+  /dazn/i,
+  /tvb/i,
+  /bili/i
 ]
 
-// 分离标签：将tags数组分为普通标签和解锁标签
-const separateTags = (tags: string[] | undefined): { normalTags: string[], unlockTags: string[] } => {
-  if (!tags || tags.length === 0) {
+// 分离标签：将 tags 分为普通标签和流媒体解锁标签
+const separateTags = (tags: unknown): { normalTags: string[], unlockTags: string[] } => {
+  const list = normalizeServerTags(tags)
+  if (list.length === 0) {
     return { normalTags: [], unlockTags: [] }
   }
 
   const normalTags: string[] = []
   const unlockTags: string[] = []
 
-  tags.forEach(tag => {
-    // 检查是否是解锁标签格式：服务名:状态（如 Netflix:Yes(HK)）
-    const isUnlockTag = unlockServices.some(service =>
-      tag.startsWith(`${service}:`)
-    )
-
+  list.forEach(tag => {
+    const isUnlockTag = unlockKeywordPatterns.some(pattern => pattern.test(tag))
     if (isUnlockTag) {
       unlockTags.push(tag)
     } else {
@@ -767,161 +1031,92 @@ const separateTags = (tags: string[] | undefined): { normalTags: string[], unloc
   return { normalTags, unlockTags }
 }
 
-// 格式化解锁标签显示 (已删除)
-// const formatUnlockTag = (tag: string): string => {
-//   // 将 "Netflix:Yes(HK)" 格式转换为 "Netflix(HK)" 显示
-//   const match = tag.match(/^([^:]+):Yes\(([^)]+)\)$/)
-//   if (match) {
-//     return `${match[1]}(${match[2]})`
-//   }
-
-//   // 将 "Netflix:Yes" 格式转换为 "Netflix" 显示
-//   const simpleMatch = tag.match(/^([^:]+):Yes$/)
-//   if (simpleMatch) {
-//     return simpleMatch[1]
-//   }
-
-//   // 如果不匹配预期格式，返回原标签
-//   return tag
-// }
-
-// 获取流媒体图标配置
+// 获取流媒体图标配置（对应 public/icons/streaming 下的现有资源）
 const getStreamingIconConfig = (service: string) => {
-  // 每个服务的配置（根据实际文件名）
-  const serviceConfigs: Record<string, { url: string; size: { desktop: { width: string; height: string }; mobile: { width: string; height: string } } }> = {
-    'Netflix': {
-      url: '/icons/streaming/netflix.png', // 实际文件名
-      size: {
-        desktop: { width: '62px', height: '32px' }, // 宽高比约2:1，更紧凑
-        mobile: { width: '36px', height: '20px' }
-      }
-    },
-    'Disney+': {
-      url: '/icons/streaming/Disney.svg', // 实际文件名
-      size: {
-        desktop: { width: '62px', height: '32px' },
-        mobile: { width: '46px', height: '30px' }
-      }
-    },
-    'YouTube': {
-      url: '/icons/streaming/youtube.png', // 实际文件名
-      size: {
-        desktop: { width: '45px', height: '32px' }, // 保持YouTube的比例
-        mobile: { width: '36px', height: '24px' }
-      }
-    },
-    'OpenAI': {
-      url: '/icons/streaming/OpenAI.png', // 实际文件名
-      size: {
-        desktop: { width: '88px', height: '32px' }, // OpenAI是横向长条，高度很小
-        mobile: { width: '52px', height: '32px' }
-      }
-    },
-    'Bahamut': {
-      url: '/icons/streaming/Bahamut.png', // 实际文件名
-      size: {
-        desktop: { width: '78px', height: '32px' }, // 适中的宽高比
-        mobile: { width: '44px', height: '32px' }
-      }
-    },
-    'Discovery+': {
-      url: '/icons/streaming/Discovery.svg', // 实际文件名
-      size: {
-        desktop: { width: '100px', height: '32px' },
-        mobile: { width: '56px', height: '32px' }
-      }
-    },
-    'Discovery': {
-      url: '/icons/streaming/Discovery.svg', // 实际文件名
-      size: {
-        desktop: { width: '32px', height: '24px' },
-        mobile: { width: '36px', height: '20px' }
-      }
-    },
-    'Paramount+': {
-      url: '/icons/streaming/Paramount.png', // 实际文件名
-      size: {
-        desktop: { width: '82px', height: '32px' }, // Paramount是很宽的横向图标
-        mobile: { width: '56px', height: '26px' }
-      }
-    }
+  const serviceConfigs: Record<string, { url: string }> = {
+    'Netflix': { url: '/icons/streaming/netflix.png' },
+    'Disney+': { url: '/icons/streaming/Disney.svg' },
+    'Disney': { url: '/icons/streaming/Disney.svg' },
+    'YouTube': { url: '/icons/streaming/youtube.png' },
+    'OpenAI': { url: '/icons/streaming/OpenAI.png' },
+    'Bahamut': { url: '/icons/streaming/Bahamut.png' },
+    'Discovery+': { url: '/icons/streaming/Discovery.svg' },
+    'Discovery': { url: '/icons/streaming/Discovery.svg' },
+    'Paramount+': { url: '/icons/streaming/Paramount.png' },
+    'Paramount': { url: '/icons/streaming/Paramount.png' }
   }
 
-  // 如果有配置，直接返回
-  if (serviceConfigs[service]) {
-    return serviceConfigs[service]
-  }
-
-  // 默认配置：自动尝试多种格式
-  return {
-    url: `/icons/streaming/${service.replace('+', '')}.svg`, // 默认尝试SVG
-    size: {
-      desktop: { width: '32px', height: '24px' }, // 默认4:3比例
-      mobile: { width: '36px', height: '20px' }
-    }
-  }
+  return serviceConfigs[service] || { url: '' }
 }
 
-// 获取流媒体图标URL（已删除）
-// const getStreamingIconUrl = (service: string): string => {
-//   return getStreamingIconConfig(service).url
-// }
+interface ParsedUnlockTag {
+  service: string
+  status: string
+  region: string | null
+  displayLabel: string
+}
 
-// 解析解锁标签
-const parseUnlockTag = (tag: string) => {
-  // 解析格式：Netflix:Yes(HK) 或 Netflix:Yes 或 Netflix:No
-  const match = tag.match(/^([^:]+):(.+)$/)
-  if (!match) {
-    return { service: tag, status: 'Unknown', region: null }
+// 解析解锁标签（同时兼容 "Netflix:Yes(HK)"、"Netflix解锁(US)"、"Disney+"、"ChatGPT" 等多种格式）
+const parseUnlockTag = (rawTag: string): ParsedUnlockTag => {
+  const tag = rawTag.trim()
+  const lower = tag.toLowerCase()
+
+  let service = ''
+  if (lower.includes('netflix') || /\bnf\b/.test(lower)) {
+    service = 'Netflix'
+  } else if (lower.includes('disney')) {
+    service = 'Disney+'
+  } else if (lower.includes('youtube') || /\bytb\b/.test(lower)) {
+    service = 'YouTube'
+  } else if (lower.includes('openai')) {
+    service = 'OpenAI'
+  } else if (lower.includes('bahamut') || tag.includes('巴哈')) {
+    service = 'Bahamut'
+  } else if (lower.includes('discovery')) {
+    service = 'Discovery+'
+  } else if (lower.includes('paramount')) {
+    service = 'Paramount+'
+  } else {
+    const colonPrefix = tag.includes(':') ? tag.split(':')[0] : tag
+    service = colonPrefix.replace(/解锁.*$/, '').trim() || tag
   }
 
-  const service = match[1]
-  const statusPart = match[2]
-
-  // 提取地区信息
-  const regionMatch = statusPart.match(/\(([^)]+)\)$/)
+  const regionMatch = tag.match(/\(([^)]+)\)/)
   const region = regionMatch ? regionMatch[1] : null
-  const status = regionMatch ? statusPart.replace(/\([^)]+\)$/, '') : statusPart
 
-  return { service, status, region }
+  let status = 'Yes'
+  const colonMatch = tag.match(/^[^:]+:(.+)$/)
+  if (colonMatch) {
+    const rawStatus = colonMatch[1].replace(/\([^)]+\)$/, '').trim()
+    status = rawStatus || 'Yes'
+  } else if (tag.includes('不可用') || /\bno\b/i.test(tag)) {
+    status = 'No'
+  }
+
+  const displayLabel = region ? `${service} (${region})` : (tag.includes(':') ? service : tag)
+  return { service, status, region, displayLabel }
+}
+
+const isUnlockRestricted = (parsed: ParsedUnlockTag): boolean => {
+  const isNo = parsed.status.toLowerCase().includes('no') || parsed.status.includes('不可用')
+  return ((parsed.region === 'CN') || (isNo && Boolean(parsed.region))) && parsed.service !== 'YouTube'
+}
+
+const formatUnlockTooltip = (parsed: ParsedUnlockTag): string => {
+  const regionPart = parsed.region ? ` (${parsed.region})` : ''
+  return `${parsed.service}: ${parsed.status}${regionPart}`
 }
 
 // 移动端图标加载失败处理
 const handleMobileIconError = (event: Event) => {
   const target = event.target as HTMLImageElement
-  const service = target.alt
-  const currentSrc = target.src
-  const serviceName = service.replace('+', '')
-
-  // 尝试所有可能的文件名格式
-  const formats = [
-    `${serviceName.charAt(0).toUpperCase() + serviceName.slice(1).toLowerCase()}.svg`, // Netflix.svg
-    `${serviceName}.svg`, // OpenAI.svg (原始名称)
-    `${serviceName.toLowerCase()}.svg`, // netflix.svg
-    `${serviceName.toUpperCase()}.svg`, // NETFLIX.svg
-    `${serviceName.charAt(0).toUpperCase() + serviceName.slice(1).toLowerCase()}.png`, // Netflix.png
-    `${serviceName}.png`, // OpenAI.png (原始名称)
-    `${serviceName.toLowerCase()}.png`, // netflix.png
-    `${serviceName.toUpperCase()}.png` // NETFLIX.png
-  ]
-
-  const currentFormat = currentSrc.split('/').pop()
-  const currentIndex = formats.indexOf(currentFormat || '')
-
-  if (currentIndex >= 0 && currentIndex < formats.length - 1) {
-    target.src = `/icons/streaming/${formats[currentIndex + 1]}`
-    return
-  }
-
-  // 所有格式都失败，显示首字母
   target.style.display = 'none'
   const parent = target.parentElement
-  if (parent) {
-    const iconConfig = getStreamingIconConfig(service)
-    const textNode = document.createElement('div')
-    textNode.textContent = service.charAt(0)
-    textNode.style.cssText = `width:${iconConfig.size.mobile};height:${iconConfig.size.mobile};background:#666;color:white;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:18px;font-weight:bold`
-    parent.appendChild(textNode)
+  if (parent && !parent.querySelector('.unlock-text-pill')) {
+    const pill = document.createElement('span')
+    pill.className = 'unlock-text-pill'
+    pill.textContent = target.alt || ''
+    parent.appendChild(pill)
   }
 }
 
@@ -1125,293 +1320,576 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import '@/styles/components/buttons.scss';
 .servers-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  padding: 20px;
-}
-
-/* 页面头部样式已移除，使用WorldMap组件替代 */
-
-/* 工具栏样式已删除 */
-
-.servers-container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 24px;
+  width: 100%;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  background: transparent;
+  padding: 0;
 }
 
+.servers-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* 加载/错误/空态：严格在内容区水平垂直居中 */
 .loading-container,
 .error-container,
 .empty-container {
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 400px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: transparent;
 }
 
+/* 节点列表主卡片 */
 .servers-table-container {
-  background: white;
-  border-radius: 0 0 12px 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
   overflow: hidden;
-  border-top: 1px solid #e0e0e0;
 }
 
-/* 表格行样式 */
-:deep(.server-row-online) {
-  background-color: rgba(24, 160, 88, 0.02);
+/* 顶部筛选与操作工具栏 */
+.servers-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  background: #ffffff;
+  flex-wrap: wrap;
 }
 
-:deep(.server-row-offline) {
-  background-color: rgba(208, 48, 80, 0.02);
+.server-filter-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: #edf2f0;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 10px;
 }
 
-:deep(.server-row-online:hover) {
-  background-color: rgba(24, 160, 88, 0.05) !important;
+.server-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6d68;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
-:deep(.server-row-offline:hover) {
-  background-color: rgba(208, 48, 80, 0.05) !important;
+.server-filter-btn:hover:not(.is-active) {
+  color: #1f2937;
+  background: rgba(255, 255, 255, 0.55);
 }
 
-/* 表格样式优化 */
-:deep(.n-data-table-th) {
-  background-color: #fafafa;
+.server-filter-btn.is-active {
+  color: #1f6b5b;
   font-weight: 600;
-  color: #262626;
+  background: #ffffff;
+  border-color: rgba(41, 135, 115, 0.16);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
-:deep(.n-data-table-td) {
-  border-bottom: 1px solid #f0f0f0;
+.server-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-:deep(.n-data-table-tbody .n-data-table-tr:hover .n-data-table-td) {
-  background-color: rgba(24, 144, 255, 0.02);
+.server-filter-btn.is-active .server-filter-count {
+  background: rgba(41, 135, 115, 0.12);
+  color: #1f6b5b;
 }
 
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .servers-page {
-    padding: 12px;
-    min-height: auto; /* 移动端不强制最小高度 */
-  }
-
-  .servers-container {
-    gap: 12px; /* 减少地图和表格之间的间距 */
-    max-width: none; /* 移动端不限制最大宽度 */
-    padding: 0 8px; /* 减少左右内边距 */
-  }
-
-  .header-content {
-    padding: 16px;
-    flex-direction: column;
-    gap: 16px;
-    align-items: stretch;
-  }
-
-  .page-title {
-    font-size: 20px;
-    justify-content: center;
-  }
-
-  .header-actions {
-    justify-content: center;
-  }
-
-  /* 移动端表格容器优化 */
-  .servers-table-container {
-    margin: 0 -8px; /* 扩展到页面边缘 */
-    border-radius: 0; /* 移动端去除圆角 */
-    box-shadow: none; /* 简化阴影 */
-    border-top: 1px solid #e0e0e0;
-    min-height: 200px; /* 确保容器有最小高度 */
-    background: white !important; /* 确保背景可见 */
-    display: block !important; /* 强制显示 */
-  }
-
-  /* 移动端表格滚动优化 */
-  .compact-table {
-    font-size: 12px; /* 缩小字体适应移动端 */
-    width: 100% !important;
-  }
-
-  .compact-table :deep(.n-data-table-wrapper) {
-    overflow-x: auto; /* 确保横向滚动 */
-    min-height: 100px !important; /* 确保表格有最小高度 */
-  }
-
-  .compact-table :deep(.n-data-table) {
-    min-width: 100% !important;
-    width: auto !important;
-  }
-
-  .compact-table :deep(.n-data-table-table) {
-    width: 100% !important;
-    min-width: 600px; /* 移动端最小宽度，确保内容可见 */
-  }
-
-  /* 移动端表格强制显示 */
-  .mobile-table {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-  }
-
-  .mobile-table :deep(.n-data-table-wrapper) {
-    display: block !important;
-    visibility: visible !important;
-    height: auto !important;
-    min-height: 200px !important;
-  }
-
-  .mobile-table :deep(.n-data-table-base-table) {
-    display: table !important;
-    width: 100% !important;
-  }
-
-  .mobile-table :deep(.n-data-table-tbody) {
-    display: table-row-group !important;
-  }
-
-  .mobile-table :deep(.n-data-table-tr) {
-    display: table-row !important;
-  }
-
-  .mobile-table :deep(.n-data-table-td) {
-    display: table-cell !important;
-    padding: 8px 4px !important;
-    font-size: 11px !important;
-    border-bottom: 1px solid #f0f0f0 !important;
-  }
-
-  /* 移动端表格行高优化 */
-  .compact-table :deep(.n-data-table-td) {
-    padding: 6px 2px !important; /* 进一步压缩间距 */
-    font-size: 11px !important;
-  }
-
-  .compact-table :deep(.n-data-table-th) {
-    padding: 6px 2px !important;
-    font-size: 11px !important;
-    font-weight: 600;
-  }
-
-  /* 移动端显示控制 */
-  .mobile-server-list {
-    display: block !important;
-  }
-
-  .desktop-table {
-    display: none !important;
-  }
+.toolbar-refresh-icon {
+  width: 14px;
+  height: 14px;
 }
 
-/* 桌面端显示控制 */
-@media (min-width: 769px) {
-  .mobile-server-list {
-    display: none !important;
-  }
-
-  .desktop-table {
-    display: block !important;
-  }
+.filtered-empty {
+  padding: 48px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
-/* 紧凑表格样式 - 彻底减少列间距 */
-.servers-table-container {
-  --n-td-padding: 8px 1px;
-  --n-th-padding: 8px 1px;
+/* 表格内部单元格精细样式（:deep 穿透 Naive UI 渲染函数节点） */
+.servers-data-table :deep(.n-data-table-wrapper) {
+  border-radius: 0;
 }
 
-.compact-table :deep(.n-data-table-td) {
-  padding: 8px 1px !important;
+.servers-data-table :deep(.n-data-table-th) {
+  background-color: #f8faf9;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
 }
 
-.compact-table :deep(.n-data-table-th) {
-  padding: 8px 1px !important;
+.servers-data-table :deep(.n-data-table-td) {
+  padding: 13px 16px;
+  font-size: 13.5px;
+  color: #334155;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+  background-color: transparent;
 }
 
-.compact-table :deep(.n-data-table-wrapper .n-data-table-table) {
-  border-spacing: 0 !important;
+.servers-data-table :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: none;
 }
 
-.compact-table :deep(.n-data-table-table) {
-  border-collapse: separate !important;
-  border-spacing: 0 !important;
+.servers-data-table :deep(.n-data-table-tbody .n-data-table-tr:hover .n-data-table-td) {
+  background-color: #f7fbfa;
 }
 
-/* 特别针对相邻列的间距 */
-.compact-table :deep(.n-data-table-td + .n-data-table-td),
-.compact-table :deep(.n-data-table-th + .n-data-table-th) {
-  border-left: none !important;
+.servers-data-table :deep(.n-data-table__pagination) {
+  padding: 14px 20px;
+  margin-top: 0;
+  border-top: 1px solid rgba(15, 23, 42, 0.05);
 }
 
-/* 二维码模态框样式 */
+/* 状态胶囊 */
+:deep(.status-pill) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+:deep(.status-pill.is-online) {
+  background: #f0f7f5;
+  color: #1f6b5b;
+  border: 1px solid rgba(41, 135, 115, 0.18);
+}
+
+:deep(.status-pill.is-offline) {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.16);
+}
+
+:deep(.status-pill-dot) {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+:deep(.status-pill.is-online .status-pill-dot) {
+  background: #10b981;
+}
+
+:deep(.status-pill.is-offline .status-pill-dot) {
+  background: #ef4444;
+}
+
+/* 节点名称与国旗 */
+:deep(.server-name-cell) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+:deep(.server-flag-img) {
+  width: 24px;
+  height: 17px;
+  border-radius: 3.5px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  object-fit: cover;
+  flex-shrink: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+:deep(.server-name-text) {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 协议与倍率胶囊 */
+:deep(.protocol-pill) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+:deep(.rate-pill) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+:deep(.rate-pill.is-normal) {
+  background: #f0f7f5;
+  color: #1f6b5b;
+  border: 1px solid rgba(41, 135, 115, 0.18);
+}
+
+:deep(.rate-pill.is-high) {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.22);
+}
+
+:deep(.unlock-text-pill) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: #f0f7f5;
+  color: #1f6b5b;
+  border: 1px solid rgba(41, 135, 115, 0.18);
+}
+
+:deep(.unlock-text-pill.is-warning) {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.24);
+}
+
+/* 服务器地址 */
+:deep(.server-address-code) {
+  display: inline-block;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f4f7f6;
+  color: #334155;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+:deep(.unlock-empty-text) {
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+:deep(.unlock-warn-badge) {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 15px;
+  height: 15px;
+  background: #d97706;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #ffffff;
+  font-weight: 700;
+  border: 1.5px solid #ffffff;
+  line-height: 1;
+}
+
+/* 桌面端二维码图标按钮 */
+:deep(.table-qr-btn) {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  padding: 0;
+}
+
+:deep(.table-qr-btn:hover) {
+  background: #f0f7f5;
+  border-color: rgba(41, 135, 115, 0.35);
+  color: #1f6b5b;
+}
+
+/* 移动端节点卡片列表 */
+.mobile-server-list {
+  display: none;
+  padding: 12px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mobile-server-item {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.mobile-server-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.mobile-server-flag {
+  width: 26px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  object-fit: cover;
+  flex-shrink: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+.mobile-server-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-server-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  border-radius: 10px;
+  padding: 10px 0;
+}
+
+.mobile-spec-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+}
+
+.mobile-spec-cell + .mobile-spec-cell {
+  border-left: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.mobile-spec-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.mobile-server-address {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-server-unlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mobile-unlock-icons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.mobile-streaming-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-server-footer {
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.qr-btn-svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 二维码弹窗样式 */
 .qr-modal-content {
-  text-align: center;
-  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+
+.qr-server-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.qr-server-flag {
+  width: 20px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  object-fit: cover;
+}
+
+.qr-server-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
 }
 
 .qr-code-container {
   display: flex;
   justify-content: center;
-  margin-bottom: 24px;
+  align-items: center;
+  padding: 16px;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 14px;
 }
 
 .qr-code {
   display: flex;
   justify-content: center;
   align-items: center;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: 10px;
 }
 
 .qr-actions {
-  margin-top: 0;
   display: flex;
-  gap: 12px;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
 }
 
-.qr-actions button {
-  flex: 1;
-  min-width: 120px;
-  max-width: 160px;
-  white-space: nowrap;
+/* 响应式切换 */
+@media (max-width: 768px) {
+  .servers-container {
+    gap: 14px;
+  }
+
+  .servers-table-container {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .servers-toolbar {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .server-filter-tabs {
+    flex: 1;
+    display: flex;
+  }
+
+  .server-filter-btn {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+
+  .mobile-server-list {
+    display: flex;
+    padding: 0;
+  }
+
+  .desktop-table {
+    display: none !important;
+  }
 }
 
-/* 按钮尺寸样式 */
-.btn-large {
-  padding: 16px 24px !important;
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  min-height: 48px !important;
-  border-radius: 12px !important;
-}
+@media (min-width: 769px) {
+  .mobile-server-list {
+    display: none !important;
+  }
 
-/* 危险按钮样式 */
-.btn-danger {
-  background: linear-gradient(135deg, #ff3b30 0%, #d70015 100%) !important;
-  color: white !important;
-  border: none !important;
-  box-shadow: 0 4px 15px rgba(255, 59, 48, 0.3) !important;
-  transition: all 0.3s ease !important;
-}
-
-.btn-danger:hover {
-  background: linear-gradient(135deg, #d70015 0%, #b8000f 100%) !important;
-  transform: translateY(-2px) !important;
-  box-shadow: 0 6px 20px rgba(255, 59, 48, 0.4) !important;
-}
-
-.btn-danger:active {
-  transform: translateY(0) !important;
-  box-shadow: 0 2px 10px rgba(255, 59, 48, 0.3) !important;
+  .desktop-table {
+    display: block;
+  }
 }
 </style>

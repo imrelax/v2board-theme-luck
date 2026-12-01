@@ -1,8 +1,10 @@
 // 日本語言語パック
-import type { TranslationMessages } from '../index'
+import type { TranslationMessages } from '../types'
+import appMessages from '../modules/app/ja-JP'
 
 // {{ AURA-X: Fix - 使用类型断言允许扩展字段. Confirmed via zhi___(). }}
 const jaJP = {
+  app: appMessages,
   common: {
     confirm: '確認',
     cancel: 'キャンセル',

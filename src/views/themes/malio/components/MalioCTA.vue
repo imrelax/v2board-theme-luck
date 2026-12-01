@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 // {{ AURA-X: Add - 导入多语言支持. Confirmed via zhi___(ID:1737035700). }}
 const { tString } = useGlobalI18n()
@@ -54,6 +54,11 @@ const goToRegister = () => {
 }
 
 .download-section .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  line-height: 1.4;
   padding: 0.55rem 1.5rem;
   font-size: 12px;
 }

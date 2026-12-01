@@ -1,0 +1,998 @@
+<template>
+  <!-- 桌面端购买弹窗 -->
+  <DesktopModal
+    v-if="!isMobile"
+    :show="show"
+    :title="plan?.name || tString('app.purchase.confirmPurchase')"
+    :show-close-button="true"
+    width="580px"
+    max-width="calc(100vw - 32px)"
+    @update:show="handleVisibilityChange"
+    @close="handleClose"
+  >
+    <div v-if="plan" class="purchase-modal-body">
+      <!-- 三列紧凑规格条 -->
+      <div class="modal-specs-strip">
+        <div class="modal-spec-cell">
+          <div class="modal-spec-meta">
+            <svg class="modal-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+            <span>{{ tString('app.plans.deviceCount') }}</span>
+          </div>
+          <div class="modal-spec-value" :class="{ 'is-accent': !plan.device_limit }">
+            {{ plan.device_limit || tString('app.common.unlimited') }}
+          </div>
+        </div>
+
+        <div class="modal-spec-cell">
+          <div class="modal-spec-meta">
+            <svg class="modal-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+            <span>{{ tString('app.plans.networkSpeed') }}</span>
+          </div>
+          <div class="modal-spec-value" :class="{ 'is-accent': !plan.speed_limit }">
+            {{ plan.speed_limit ? formatSpeed(plan.speed_limit) : tString('app.common.noSpeedLimit') }}
+          </div>
+        </div>
+
+        <div class="modal-spec-cell">
+          <div class="modal-spec-meta">
+            <svg class="modal-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="9" ry="3" />
+              <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+              <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+            </svg>
+            <span>{{ tString('app.purchase.trafficQuota') }}</span>
+          </div>
+          <div class="modal-spec-value is-accent">
+            {{ formatTraffic(plan.transfer_enable) }}
+          </div>
+        </div>
+      </div>
+
+      <!-- 订阅周期选择 -->
+      <div v-if="availablePeriods.length > 0" class="modal-section">
+        <div class="section-heading">{{ tString('app.purchase.selectPeriod') }}</div>
+        <div
+          class="period-grid"
+          :class="{
+            'cols-1': availablePeriods.length === 1,
+            'cols-2': availablePeriods.length === 2 || availablePeriods.length === 4,
+            'cols-3': availablePeriods.length === 3 || availablePeriods.length >= 5
+          }"
+        >
+          <button
+            v-for="period in availablePeriods"
+            :key="period.key"
+            type="button"
+            class="period-option"
+            :class="{ 'is-selected': selectedPeriod === period.key }"
+            @click="selectedPeriod = period.key"
+          >
+            <div class="period-option-top">
+              <span class="period-radio">
+                <span class="period-radio-dot"></span>
+              </span>
+              <span class="period-name">{{ period.label }}</span>
+            </div>
+            <div class="period-price">
+              {{ period.price === 0 ? tString('app.purchase.freeGet') : `¥${formatPrice(period.price)}` }}
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 优惠券 -->
+      <div class="modal-section">
+        <div class="section-heading">{{ tString('app.purchase.coupon') }}</div>
+        <div class="coupon-bar">
+          <div class="coupon-input-wrap">
+            <svg class="coupon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+              <path d="M13 5v2M13 17v2M13 11v2" />
+            </svg>
+            <input
+              v-model="couponCode"
+              type="text"
+              class="coupon-input"
+              :placeholder="tString('app.purchase.enterCoupon')"
+              :disabled="couponLoading"
+              @input="handleCouponInput"
+              @keyup.enter="applyCoupon"
+            />
+            <button
+              v-if="couponCode"
+              type="button"
+              class="coupon-clear-btn"
+              @click="clearCoupon"
+              aria-label="Clear"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <AppButton
+            variant="secondary"
+            size="md"
+            :disabled="!couponCode.trim() || couponLoading"
+            :loading="couponLoading"
+            @click="applyCoupon"
+          >
+            {{ couponApplied ? tString('app.purchase.applied') : tString('app.purchase.apply') }}
+          </AppButton>
+        </div>
+
+        <div v-if="couponApplied && couponInfo" class="coupon-feedback is-success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 13l4 4L19 7" />
+          </svg>
+          <span class="feedback-text">
+            {{ couponInfo.name }} · {{ tString('app.purchase.discountAmountPrefix') }}-¥{{ formatPrice(couponDiscount) }}
+          </span>
+        </div>
+
+        <div v-else-if="couponError" class="coupon-feedback is-error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+          <span class="feedback-text">{{ couponError }}</span>
+        </div>
+      </div>
+
+      <!-- 价格摘要 -->
+      <div class="price-summary-card">
+        <div class="summary-row">
+          <span class="summary-label">{{ tString('app.purchase.originalPrice') }}</span>
+          <span class="summary-value">¥{{ formatPrice(originalPrice) }}</span>
+        </div>
+
+        <div v-if="couponApplied && couponDiscount > 0" class="summary-row">
+          <span class="summary-label">{{ tString('app.purchase.couponDiscount') }}</span>
+          <span class="summary-value is-discount">-¥{{ formatPrice(couponDiscount) }}</span>
+        </div>
+
+        <div v-if="estimatedUsedBalance > 0" class="summary-row">
+          <span class="summary-label">{{ tString('app.purchase.balanceDeduction') }}</span>
+          <span class="summary-value is-balance">-¥{{ formatPrice(estimatedUsedBalance) }}</span>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-row is-total">
+          <span class="summary-total-label">{{ tString('app.purchase.actualAmount') }}</span>
+          <span class="summary-total-value">¥{{ formatPrice(estimatedPayablePrice) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="modal-footer-actions">
+        <AppButton variant="secondary" size="md" :disabled="loading" @click="handleClose">
+          {{ tString('app.common.cancel') }}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="md"
+          :disabled="!canSubmit"
+          :loading="loading"
+          @click="handleConfirm"
+        >
+          {{ confirmButtonText }}
+        </AppButton>
+      </div>
+    </template>
+  </DesktopModal>
+
+  <!-- 移动端底部抽屉 -->
+  <MobileSheet
+    v-else
+    :show="show"
+    :title="plan?.name || tString('app.purchase.confirmPurchase')"
+    @update:show="handleVisibilityChange"
+    @close="handleClose"
+  >
+    <div v-if="plan" class="purchase-modal-body is-mobile">
+      <!-- 三列紧凑规格条 -->
+      <div class="modal-specs-strip">
+        <div class="modal-spec-cell">
+          <div class="modal-spec-meta">
+            <span>{{ tString('app.plans.deviceCount') }}</span>
+          </div>
+          <div class="modal-spec-value" :class="{ 'is-accent': !plan.device_limit }">
+            {{ plan.device_limit || tString('app.common.unlimited') }}
+          </div>
+        </div>
+
+        <div class="modal-spec-cell">
+          <div class="modal-spec-meta">
+            <span>{{ tString('app.plans.networkSpeed') }}</span>
+          </div>
+          <div class="modal-spec-value" :class="{ 'is-accent': !plan.speed_limit }">
+            {{ plan.speed_limit ? formatSpeed(plan.speed_limit) : tString('app.common.noSpeedLimit') }}
+          </div>
+        </div>
+
+        <div class="modal-spec-cell">
+          <div class="modal-spec-meta">
+            <span>{{ tString('app.purchase.trafficQuota') }}</span>
+          </div>
+          <div class="modal-spec-value is-accent">
+            {{ formatTraffic(plan.transfer_enable) }}
+          </div>
+        </div>
+      </div>
+
+      <!-- 订阅周期选择 -->
+      <div v-if="availablePeriods.length > 0" class="modal-section">
+        <div class="section-heading">{{ tString('app.purchase.selectPeriod') }}</div>
+        <div class="period-grid cols-2">
+          <button
+            v-for="period in availablePeriods"
+            :key="period.key"
+            type="button"
+            class="period-option"
+            :class="{ 'is-selected': selectedPeriod === period.key }"
+            @click="selectedPeriod = period.key"
+          >
+            <div class="period-option-top">
+              <span class="period-radio">
+                <span class="period-radio-dot"></span>
+              </span>
+              <span class="period-name">{{ period.label }}</span>
+            </div>
+            <div class="period-price">
+              {{ period.price === 0 ? tString('app.purchase.freeGet') : `¥${formatPrice(period.price)}` }}
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 优惠券 -->
+      <div class="modal-section">
+        <div class="section-heading">{{ tString('app.purchase.coupon') }}</div>
+        <div class="coupon-bar">
+          <div class="coupon-input-wrap">
+            <input
+              v-model="couponCode"
+              type="text"
+              class="coupon-input is-compact"
+              :placeholder="tString('app.purchase.enterCoupon')"
+              :disabled="couponLoading"
+              @input="handleCouponInput"
+              @keyup.enter="applyCoupon"
+            />
+          </div>
+          <AppButton
+            variant="secondary"
+            size="md"
+            :disabled="!couponCode.trim() || couponLoading"
+            :loading="couponLoading"
+            @click="applyCoupon"
+          >
+            {{ couponApplied ? tString('app.purchase.applied') : tString('app.purchase.apply') }}
+          </AppButton>
+        </div>
+
+        <div v-if="couponApplied && couponInfo" class="coupon-feedback is-success">
+          <span class="feedback-text">
+            {{ couponInfo.name }} · {{ tString('app.purchase.discountAmountPrefix') }}-¥{{ formatPrice(couponDiscount) }}
+          </span>
+        </div>
+
+        <div v-else-if="couponError" class="coupon-feedback is-error">
+          <span class="feedback-text">{{ couponError }}</span>
+        </div>
+      </div>
+
+      <!-- 价格摘要 -->
+      <div class="price-summary-card">
+        <div class="summary-row">
+          <span class="summary-label">{{ tString('app.purchase.originalPrice') }}</span>
+          <span class="summary-value">¥{{ formatPrice(originalPrice) }}</span>
+        </div>
+
+        <div v-if="couponApplied && couponDiscount > 0" class="summary-row">
+          <span class="summary-label">{{ tString('app.purchase.couponDiscount') }}</span>
+          <span class="summary-value is-discount">-¥{{ formatPrice(couponDiscount) }}</span>
+        </div>
+
+        <div v-if="estimatedUsedBalance > 0" class="summary-row">
+          <span class="summary-label">{{ tString('app.purchase.balanceDeduction') }}</span>
+          <span class="summary-value is-balance">-¥{{ formatPrice(estimatedUsedBalance) }}</span>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-row is-total">
+          <span class="summary-total-label">{{ tString('app.purchase.actualAmount') }}</span>
+          <span class="summary-total-value">¥{{ formatPrice(estimatedPayablePrice) }}</span>
+        </div>
+      </div>
+
+      <div class="mobile-footer-actions">
+        <AppButton variant="secondary" size="lg" block :disabled="loading" @click="handleClose">
+          {{ tString('app.common.cancel') }}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="lg"
+          block
+          :disabled="!canSubmit"
+          :loading="loading"
+          @click="handleConfirm"
+        >
+          {{ confirmButtonText }}
+        </AppButton>
+      </div>
+    </div>
+  </MobileSheet>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import DesktopModal from '@/components/DesktopModal.vue'
+import MobileSheet from '@/components/MobileSheet.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { apiClient, type Plan, type CouponCheckResponse } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
+import { useGlobalI18n } from '@/i18n'
+
+export type PurchasePeriodKey =
+  | 'month'
+  | 'quarter'
+  | 'half_year'
+  | 'year'
+  | 'two_year'
+  | 'three_year'
+  | 'onetime'
+
+export interface PlanPurchaseSubmitPayload {
+  plan: Plan
+  period: PurchasePeriodKey
+  cycle: string
+  couponCode: string
+  originalPrice: number
+  discountAmount: number
+  finalPrice: number
+}
+
+const props = withDefaults(defineProps<{
+  show: boolean
+  plan: Plan | null
+  loading?: boolean
+  isMobile?: boolean
+  isRenew?: boolean
+}>(), {
+  loading: false,
+  isMobile: false,
+  isRenew: false
+})
+
+const emit = defineEmits<{
+  'update:show': [value: boolean]
+  'close': []
+  'confirm': [payload: PlanPurchaseSubmitPayload]
+}>()
+
+const { tString } = useGlobalI18n()
+const authStore = useAuthStore()
+
+const selectedPeriod = ref<PurchasePeriodKey | ''>('')
+const couponCode = ref('')
+const couponLoading = ref(false)
+const couponApplied = ref(false)
+const couponInfo = ref<CouponCheckResponse | null>(null)
+const couponError = ref('')
+
+const periodCycleMap: Record<PurchasePeriodKey, string> = {
+  month: 'month_price',
+  quarter: 'quarter_price',
+  half_year: 'half_year_price',
+  year: 'year_price',
+  two_year: 'two_year_price',
+  three_year: 'three_year_price',
+  onetime: 'onetime_price'
+}
+
+const availablePeriods = computed(() => {
+  const plan = props.plan
+  if (!plan) return []
+
+  const items: Array<{ key: PurchasePeriodKey; label: string; price: number }> = []
+  if (plan.month_price !== null) {
+    items.push({ key: 'month', label: tString('app.period.month_price'), price: plan.month_price })
+  }
+  if (plan.quarter_price !== null) {
+    items.push({ key: 'quarter', label: tString('app.period.quarter_price'), price: plan.quarter_price })
+  }
+  if (plan.half_year_price !== null) {
+    items.push({ key: 'half_year', label: tString('app.period.half_year_price'), price: plan.half_year_price })
+  }
+  if (plan.year_price !== null) {
+    items.push({ key: 'year', label: tString('app.period.year_price'), price: plan.year_price })
+  }
+  if (plan.two_year_price !== null) {
+    items.push({ key: 'two_year', label: tString('app.period.two_year_price'), price: plan.two_year_price })
+  }
+  if (plan.three_year_price !== null) {
+    items.push({ key: 'three_year', label: tString('app.period.three_year_price'), price: plan.three_year_price })
+  }
+  if (plan.onetime_price !== null) {
+    items.push({ key: 'onetime', label: tString('app.period.onetime_price'), price: plan.onetime_price })
+  }
+  return items
+})
+
+const originalPrice = computed(() => {
+  const found = availablePeriods.value.find(item => item.key === selectedPeriod.value)
+  return found ? found.price : 0
+})
+
+// 按优惠券类型动态计算抵扣金额（type === 1 固定金额分，type === 2 百分比）
+const couponDiscount = computed(() => {
+  if (!couponApplied.value || !couponInfo.value) return 0
+  const base = originalPrice.value
+  if (couponInfo.value.type === 2) {
+    return Math.min(base, Math.floor((base * couponInfo.value.value) / 100))
+  }
+  return Math.min(base, couponInfo.value.value || 0)
+})
+
+const finalPrice = computed(() => Math.max(0, originalPrice.value - couponDiscount.value))
+
+const userBalance = computed(() => Math.max(0, authStore.user?.balance || 0))
+const estimatedUsedBalance = computed(() => Math.min(userBalance.value, finalPrice.value))
+const estimatedPayablePrice = computed(() => Math.max(0, finalPrice.value - estimatedUsedBalance.value))
+
+const canSubmit = computed(() => Boolean(props.plan && selectedPeriod.value && !props.loading))
+
+const confirmButtonText = computed(() => {
+  if (props.loading) return tString('app.purchase.creatingOrder')
+  if (finalPrice.value === 0) return tString('app.purchase.freeGet')
+  if (props.isRenew) return tString('app.purchase.confirmRenew')
+  return tString('app.purchase.confirmPurchase')
+})
+
+const formatPrice = (cents: number) => ((cents || 0) / 100).toFixed(2)
+
+const formatTraffic = (gb: number) => {
+  if (!gb) return '0 GB'
+  if (gb >= 1024) return `${(gb / 1024).toFixed(gb % 1024 === 0 ? 0 : 1)} TB`
+  return `${gb} GB`
+}
+
+const formatSpeed = (mbps: number) => {
+  return `${mbps >= 10 ? mbps.toFixed(0) : mbps.toFixed(1)} Mbps`
+}
+
+const clearCoupon = () => {
+  couponCode.value = ''
+  couponApplied.value = false
+  couponInfo.value = null
+  couponError.value = ''
+}
+
+const handleCouponInput = () => {
+  if (couponApplied.value || couponError.value) {
+    couponApplied.value = false
+    couponInfo.value = null
+    couponError.value = ''
+  }
+}
+
+const applyCoupon = async () => {
+  const code = couponCode.value.trim()
+  if (!code || !props.plan) return
+
+  couponLoading.value = true
+  couponError.value = ''
+  try {
+    const result = await apiClient.checkCoupon(code, props.plan.id)
+    couponInfo.value = result
+    couponApplied.value = true
+  } catch (error: any) {
+    couponApplied.value = false
+    couponInfo.value = null
+    couponError.value = error?.response?.data?.message || error?.message || tString('app.purchase.enterCoupon')
+  } finally {
+    couponLoading.value = false
+  }
+}
+
+const resetStateForPlan = () => {
+  clearCoupon()
+  const periods = availablePeriods.value
+  selectedPeriod.value = periods.length > 0 ? periods[0].key : ''
+}
+
+watch(
+  () => [props.show, props.plan?.id],
+  ([visible]) => {
+    if (visible) {
+      resetStateForPlan()
+    }
+  },
+  { immediate: true }
+)
+
+const handleVisibilityChange = (val: boolean) => {
+  emit('update:show', val)
+}
+
+const handleClose = () => {
+  if (props.loading) return
+  emit('update:show', false)
+  emit('close')
+}
+
+const handleConfirm = () => {
+  if (!props.plan || !selectedPeriod.value || props.loading) return
+  emit('confirm', {
+    plan: props.plan,
+    period: selectedPeriod.value,
+    cycle: periodCycleMap[selectedPeriod.value],
+    couponCode: couponApplied.value ? couponCode.value.trim() : '',
+    originalPrice: originalPrice.value,
+    discountAmount: couponDiscount.value,
+    finalPrice: finalPrice.value
+  })
+}
+</script>
+
+<style scoped>
+.purchase-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.purchase-modal-body.is-mobile {
+  padding: 0 20px 24px;
+}
+
+/* 三列紧凑规格条 */
+.modal-specs-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
+  padding: 12px 0;
+}
+
+.modal-spec-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px 8px;
+  min-width: 0;
+}
+
+.modal-spec-cell + .modal-spec-cell {
+  border-left: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.modal-spec-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.modal-spec-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.modal-spec-value {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.modal-spec-value.is-accent {
+  color: #1f6b5b;
+}
+
+/* 区块标题 */
+.modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-heading {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.2;
+}
+
+/* 订阅周期网格 */
+.period-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.period-grid.cols-1 {
+  grid-template-columns: 1fr;
+}
+
+.period-grid.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.period-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.period-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.period-option:hover:not(.is-selected) {
+  border-color: rgba(41, 135, 115, 0.4);
+  background: #fafcfb;
+}
+
+.period-option.is-selected {
+  border-color: #298773;
+  background: #f0f7f5;
+  box-shadow: 0 0 0 1px rgba(41, 135, 115, 0.15);
+}
+
+.period-option-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.period-radio {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease;
+}
+
+.period-option.is-selected .period-radio {
+  border-color: #298773;
+}
+
+.period-radio-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 0.18s ease;
+}
+
+.period-option.is-selected .period-radio-dot {
+  background: #298773;
+}
+
+.period-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #334155;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.period-option.is-selected .period-name {
+  color: #1f6b5b;
+  font-weight: 600;
+}
+
+.period-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.purchase-modal-body.is-mobile .period-option {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.purchase-modal-body.is-mobile .period-price {
+  padding-left: 23px;
+}
+
+.period-option.is-selected .period-price {
+  color: #1f6b5b;
+}
+
+/* 优惠券条 */
+.coupon-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coupon-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.coupon-icon {
+  position: absolute;
+  left: 12px;
+  width: 15px;
+  height: 15px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.coupon-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 32px 0 36px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 9px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.coupon-input.is-compact {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.coupon-input::placeholder {
+  color: #94a3b8;
+}
+
+.coupon-input:focus {
+  border-color: #298773;
+  box-shadow: 0 0 0 3px rgba(41, 135, 115, 0.12);
+}
+
+.coupon-clear-btn {
+  position: absolute;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.coupon-clear-btn:hover {
+  color: #475569;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.coupon-clear-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.coupon-feedback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.coupon-feedback svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.coupon-feedback.is-success {
+  background: #f0f7f5;
+  border: 1px solid rgba(41, 135, 115, 0.22);
+  color: #1f6b5b;
+}
+
+.coupon-feedback.is-error {
+  background: #fef2f2;
+  border: 1px solid rgba(220, 38, 38, 0.18);
+  color: #b91c1c;
+}
+
+/* 价格摘要 */
+.price-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px 16px;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.summary-label {
+  color: #64748b;
+}
+
+.summary-value {
+  color: #334155;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-value.is-discount {
+  color: #1f6b5b;
+  font-weight: 600;
+}
+
+.summary-value.is-balance {
+  color: #0284c7;
+  font-weight: 600;
+}
+
+.summary-divider {
+  height: 1px;
+  background: rgba(15, 23, 42, 0.07);
+  margin: 2px 0;
+}
+
+.summary-row.is-total {
+  align-items: baseline;
+}
+
+.summary-total-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.summary-total-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.modal-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+.mobile-footer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* 深色模式适配 */
+:global(html.dark) .modal-specs-strip,
+:global(html.dark) .price-summary-card {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .modal-spec-cell + .modal-spec-cell {
+  border-left-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .modal-spec-meta,
+:global(html.dark) .summary-label {
+  color: #94a3b8;
+}
+
+:global(html.dark) .modal-spec-value,
+:global(html.dark) .section-heading,
+:global(html.dark) .summary-total-label,
+:global(html.dark) .period-price {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .modal-spec-value.is-accent,
+:global(html.dark) .summary-total-value,
+:global(html.dark) .period-option.is-selected .period-name,
+:global(html.dark) .period-option.is-selected .period-price {
+  color: #7cd4c0;
+}
+
+:global(html.dark) .period-option {
+  background: rgba(19, 28, 38, 0.85);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+:global(html.dark) .period-option:hover:not(.is-selected) {
+  border-color: rgba(102, 201, 179, 0.35);
+  background: rgba(26, 38, 52, 0.9);
+}
+
+:global(html.dark) .period-option.is-selected {
+  background: rgba(41, 135, 115, 0.18);
+  border-color: rgba(102, 201, 179, 0.45);
+}
+
+:global(html.dark) .period-name,
+:global(html.dark) .summary-value {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .coupon-input {
+  background: rgba(19, 28, 38, 0.9);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #f1f5f9;
+}
+
+:global(html.dark) .summary-divider {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .coupon-feedback.is-success {
+  background: rgba(41, 135, 115, 0.16);
+  border-color: rgba(102, 201, 179, 0.28);
+  color: #8be0cc;
+}
+
+:global(html.dark) .coupon-feedback.is-error {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.26);
+  color: #fca5a5;
+}
+</style>

@@ -1,8 +1,10 @@
 // 繁體中文語言包
-import type { TranslationMessages } from '../index'
+import type { TranslationMessages } from '../types'
+import appMessages from '../modules/app/zh-TW'
 
 // {{ AURA-X: Fix - 使用类型断言允许扩展字段. Confirmed via zhi___(). }}
 const zhTW = {
+  app: appMessages,
   common: {
     confirm: '確認',
     cancel: '取消',

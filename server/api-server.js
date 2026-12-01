@@ -209,13 +209,17 @@ app.use((req, res, next) => {
   next();
 });
 
-// 配置文件路径（优先读取 server/config.json，不存在时回退读取项目根目录 config.json）
+// 配置文件路径（优先级：根目录 config.local.json > server/config.json > 根目录 config.json）
+// config.local.json 仅供本地开发调试，已加入 .gitignore，不会被推送到远程仓库
+const LOCAL_CONFIG_PATH = path.join(__dirname, '..', 'config.local.json');
 const SERVER_CONFIG_PATH = path.join(__dirname, 'config.json');
 const ROOT_CONFIG_PATH = path.join(__dirname, '..', 'config.json');
 const CLIENTS_PATH = path.join(__dirname, 'clients.json');
 
 function getConfigPath() {
-  return fs.existsSync(SERVER_CONFIG_PATH) ? SERVER_CONFIG_PATH : ROOT_CONFIG_PATH;
+  if (fs.existsSync(LOCAL_CONFIG_PATH)) return LOCAL_CONFIG_PATH;
+  if (fs.existsSync(SERVER_CONFIG_PATH)) return SERVER_CONFIG_PATH;
+  return ROOT_CONFIG_PATH;
 }
 
 // 读取配置文件（支持注释）
@@ -1209,6 +1213,7 @@ const server = app.listen(PORT, '127.0.0.1', () => {
   const { baseUrl, localUrl } = getServerInfo();
 
   console.log(`🚀 V2Board代理服务器已启动`);
+  console.log(`📄 当前配置: ${path.relative(path.join(__dirname, '..'), getConfigPath())}`);
   console.log(`📡 监听端口: ${PORT}`);
   console.log(`🌐 外部访问: ${baseUrl}`);
   console.log(`🏠 本地访问: ${localUrl}`);

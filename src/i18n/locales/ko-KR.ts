@@ -1,8 +1,10 @@
 // 한국어 언어팩
-import type { TranslationMessages } from '../index'
+import type { TranslationMessages } from '../types'
+import appMessages from '../modules/app/ko-KR'
 
 // {{ AURA-X: Fix - 使用类型断言允许扩展字段. Confirmed via zhi___(). }}
 const koKR = {
+  app: appMessages,
   common: {
     confirm: '확인',
     cancel: '취소',

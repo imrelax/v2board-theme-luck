@@ -1,8 +1,10 @@
 // 简体中文语言包
-import type { TranslationMessages } from '../index'
+import type { TranslationMessages } from '../types'
+import appMessages from '../modules/app/zh-CN'
 
 // {{ AURA-X: Fix - 使用类型断言允许扩展字段. Confirmed via zhi___(). }}
 const zhCN = {
+  app: appMessages,
   common: {
     confirm: '确认',
     cancel: '取消',

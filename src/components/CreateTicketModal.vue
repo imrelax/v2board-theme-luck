@@ -1,36 +1,36 @@
 <template>
   <DesktopModal
     v-model:show="visible"
-    title="创建工单"
+    :title="tString('app.tickets.createBtn')"
     width="600px"
-    :show-close-button="false"
+    :show-close-button="true"
     @close="visible = false"
   >
     <div class="create-ticket-form">
       <n-form ref="formRef" :model="formData" :rules="formRules" label-placement="top">
-        <n-form-item label="工单主题" path="subject">
+        <n-form-item :label="tString('app.tickets.subjectLabel')" path="subject">
           <n-input
             v-model:value="formData.subject"
-            placeholder="请输入工单主题"
+            :placeholder="tString('app.tickets.subjectPlaceholder')"
             :disabled="creating"
           />
         </n-form-item>
 
-        <n-form-item label="优先级" path="level">
+        <n-form-item :label="tString('app.tickets.priorityLabel')" path="level">
           <n-select
             v-model:value="formData.level"
             :options="levelOptions"
-            placeholder="请选择优先级"
+            :placeholder="tString('app.tickets.priorityPlaceholder')"
             :disabled="creating"
           />
         </n-form-item>
 
-        <n-form-item label="问题描述" path="message">
+        <n-form-item :label="tString('app.tickets.messageLabel')" path="message">
           <n-input
             v-model:value="formData.message"
             type="textarea"
             :rows="6"
-            placeholder="请详细描述您遇到的问题..."
+            :placeholder="tString('app.tickets.messagePlaceholder')"
             :disabled="creating"
           />
         </n-form-item>
@@ -39,24 +39,28 @@
 
     <template #footer>
       <n-space justify="end">
-        <n-button @click="visible = false" :disabled="creating">
-          取消
-        </n-button>
-        <n-button type="primary" @click="handleSubmit" :loading="creating">
-          创建工单
-        </n-button>
+        <AppButton variant="secondary" size="md" :disabled="creating" @click="visible = false">
+          {{ tString('app.common.cancel') }}
+        </AppButton>
+        <AppButton variant="primary" size="md" :loading="creating" @click="handleSubmit">
+          {{ tString('app.tickets.createBtn') }}
+        </AppButton>
       </n-space>
     </template>
   </DesktopModal>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useMessage } from '@/composables/useToast'
 import type { FormInst, FormRules } from 'naive-ui'
 import { apiClient } from '@/api/client'
 import type { CreateTicketRequest } from '@/api/client'
 import DesktopModal from '@/components/DesktopModal.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 interface Props {
   show: boolean
@@ -84,12 +88,12 @@ const formData = ref<CreateTicketRequest>({
   message: ''
 })
 
-// 优先级选项
-const levelOptions = [
-  { label: '低 - 一般问题', value: 0 },
-  { label: '中 - 重要问题', value: 1 },
-  { label: '高 - 紧急问题', value: 2 }
-]
+// 优先级选项（响应式随语言切换更新）
+const levelOptions = computed(() => [
+  { label: tString('app.tickets.levelLowOption'), value: 0 },
+  { label: tString('app.tickets.levelMediumOption'), value: 1 },
+  { label: tString('app.tickets.levelHighOption'), value: 2 }
+])
 
 // 表单验证规则
 const formRules: FormRules = {

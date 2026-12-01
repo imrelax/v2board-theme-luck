@@ -1,6 +1,6 @@
 <template>
   <div class="mobile-section">
-    <h4 class="mobile-section-title">选择订阅周期</h4>
+    <h4 class="mobile-section-title">{{ tString('app.purchase.selectPeriod') }}</h4>
     <div class="mobile-option-list">
       <div
         v-for="period in periods"
@@ -24,6 +24,9 @@
 </template>
 
 <script setup lang="ts">
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 interface Period {
   key: string
   name: string

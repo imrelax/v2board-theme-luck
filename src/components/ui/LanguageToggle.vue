@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Languages } from 'lucide-vue-next'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 import FlagImage from '@/components/ui/FlagImage.vue'
 import { onClickOutside } from '@vueuse/core'
 import { useDevice } from '@/composables/useDevice'

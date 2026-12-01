@@ -273,7 +273,7 @@ import GiftcardRedeemModal from '@/components/GiftcardRedeemModal.vue'
 import CheckinButton from '@/components/CheckinButton.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 import {
   HomeOutline,
   StorefrontOutline,
@@ -659,11 +659,7 @@ onMounted(() => {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: linear-gradient(135deg,
-    rgba(248, 250, 252, 0.9) 0%,      /* 淡雅的蓝灰色起始 */
-    rgba(241, 245, 249, 0.8) 30%,     /* 柔和的过渡色 */
-    rgba(245, 248, 251, 0.85) 70%,    /* 中间的淡色调 */
-    rgba(249, 250, 251, 0.9) 100%);   /* 暖色调结束 */
+  background: #f8faf9;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   box-sizing: border-box;
 }
@@ -690,22 +686,15 @@ onMounted(() => {
   min-width: 0 !important;
 }
 
-/* 现代化侧边栏 - 淡雅背景色，柔和边框 */
+/* 侧边栏 - 干净纯白表面与柔和细分隔线 */
 .sidebar {
   width: 280px;
-  background: linear-gradient(180deg,
-    rgba(250, 251, 252, 0.98) 0%,     /* 极淡的蓝灰色 */
-    rgba(248, 250, 252, 0.96) 30%,    /* 淡蓝灰色 */
-    rgba(245, 248, 251, 0.95) 70%,    /* 更淡的蓝色调 */
-    rgba(241, 245, 249, 0.96) 100%);  /* 底部稍深的蓝灰色 */
-  border-right: none;  /* 移除硬边框 */
+  background: #ffffff;
+  border-right: 1px solid rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
   transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  box-shadow:
-    4px 0 24px rgba(0, 0, 0, 0.06),   /* 更柔和的阴影 */
-    2px 0 8px rgba(0, 0, 0, 0.03),
-    inset -1px 0 0 rgba(255, 255, 255, 0.6);  /* 更淡的内部高光 */
+  box-shadow: 2px 0 12px rgba(15, 23, 42, 0.03);
   position: relative;
 }
 
@@ -1384,17 +1373,11 @@ onMounted(() => {
   box-sizing: border-box;
 }
 
-/* iOS风格顶部导航栏 - 淡雅背景 */
+/* 顶部导航栏 - 干净纯白表面与柔和细底线 */
 .top-header {
-  background: linear-gradient(180deg,
-    rgba(250, 251, 252, 0.98) 0%,     /* 与侧边栏一致的淡雅色 */
-    rgba(248, 250, 252, 0.96) 50%,
-    rgba(245, 248, 251, 0.96) 100%);  /* 渐变到更淡的蓝灰色 */
-  border-bottom: 0.5px solid rgba(148, 163, 184, 0.08);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.8),
-    0 1px 3px rgba(0, 0, 0, 0.02),
-    0 8px 32px rgba(0, 0, 0, 0.04);
+  background: #ffffff;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.02);
   position: relative;
   z-index: 100;
 }
@@ -1847,11 +1830,7 @@ onMounted(() => {
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden; /* 防止水平滚动 */
-  background: linear-gradient(135deg,
-    rgba(248, 250, 252, 0.8) 0%,      /* 淡雅的蓝灰色 */
-    rgba(241, 245, 249, 0.6) 30%,     /* 更淡的中间色 */
-    rgba(245, 248, 251, 0.7) 70%,     /* 柔和的过渡色 */
-    rgba(249, 250, 251, 0.8) 100%);   /* 回到淡雅的暖色 */
+  background: transparent;
   position: relative;
   padding: 0;
   width: 100%;
@@ -1861,46 +1840,38 @@ onMounted(() => {
   scroll-behavior: smooth;
 }
 
-/* iOS内容容器 */
+/* 内容画布外留白容器 */
 .ios-content-container {
   min-height: 100%;
-  padding: clamp(8px, 1vw, 16px);
+  padding: clamp(16px, 1.6vw, 24px) clamp(16px, 2vw, 28px) 28px;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: stretch;
   width: 100%;
   box-sizing: border-box;
   overflow-x: hidden;
+  background: transparent;
 }
 
-/* 内容包装器 - 淡雅背景 */
+/* 内容包装器 - 纯透明布局壳，不再叠加额外白色大框和阴影 */
 .content-wrapper {
   width: 100%;
-  max-width: 100%; /* 修复：不超过容器宽度 */
-  background: linear-gradient(135deg,
-    rgba(252, 253, 254, 0.96) 0%,     /* 极淡的暖白色 */
-    rgba(250, 251, 252, 0.94) 50%,    /* 淡雅的蓝灰色 */
-    rgba(248, 250, 252, 0.96) 100%);  /* 柔和的结束色 */
-  border-radius: clamp(12px, 1.5vw, 20px);
-  padding: clamp(16px, 2.5vw, 32px);
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.10),
-    0 2px 8px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  border: none;
   position: relative;
-  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow: visible;
 }
 
-/* iOS风格的悬停效果 */
 .content-wrapper:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.15),
-    0 4px 12px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transform: none;
+  box-shadow: none;
 }
 
 /* iOS风格滚动条 */

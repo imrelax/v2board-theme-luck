@@ -1,8 +1,10 @@
 // English language pack
-import type { TranslationMessages } from '../index'
+import type { TranslationMessages } from '../types'
+import appMessages from '../modules/app/en-US'
 
 // {{ AURA-X: Fix - 使用类型断言允许扩展字段. Confirmed via zhi___(). }}
 const enUS = {
+  app: appMessages,
   common: {
     confirm: 'Confirm',
     cancel: 'Cancel',

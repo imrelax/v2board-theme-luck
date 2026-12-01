@@ -1,21 +1,24 @@
 <template>
   <div class="mobile-price-display">
     <div class="mobile-price-row">
-      <span>原价</span>
+      <span>{{ tString('app.purchase.originalPrice') }}</span>
       <span>¥{{ formatPrice(originalPrice) }}</span>
     </div>
     <div v-if="discount > 0" class="mobile-price-row discount">
-      <span>优惠</span>
+      <span>{{ tString('app.purchase.discountShort') }}</span>
       <span>-¥{{ formatPrice(discount) }}</span>
     </div>
     <div class="mobile-price-row total">
-      <span>总计</span>
+      <span>{{ tString('app.traffic.total') }}</span>
       <span>¥{{ formatPrice(finalPrice) }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 interface Props {
   originalPrice: number
   discount?: number

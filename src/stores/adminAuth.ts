@@ -2,11 +2,15 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { apiClient } from '@/api/client'
 
+const ADMIN_VERIFY_TTL = 5 * 60 * 1000 // 5 分钟内不重复阻塞校验管理员登录态
+
 export const useAdminAuthStore = defineStore('adminAuth', () => {
   // 状态
   const adminToken = ref<string>('')
   const adminInfo = ref<any>(null)
   const isLoading = ref(false)
+  const lastVerifiedAt = ref<number>(0)
+  let pendingCheckPromise: Promise<boolean> | null = null
 
   // 计算属性
   const isAdminAuthenticated = computed(() => !!adminToken.value)
@@ -51,6 +55,7 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
         is_admin: true,
         login_time: Date.now()
       }
+      lastVerifiedAt.value = Date.now()
 
       return response
     } catch (error) {
@@ -61,38 +66,58 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
     }
   }
 
-  // 检查管理员登录状态
-  const checkAdminAuth = async (): Promise<boolean> => {
+  const needsVerification = (): boolean => {
     if (!adminToken.value) return false
-    
-    try {
-      // 这里可以调用管理员专用的验证接口
-      // 暂时使用通用的检查方法
-      const isValid = await apiClient.checkAdminLogin()
-      if (!isValid) {
-        console.log('🔒 管理员Token验证失败，执行登出')
-        adminLogout()
-        return false
-      }
-      
+    return Date.now() - lastVerifiedAt.value > ADMIN_VERIFY_TTL
+  }
+
+  // 检查管理员登录状态（支持 TTL 缓存与并发去重）
+  const checkAdminAuth = async (force = false): Promise<boolean> => {
+    if (!adminToken.value) return false
+
+    if (!force && Date.now() - lastVerifiedAt.value <= ADMIN_VERIFY_TTL) {
       return true
-    } catch (error: any) {
-      console.error('检查管理员登录状态失败:', error)
-      
-      // 如果是401或403错误，说明token已过期
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        console.log('🔒 管理员Token已过期或无效，执行登出')
-        adminLogout()
-      }
-      
-      return false
     }
+
+    if (pendingCheckPromise) {
+      return pendingCheckPromise
+    }
+
+    pendingCheckPromise = (async () => {
+      try {
+        const isValid = await apiClient.checkAdminLogin()
+        if (!isValid) {
+          console.log('🔒 管理员Token验证失败，执行登出')
+          adminLogout()
+          return false
+        }
+
+        lastVerifiedAt.value = Date.now()
+        return true
+      } catch (error: any) {
+        console.error('检查管理员登录状态失败:', error)
+
+        // 如果是401或403错误，说明token已过期
+        if (error.response?.status === 401 || error.response?.status === 403) {
+          console.log('🔒 管理员Token已过期或无效，执行登出')
+          adminLogout()
+        }
+
+        return false
+      } finally {
+        pendingCheckPromise = null
+      }
+    })()
+
+    return pendingCheckPromise
   }
 
   // 管理员登出
   const adminLogout = () => {
     adminToken.value = ''
     adminInfo.value = null
+    lastVerifiedAt.value = 0
+    pendingCheckPromise = null
     
     // 清除localStorage
     localStorage.removeItem('admin_authorization')
@@ -114,6 +139,7 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
     initAdminAuth,
     adminLogin,
     adminLogout,
-    checkAdminAuth
+    checkAdminAuth,
+    needsVerification
   }
 })

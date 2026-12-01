@@ -1,7 +1,8 @@
 <template>
   <DesktopModal
     v-model:show="showModal"
-    title="礼品卡兑换"
+    :title="tString('app.giftcard.title')"
+    :show-close-button="true"
     :width="480"
     @close="handleClose"
   >
@@ -15,30 +16,30 @@
             <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
             <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
           </svg>
-          礼品卡卡密
+          {{ tString('app.giftcard.codeLabel') }}
         </div>
         <input
           v-model="giftcardCode"
           type="text"
-          placeholder="请输入礼品卡卡密"
+          :placeholder="tString('app.giftcard.codePlaceholder')"
           class="giftcard-input"
           :disabled="redeeming"
           @keyup.enter="handleRedeem"
         />
         <div class="input-hint">
-          {{ isXboard ? '请输入礼品卡兑换码，可先点击“查询预览”查看奖励详情' : '请输入礼品卡卡密，不区分大小写' }}
+          {{ isXboard ? tString('app.giftcard.hintXboard') : tString('app.giftcard.hintV2board') }}
         </div>
 
         <!-- Xboard 礼品卡预览信息 -->
         <div v-if="isXboard && previewInfo" class="preview-card" :class="{ 'is-unavailable': !previewInfo.can_redeem }">
           <div class="preview-header">
-            <span class="preview-name">{{ previewInfo.code_info?.template?.name || '礼品卡' }}</span>
+            <span class="preview-name">{{ previewInfo.code_info?.template?.name || tString('app.giftcard.defaultName') }}</span>
             <span class="preview-status" :class="previewInfo.can_redeem ? 'ok' : 'disabled'">
-              {{ previewInfo.can_redeem ? '可兑换' : (previewInfo.reason || '不可兑换') }}
+              {{ previewInfo.can_redeem ? tString('app.giftcard.canRedeem') : (previewInfo.reason || tString('app.giftcard.cannotRedeem')) }}
             </span>
           </div>
           <div v-if="previewRewardsSummary.length > 0" class="preview-rewards">
-            奖励内容：{{ previewRewardsSummary.join('、') }}
+            {{ tString('app.giftcard.rewardsPrefix') }}{{ previewRewardsSummary.join('、') }}
           </div>
         </div>
       </div>
@@ -51,28 +52,28 @@
             <path d="M12 16v-4"/>
             <path d="M12 8h.01"/>
           </svg>
-          礼品卡类型说明
+          {{ tString('app.giftcard.typesTitle') }}
         </div>
         <div class="info-list">
           <div class="info-item">
-            <span class="type-badge balance">余额</span>
-            <span class="type-desc">增加账户余额</span>
+            <span class="type-badge balance">{{ tString('app.giftcard.typeBalance') }}</span>
+            <span class="type-desc">{{ tString('app.giftcard.typeBalanceDesc') }}</span>
           </div>
           <div class="info-item">
-            <span class="type-badge duration">时长</span>
-            <span class="type-desc">延长套餐有效期</span>
+            <span class="type-badge duration">{{ tString('app.giftcard.typeDuration') }}</span>
+            <span class="type-desc">{{ tString('app.giftcard.typeDurationDesc') }}</span>
           </div>
           <div class="info-item">
-            <span class="type-badge traffic">流量</span>
-            <span class="type-desc">增加可用流量</span>
+            <span class="type-badge traffic">{{ tString('app.giftcard.typeTraffic') }}</span>
+            <span class="type-desc">{{ tString('app.giftcard.typeTrafficDesc') }}</span>
           </div>
           <div class="info-item">
-            <span class="type-badge reset">重置</span>
-            <span class="type-desc">重置已用流量</span>
+            <span class="type-badge reset">{{ tString('app.giftcard.typeReset') }}</span>
+            <span class="type-desc">{{ tString('app.giftcard.typeResetDesc') }}</span>
           </div>
           <div class="info-item">
-            <span class="type-badge plan">套餐</span>
-            <span class="type-desc">激活指定套餐</span>
+            <span class="type-badge plan">{{ tString('app.giftcard.typePlan') }}</span>
+            <span class="type-desc">{{ tString('app.giftcard.typePlanDesc') }}</span>
           </div>
         </div>
       </div>
@@ -80,29 +81,33 @@
 
     <template #footer>
       <div class="modal-footer">
-        <button
-          class="btn-base btn-large btn-danger"
-          @click="handleClose"
+        <AppButton
+          variant="secondary"
+          size="md"
           :disabled="redeeming || previewLoading"
+          @click="handleClose"
         >
-          取消
-        </button>
-        <button
+          {{ tString('app.common.cancel') }}
+        </AppButton>
+        <AppButton
           v-if="isXboard"
-          class="btn-base btn-large btn-preview"
-          @click="handlePreview"
-          :disabled="!giftcardCode.trim() || previewLoading || redeeming"
-        >
-          {{ previewLoading ? '查询中...' : '查询预览' }}
-        </button>
-        <button
-          class="btn-base btn-large btn-primary"
-          @click="handleRedeem"
+          variant="soft"
+          size="md"
+          :loading="previewLoading"
           :disabled="!giftcardCode.trim() || redeeming"
+          @click="handlePreview"
         >
-          <div v-if="redeeming" class="loading-spinner"></div>
-          {{ redeeming ? '兑换中...' : '立即兑换' }}
-        </button>
+          {{ previewLoading ? tString('app.giftcard.previewing') : tString('app.giftcard.previewBtn') }}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="md"
+          :loading="redeeming"
+          :disabled="!giftcardCode.trim()"
+          @click="handleRedeem"
+        >
+          {{ redeeming ? tString('app.giftcard.redeeming') : tString('app.giftcard.redeemBtn') }}
+        </AppButton>
       </div>
     </template>
   </DesktopModal>
@@ -121,6 +126,8 @@ import {
 import { isXboardBackend } from '@/utils/configLoader'
 import { extractBackendErrorMessage } from '@/utils/apiError'
 import DesktopModal from '@/components/DesktopModal.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
 
 interface Props {
   show: boolean
@@ -135,6 +142,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const message = useMessage()
+const { tString } = useGlobalI18n()
 const isXboard = computed(() => isXboardBackend((window as any).V2BOARD_CONFIG))
 
 // 响应式数据

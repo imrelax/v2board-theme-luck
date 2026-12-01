@@ -176,7 +176,26 @@
   padding: 35px !important;
 }
 
-/* 按钮基础样式 */
+/* 按钮基础样式（限定 .malio-theme 作用域，覆盖全局 buttons.scss 的固定高度与后加载 Bootstrap 的 inline-block） */
+.malio-theme .btn,
+.malio-theme .btn-lg,
+.malio-theme .btn-sm {
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.malio-theme .btn-block {
+  display: flex;
+  width: 100%;
+  height: auto;
+  align-items: center;
+  justify-content: center;
+}
+
 .btn {
   border-radius: 3px;
   font-weight: 600;
@@ -231,13 +250,22 @@
   border-radius: 30px;
 }
 
+.malio-theme .btn-icon,
 .btn-icon {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
 }
 
+.malio-theme .btn-icon .fas,
+.malio-theme .btn-icon .far,
+.malio-theme .btn-icon .fab,
+.malio-theme .btn-icon .fal,
 .btn-icon .fas, .btn-icon .far, .btn-icon .fab, .btn-icon .fal {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
   margin-left: 0 !important;
   font-size: 12px;
 }

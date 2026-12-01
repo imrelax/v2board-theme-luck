@@ -39,7 +39,7 @@ import {
   readCachedLandingSiteName,
   saveLandingThemeCache
 } from '@/utils/landingThemeCache'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 const MalioTheme = defineAsyncComponent(() => import('./themes/malio/index.vue'))
 const ZujikeTheme = defineAsyncComponent(() => import('./themes/zujike/index.vue'))

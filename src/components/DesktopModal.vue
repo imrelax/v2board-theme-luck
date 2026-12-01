@@ -1,32 +1,50 @@
 <template>
-  <div v-if="show" class="desktop-modal-overlay" @click="handleOverlayClick">
-    <div class="desktop-modal" :class="modalClass" @click.stop>
-      <!-- 标题区域 -->
-      <div v-if="title || showCloseButton" class="modal-header">
-        <h3 v-if="title" class="modal-title">{{ title }}</h3>
-        <button v-if="showCloseButton" class="modal-close-btn" @click="handleClose">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </div>
+  <Teleport to="body">
+    <Transition name="desktop-modal-fade" :duration="{ enter: 180, leave: 150 }">
+      <div v-if="show" class="desktop-modal-overlay" @click="handleOverlayClick">
+        <div
+          class="desktop-modal"
+          :class="modalClass"
+          :style="modalStyle"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="title || 'Dialog'"
+          @click.stop
+        >
+          <!-- 标题区域 -->
+          <div v-if="title || showCloseButton" class="modal-header">
+            <h3 v-if="title" class="modal-title">{{ title }}</h3>
+            <AppButton
+              v-if="showCloseButton"
+              variant="ghost"
+              size="icon"
+              aria-label="Close"
+              @click="handleClose"
+            >
+              <X :size="17" :stroke-width="1.9" />
+            </AppButton>
+          </div>
 
-      <!-- 内容区域 -->
-      <div class="modal-content" :class="contentClass">
-        <slot></slot>
-      </div>
+          <!-- 内容区域 -->
+          <div class="modal-content" :class="contentClass">
+            <slot></slot>
+          </div>
 
-      <!-- 底部按钮区域 -->
-      <div v-if="$slots.footer" class="modal-footer">
-        <slot name="footer"></slot>
+          <!-- 底部按钮区域 -->
+          <div v-if="$slots.footer" class="modal-footer">
+            <slot name="footer"></slot>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, watch, ref, onMounted, nextTick } from 'vue'
+import { computed, watch, onUnmounted, type CSSProperties } from 'vue'
+import { X } from 'lucide-vue-next'
 import { useIOSDialog } from '@/composables/useIOSDialog'
+import AppButton from '@/components/ui/AppButton.vue'
 
 // Props
 interface Props {
@@ -44,7 +62,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   showCloseButton: false,
   maskClosable: true,
-  maxWidth: '90vw',
+  maxWidth: 'calc(100vw - 32px)',
   maxHeight: '90vh'
 })
 
@@ -57,140 +75,134 @@ const emit = defineEmits<{
 // 获取IOSDialog实例
 const iosDialog = useIOSDialog()
 
-// 注释掉content-wrapper插入逻辑，使用全屏模态框
-// const insertModalIntoContentWrapper = () => {
-//   const contentWrapper = document.querySelector('.content-wrapper')
-//   const modalOverlay = document.querySelector('.desktop-modal-overlay')
+// 规范化尺寸值（支持数字自动补 px）
+const normalizeSize = (val?: string | number, fallback = 'auto') => {
+  if (val === undefined || val === null || val === '') return fallback
+  return typeof val === 'number' ? `${val}px` : val
+}
 
-//   if (contentWrapper && modalOverlay) {
-//     // 设置content-wrapper为relative定位
-//     contentWrapper.style.position = 'relative'
-
-//     // 将模态框移动到content-wrapper内部
-//     contentWrapper.appendChild(modalOverlay)
-
-//     console.log('Modal inserted into content-wrapper')
-//   }
-// }
-
-// onMounted(() => {
-//   nextTick(() => {
-//     insertModalIntoContentWrapper()
-//   })
-// })
-
-// 强制确保模态框在body级别
-onMounted(() => {
-  nextTick(() => {
-    const modalOverlay = document.querySelector('.desktop-modal-overlay')
-    if (modalOverlay && modalOverlay.parentElement !== document.body) {
-      document.body.appendChild(modalOverlay)
-    }
-  })
-})
-
-// 监听show属性变化，当显示时关闭所有IOSDialog
-watch(() => props.show, (newShow) => {
-  if (newShow) {
-    iosDialog.closeAll()
-
-    // 再次确保模态框在正确位置
-    nextTick(() => {
-      const modalOverlay = document.querySelector('.desktop-modal-overlay')
-      if (modalOverlay && modalOverlay.parentElement !== document.body) {
-        document.body.appendChild(modalOverlay)
-      }
-    })
+// 使用内联样式直接绑定尺寸，避免 <Teleport> 根节点导致 CSS v-bind() 变量失效
+const modalStyle = computed<CSSProperties>(() => {
+  const style: CSSProperties = {
+    maxWidth: normalizeSize(props.maxWidth, 'calc(100vw - 32px)'),
+    maxHeight: normalizeSize(props.maxHeight, '90vh')
   }
-}, { immediate: true })
-
-// 计算模态框的CSS类
-const modalClass = computed(() => {
-  return {}
+  if (props.width !== undefined && props.width !== null && props.width !== '') {
+    const normalizedWidth = normalizeSize(props.width)
+    style.width = normalizedWidth
+    // 若调用方只传了 width 未传 maxWidth，确保小屏下仍不溢出视口
+    if (props.maxWidth === 'calc(100vw - 32px)') {
+      style.maxWidth = 'calc(100vw - 32px)'
+    }
+  }
+  if (props.height !== undefined && props.height !== null && props.height !== '') {
+    style.height = normalizeSize(props.height)
+  }
+  return style
 })
 
-// 处理遮罩点击
-const handleOverlayClick = () => {
-  if (props.maskClosable) {
+// 支持 Esc 关闭
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && props.show && props.maskClosable) {
     handleClose()
   }
 }
 
-// 处理关闭
+watch(() => props.show, (newShow) => {
+  if (newShow) {
+    iosDialog.closeAll()
+    window.addEventListener('keydown', handleKeydown)
+  } else {
+    window.removeEventListener('keydown', handleKeydown)
+  }
+}, { immediate: true })
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
+
+const modalClass = computed(() => ({}))
+
+const handleOverlayClick = () => {
+  if (props.maskClosable && props.show) {
+    handleClose()
+  }
+}
+
 const handleClose = () => {
+  if (!props.show) return
   emit('update:show', false)
   emit('close')
 }
 </script>
 
 <style scoped>
-/* 桌面端模态框遮罩 - 强制全屏覆盖 */
+/* ============================================================
+ * Clover 通用桌面弹窗容器（与 NoticeDetailModal 统一视觉语言）
+ * ============================================================ */
 .desktop-modal-overlay {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  background: linear-gradient(135deg,
-    rgba(0, 0, 0, 0.4) 0%,
-    rgba(0, 0, 0, 0.5) 50%,
-    rgba(0, 0, 0, 0.4) 100%) !important;
-  backdrop-filter: blur(8px) saturate(1.1) brightness(0.9) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 20px !important;
-  z-index: 1000 !important;
-  box-sizing: border-box !important;
-  /* 强制覆盖任何可能的父级定位影响 */
-  transform: none !important;
-  margin: 0 !important;
-  inset: 0 !important;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+  box-sizing: border-box;
 }
 
-/* 侧边栏收缩状态适配 */
-@media (max-width: 768px) {
-  .desktop-modal-overlay {
-    padding: 16px !important;
-  }
-}
-
-/* 桌面端模态框主体 - 在content-wrapper内居中 */
 .desktop-modal {
-  background: rgba(255, 255, 255, 0.98) !important;
-  border-radius: 20px !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25), 0 8px 32px rgba(0, 0, 0, 0.15) !important;
-  position: relative !important;
-  margin: 0 !important;
-  max-width: v-bind('props.maxWidth') !important;
-  max-height: v-bind('props.maxHeight') !important;
-  width: v-bind('props.width || "auto"') !important;
-  height: v-bind('props.height || "auto"') !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  animation: modalFadeIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important;
-  /* 无偏移，在content-wrapper内居中 */
-  transform: translateX(0) !important;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 24px 56px -12px rgba(15, 23, 42, 0.18),
+    0 6px 16px -4px rgba(15, 23, 42, 0.08);
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #1e293b;
+  box-sizing: border-box;
 }
 
-/* 进入动画 - 内容区域居中弹出 */
-@keyframes modalFadeIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.85) translateY(-30px);
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.02) translateY(-10px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+/* 进出场过渡：内层时长严格 <= 外层且不叠加双层 opacity，避免关闭末帧闪烁/重影 */
+.desktop-modal-fade-enter-active {
+  transition: opacity 0.18s ease;
+}
+
+.desktop-modal-fade-leave-active {
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.desktop-modal-fade-enter-active .desktop-modal {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.desktop-modal-fade-leave-active .desktop-modal {
+  transition: transform 0.14s ease;
+  will-change: transform;
+}
+
+.desktop-modal-fade-enter-from,
+.desktop-modal-fade-leave-to {
+  opacity: 0;
+}
+
+.desktop-modal-fade-enter-from .desktop-modal {
+  transform: translateY(8px) scale(0.985);
+}
+
+.desktop-modal-fade-leave-to .desktop-modal {
+  transform: translateY(4px) scale(0.99);
 }
 
 /* 标题区域 */
@@ -198,32 +210,20 @@ const handleClose = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 24px 0;
-  margin-bottom: 20px;
+  gap: 12px;
+  padding: 16px 18px 16px 24px;
+  border-bottom: 1px solid #eef2f1;
   flex-shrink: 0;
+  background: #ffffff;
 }
 
 .modal-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: #1d1d1f;
-}
-
-.modal-close-btn {
-  background: none;
-  border: none;
-  padding: 8px;
-  cursor: pointer;
-  color: #8e8e93;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.modal-close-btn:hover {
-  background: rgba(142, 142, 147, 0.1);
-  color: #1d1d1f;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 
 /* 内容区域 */
@@ -231,93 +231,77 @@ const handleClose = () => {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  min-height: 0; /* 确保flex子元素可以收缩 */
-  padding: 0 24px;
+  min-height: 0;
+  padding: 20px 24px;
 }
 
 /* 底部区域 */
 .modal-footer {
-  padding: 20px 24px 24px;
+  padding: 14px 24px 16px;
   flex-shrink: 0;
-  border-top: 1px solid rgba(142, 142, 147, 0.1);
-  margin-top: 20px;
+  border-top: 1px solid #eef2f1;
+  background: #fbfcfc;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
+  gap: 10px;
 }
 
-/* 响应式优化 */
+/* 深色模式适配 */
+:global(html.dark) .desktop-modal-overlay {
+  background: rgba(4, 9, 16, 0.65);
+}
+
+:global(html.dark) .desktop-modal {
+  background: #131c26;
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.56),
+    0 6px 20px rgba(0, 0, 0, 0.32);
+  color: #e2e8f0;
+}
+
+:global(html.dark) .modal-header {
+  background: #131c26;
+  border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+
+:global(html.dark) .modal-title {
+  color: #f8fafc;
+}
+
+:global(html.dark) .modal-footer {
+  background: #111922;
+  border-top-color: rgba(148, 163, 184, 0.12);
+}
+
+/* 响应式 */
 @media (max-width: 768px) {
   .desktop-modal-overlay {
-    padding: 20px !important;
+    padding: 14px;
   }
 
   .desktop-modal {
-    max-width: 100%;
-    max-height: 85vh;
-    width: 100%;
-    /* 确保在小屏幕上居中 */
-    margin: auto;
+    max-width: 100% !important;
+    max-height: 88vh !important;
+    width: 100% !important;
+    border-radius: 14px;
   }
 
   .modal-header {
-    padding: 20px 20px 0;
-    margin-bottom: 16px;
+    padding: 14px 14px 14px 18px;
   }
 
   .modal-title {
-    font-size: 18px;
+    font-size: 15.5px;
   }
 
   .modal-content {
-    padding: 0 20px;
+    padding: 16px 18px;
   }
 
   .modal-footer {
-    padding: 16px 20px 20px;
-  }
-}
-
-/* 小屏幕优化 */
-@media (max-width: 480px) {
-  .desktop-modal-overlay {
-    padding: 16px !important;
-  }
-
-  .desktop-modal {
-    /* 小屏幕上的特殊处理 */
-    max-height: 90vh;
-    width: 100%;
-  }
-
-  .modal-header {
-    padding: 16px 16px 0;
-  }
-
-  .modal-content {
-    padding: 0 16px;
-  }
-
-  .modal-footer {
-    padding: 12px 16px 16px;
-  }
-}
-
-/* 超大屏幕优化 */
-@media (min-width: 1200px) {
-  .desktop-modal-overlay {
-    padding: 60px !important;
-  }
-}
-
-/* 高度较小的屏幕优化 */
-@media (max-height: 600px) {
-  .desktop-modal-overlay {
-    padding: 20px !important;
-  }
-
-  .desktop-modal {
-    max-height: 80vh;
+    padding: 12px 18px 14px;
   }
 }
 </style>

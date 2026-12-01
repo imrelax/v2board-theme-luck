@@ -19,24 +19,24 @@
     <div class="orders-table-container">
       <div v-if="loading" class="loading-state">
         <div class="loading-spinner"></div>
-        <p>加载订单中...</p>
+        <p>{{ tString('app.orders.loading') }}</p>
       </div>
 
       <div v-else-if="orders.length === 0" class="empty-state">
         <div class="empty-icon">📋</div>
-        <h3>暂无订单</h3>
-        <p>您还没有任何订单记录</p>
+        <h3>{{ tString('app.orders.empty') }}</h3>
+        <p>{{ tString('app.orders.emptyDesc') }}</p>
       </div>
 
       <div v-else class="orders-table">
         <div class="table-header">
-          <div class="header-cell">类型</div>
-          <div class="header-cell">订单信息</div>
-          <div class="header-cell">套餐详情</div>
-          <div class="header-cell">金额</div>
-          <div class="header-cell">状态</div>
-          <div class="header-cell">创建时间</div>
-          <div class="header-cell">操作</div>
+          <div class="header-cell">{{ tString('app.orders.colType') }}</div>
+          <div class="header-cell">{{ tString('app.orders.colInfo') }}</div>
+          <div class="header-cell">{{ tString('app.orders.colDetail') }}</div>
+          <div class="header-cell">{{ tString('app.orders.colAmount') }}</div>
+          <div class="header-cell">{{ tString('app.orders.colStatus') }}</div>
+          <div class="header-cell">{{ tString('app.orders.colTime') }}</div>
+          <div class="header-cell">{{ tString('app.orders.colActions') }}</div>
         </div>
 
         <div class="table-body">
@@ -47,21 +47,21 @@
             @click="viewOrderDetail(order)"
           >
             <!-- 订单类型 -->
-            <div class="table-cell type-info" data-label="类型">
+            <div class="table-cell type-info" :data-label="tString('app.orders.colType')">
               <div :class="['order-type', getOrderTypeClass(order.type)]">{{ getOrderTypeText(order.type) }}</div>
             </div>
 
             <!-- 订单信息 -->
-            <div class="table-cell order-info" data-label="订单号">
+            <div class="table-cell order-info" :data-label="tString('app.orders.orderNo')">
               <div class="order-number">{{ order.trade_no }}</div>
             </div>
 
             <!-- 套餐详情 -->
-            <div class="table-cell plan-info" data-label="套餐">
+            <div class="table-cell plan-info" :data-label="tString('app.orders.planLabel')">
               <div class="plan-name">{{ getOrderTitle(order) }}</div>
               <div class="plan-details">
                 <template v-if="order.type === 9 || order.period === 'deposit'">
-                  <span class="plan-deposit">余额充值</span>
+                  <span class="plan-deposit">{{ tString('app.orders.depositTitle') }}</span>
                   <span class="plan-amount">¥{{ formatPrice(order.total_amount) }}</span>
                 </template>
                 <template v-else>
@@ -72,56 +72,56 @@
             </div>
 
             <!-- 金额 -->
-            <div class="table-cell amount-info" data-label="金额">
+            <div class="table-cell amount-info" :data-label="tString('app.orders.colAmount')">
               <div class="amount-main">¥{{ formatPrice(getFinalAmount(order)) }}</div>
               <div class="amount-details">
                 <div v-if="order.discount_amount && order.discount_amount > 0" class="amount-discount">
-                  优惠 -¥{{ formatPrice(order.discount_amount) }}
+                  {{ tString('app.orders.discountTag') }}¥{{ formatPrice(order.discount_amount) }}
                 </div>
                 <div v-if="order.balance_amount && order.balance_amount > 0" class="amount-balance">
-                  余额 -¥{{ formatPrice(order.balance_amount) }}
+                  {{ tString('app.orders.balanceTag') }}¥{{ formatPrice(order.balance_amount) }}
                 </div>
               </div>
             </div>
 
             <!-- 状态 -->
-            <div class="table-cell status-info" data-label="状态">
+            <div class="table-cell status-info" :data-label="tString('app.orders.colStatus')">
               <span :class="['status-badge', getStatusClass(order.status)]">
                 {{ getStatusText(order.status) }}
               </span>
             </div>
 
             <!-- 创建时间 -->
-            <div class="table-cell time-info" data-label="时间">
+            <div class="table-cell time-info" :data-label="tString('app.orders.timeLabel')">
               <div class="time-date">{{ formatDate(order.created_at) }}</div>
               <div class="time-time">{{ formatTime(order.created_at) }}</div>
             </div>
 
             <!-- 操作 -->
-            <div class="table-cell actions" data-label="操作" style="display: flex !important; flex-direction: row !important; gap: 6px; align-items: center;" @click.stop>
-              <button
-                class="btn-base btn-small btn-secondary"
+            <div class="table-cell actions" :data-label="tString('app.orders.colActions')" style="display: flex !important; flex-direction: row !important; gap: 6px; align-items: center;" @click.stop>
+              <AppButton
+                variant="secondary"
+                size="sm"
                 @click.stop="viewOrderDetail(order)"
-                style="display: inline-flex !important; width: auto !important; flex-shrink: 0;"
               >
-                详情
-              </button>
-              <button
+                {{ tString('app.orders.detailBtn') }}
+              </AppButton>
+              <AppButton
                 v-if="order.status === 0"
-                class="btn-base btn-small btn-primary"
+                variant="primary"
+                size="sm"
                 @click.stop="payOrder(order)"
-                style="display: inline-flex !important; width: auto !important; flex-shrink: 0;"
               >
-                支付
-              </button>
-              <button
+                {{ tString('app.orders.payBtn') }}
+              </AppButton>
+              <AppButton
                 v-if="order.status === 0"
-                class="btn-base btn-small btn-danger"
+                variant="danger"
+                size="sm"
                 @click.stop="cancelOrder(order)"
-                style="display: inline-flex !important; width: auto !important; flex-shrink: 0;"
               >
-                取消
-              </button>
+                {{ tString('app.orders.cancelBtn') }}
+              </AppButton>
             </div>
           </div>
         </div>
@@ -134,7 +134,7 @@
     <div v-if="showDetailModal" class="modal-overlay" @click="showDetailModal = false">
       <div class="modal-content" @click.stop>
       <div class="modal-header">
-        <h3>订单详情</h3>
+        <h3>{{ tString('app.orders.detailTitle') }}</h3>
         <button class="modal-close-btn" @click="showDetailModal = false">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -146,44 +146,44 @@
         <div v-if="selectedOrder">
           <!-- 基本信息 -->
           <div class="detail-section">
-            <h4>基本信息</h4>
+            <h4>{{ tString('app.orders.basicInfo') }}</h4>
             <div class="detail-grid">
               <div class="detail-item">
-                <span class="label">订单号</span>
+                <span class="label">{{ tString('app.orders.orderNo') }}</span>
                 <span class="value">{{ selectedOrder.trade_no }}</span>
               </div>
               <div class="detail-item">
-                <span class="label">状态</span>
+                <span class="label">{{ tString('app.orders.colStatus') }}</span>
                 <span :class="['value', 'status', getStatusClass(selectedOrder.status)]">
                   {{ getStatusText(selectedOrder.status) }}
                 </span>
               </div>
               <div class="detail-item">
-                <span class="label">创建时间</span>
+                <span class="label">{{ tString('app.orders.colTime') }}</span>
                 <span class="value">{{ formatDateTime(selectedOrder.created_at) }}</span>
               </div>
               <div class="detail-item">
-                <span class="label">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? '充值类型' : '周期' }}</span>
-                <span class="value">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? '余额充值' : getPeriodText(selectedOrder.period) }}</span>
+                <span class="label">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositType') : tString('app.orders.periodLabel') }}</span>
+                <span class="value">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositTitle') : getPeriodText(selectedOrder.period) }}</span>
               </div>
             </div>
           </div>
 
           <!-- 套餐信息 / 充值信息 -->
           <div class="detail-section">
-            <h4>{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? '充值信息' : '套餐信息' }}</h4>
+            <h4>{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositInfo') : tString('app.orders.planInfo') }}</h4>
 
             <!-- 余额充值订单 -->
             <div v-if="selectedOrder.type === 9 || selectedOrder.period === 'deposit'" class="plan-detail-card">
-              <div class="plan-title">余额充值</div>
+              <div class="plan-title">{{ tString('app.orders.depositTitle') }}</div>
               <div class="plan-specs">
                 <div class="spec-item">
-                  <span class="spec-label">充值金额</span>
+                  <span class="spec-label">{{ tString('app.orders.depositAmount') }}</span>
                   <span class="spec-value">¥{{ formatPrice(getOriginalAmount(selectedOrder)) }}</span>
                 </div>
                 <div class="spec-item">
-                  <span class="spec-label">充值说明</span>
-                  <span class="spec-value">充值到账户余额，可用于购买套餐</span>
+                  <span class="spec-label">{{ tString('app.orders.depositDescLabel') }}</span>
+                  <span class="spec-value">{{ tString('app.orders.depositDescValue') }}</span>
                 </div>
               </div>
             </div>
@@ -193,12 +193,12 @@
               <div class="plan-title">{{ getOrderTitle(selectedOrder) }}</div>
               <div class="plan-specs">
                 <div class="spec-item">
-                  <span class="spec-label">流量配额</span>
+                  <span class="spec-label">{{ tString('app.purchase.trafficQuota') }}</span>
                   <span class="spec-value">{{ formatBytes(getOrderTransferEnable(selectedOrder)) }}</span>
                 </div>
                 <div class="spec-item">
-                  <span class="spec-label">设备限制</span>
-                  <span class="spec-value">{{ getOrderDeviceLimit(selectedOrder) || '无限制' }}台</span>
+                  <span class="spec-label">{{ tString('app.purchase.deviceLimit') }}</span>
+                  <span class="spec-value">{{ getOrderDeviceLimit(selectedOrder) ? `${getOrderDeviceLimit(selectedOrder)} ${tString('app.common.devicesUnit')}` : tString('app.common.unlimited') }}</span>
                 </div>
               </div>
             </div>
@@ -206,34 +206,34 @@
 
           <!-- 费用明细 -->
           <div class="detail-section">
-            <h4>费用明细</h4>
+            <h4>{{ tString('app.orders.costBreakdown') }}</h4>
             <div class="cost-breakdown">
               <div class="cost-item">
-                <span class="cost-label">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? '充值金额' : '套餐费用' }}</span>
+                <span class="cost-label">{{ selectedOrder.type === 9 || selectedOrder.period === 'deposit' ? tString('app.orders.depositAmount') : tString('app.orders.planCost') }}</span>
                 <span class="cost-value">¥{{ formatPrice(getOriginalAmount(selectedOrder)) }}</span>
               </div>
               <div v-if="selectedOrder.discount_amount && selectedOrder.discount_amount > 0" class="cost-item">
-                <span class="cost-label">优惠金额</span>
+                <span class="cost-label">{{ tString('app.orders.discountAmount') }}</span>
                 <span class="cost-value discount-amount">-¥{{ formatPrice(selectedOrder.discount_amount) }}</span>
               </div>
               <div v-if="selectedOrder.balance_amount && selectedOrder.balance_amount > 0" class="cost-item">
-                <span class="cost-label">余额支付</span>
+                <span class="cost-label">{{ tString('app.orders.balancePay') }}</span>
                 <span class="cost-value balance">-¥{{ formatPrice(selectedOrder.balance_amount) }}</span>
               </div>
               <div v-if="selectedOrder.handling_amount && selectedOrder.handling_amount > 0" class="cost-item">
-                <span class="cost-label">手续费</span>
+                <span class="cost-label">{{ tString('app.orders.handlingFee') }}</span>
                 <span class="cost-value">¥{{ formatPrice(selectedOrder.handling_amount) }}</span>
               </div>
               <div v-if="selectedOrder.surplus_amount && selectedOrder.surplus_amount > 0" class="cost-item">
-                <span class="cost-label">剩余价值</span>
+                <span class="cost-label">{{ tString('app.orders.surplusAmount') }}</span>
                 <span class="cost-value surplus">-¥{{ formatPrice(selectedOrder.surplus_amount) }}</span>
               </div>
               <div v-if="selectedOrder.refund_amount && selectedOrder.refund_amount > 0" class="cost-item">
-                <span class="cost-label">已退款</span>
+                <span class="cost-label">{{ tString('app.orders.refundAmount') }}</span>
                 <span class="cost-value refund">-¥{{ formatPrice(selectedOrder.refund_amount) }}</span>
               </div>
               <div class="cost-item total">
-                <span class="cost-label">实付金额</span>
+                <span class="cost-label">{{ tString('app.orders.finalAmount') }}</span>
                 <span class="cost-value final-amount">¥{{ formatPrice(getFinalAmount(selectedOrder)) }}</span>
               </div>
             </div>
@@ -242,16 +242,17 @@
       </div>
 
       <div class="modal-footer detail-modal-footer">
-        <button class="btn-base btn-large btn-danger" @click="showDetailModal = false">
-          关闭
-        </button>
-        <button
+        <AppButton variant="secondary" size="md" @click="showDetailModal = false">
+          {{ tString('app.common.close') }}
+        </AppButton>
+        <AppButton
           v-if="selectedOrder?.status === 0"
-          class="btn-base btn-large btn-primary"
+          variant="primary"
+          size="md"
           @click="payOrder(selectedOrder)"
         >
-          立即支付
-        </button>
+          {{ tString('app.orders.payNow') }}
+        </AppButton>
       </div>
     </div>
   </div>
@@ -265,7 +266,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" class="cancel-warning-icon">
             <path d="M12 9V13M12 17H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span class="cancel-modal-title">取消订单</span>
+          <span class="cancel-modal-title">{{ tString('app.orders.cancelModalTitle') }}</span>
           <button class="cancel-close-btn" @click="showCancelModal = false">×</button>
         </div>
 
@@ -279,24 +280,24 @@
 
               <div class="order-details-row">
                 <div class="detail-item">
-                  <span class="detail-label">类型</span>
+                  <span class="detail-label">{{ tString('app.orders.colType') }}</span>
                   <span :class="['order-type-badge', getOrderTypeClass(cancelOrderInfo.type)]">
                     {{ getOrderTypeText(cancelOrderInfo.type) }}
                   </span>
                 </div>
                 <div class="detail-item">
-                  <span class="detail-label">金额</span>
+                  <span class="detail-label">{{ tString('app.orders.colAmount') }}</span>
                   <span class="detail-value">¥{{ formatPrice(getFinalAmount(cancelOrderInfo)) }}</span>
                 </div>
               </div>
 
               <div v-if="cancelOrderInfo.discount_amount || cancelOrderInfo.balance_amount" class="payment-breakdown">
                 <div v-if="cancelOrderInfo.discount_amount && cancelOrderInfo.discount_amount > 0" class="breakdown-item">
-                  <span class="breakdown-label">优惠金额</span>
+                  <span class="breakdown-label">{{ tString('app.orders.discountAmount') }}</span>
                   <span class="breakdown-value discount">-¥{{ formatPrice(cancelOrderInfo.discount_amount) }}</span>
                 </div>
                 <div v-if="cancelOrderInfo.balance_amount && cancelOrderInfo.balance_amount > 0" class="breakdown-item">
-                  <span class="breakdown-label">余额支付</span>
+                  <span class="breakdown-label">{{ tString('app.orders.balancePay') }}</span>
                   <span class="breakdown-value balance">-¥{{ formatPrice(cancelOrderInfo.balance_amount) }}</span>
                 </div>
               </div>
@@ -307,18 +308,18 @@
                 <circle cx="12" cy="12" r="10" stroke="#f59e0b" stroke-width="2"/>
                 <path d="M12 16v-4M12 8h.01" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
               </svg>
-              <span>取消后如使用余额支付，余额将自动退回到您的账户</span>
+              <span>{{ tString('app.orders.cancelRefundNotice') }}</span>
             </div>
           </div>
         </div>
 
         <div class="cancel-modal-actions">
-          <button class="btn-base btn-medium btn-gradient-green" @click="showCancelModal = false">
-            保留订单
-          </button>
-          <button class="btn-base btn-medium btn-danger" @click="confirmCancelOrder">
-            确认取消
-          </button>
+          <AppButton variant="secondary" size="md" @click="showCancelModal = false">
+            {{ tString('app.orders.keepOrder') }}
+          </AppButton>
+          <AppButton variant="danger" size="md" @click="confirmCancelOrder">
+            {{ tString('app.orders.confirmCancel') }}
+          </AppButton>
         </div>
       </div>
     </div>
@@ -329,7 +330,7 @@
     <div v-if="showPaymentModal" class="modal-overlay" @click="showPaymentModal = false">
       <div class="modal-content payment-modal" @click.stop>
         <div class="modal-header">
-          <h3>选择支付方式</h3>
+          <h3>{{ tString('app.payment.selectMethod') }}</h3>
           <button class="modal-close-btn" @click="showPaymentModal = false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -341,24 +342,24 @@
           <div v-if="paymentOrderInfo" class="payment-order-info">
             <div class="order-summary">
               <div class="summary-row">
-                <span class="summary-label">订单号</span>
+                <span class="summary-label">{{ tString('app.payment.orderNo') }}</span>
                 <span class="summary-value">{{ paymentOrderInfo.trade_no }}</span>
               </div>
               <div class="summary-row">
-                <span class="summary-label">订单类型</span>
+                <span class="summary-label">{{ tString('app.orders.orderType') }}</span>
                 <span :class="['order-type-badge', getOrderTypeClass(paymentOrderInfo.type)]">
                   {{ getOrderTypeText(paymentOrderInfo.type) }}
                 </span>
               </div>
               <div class="summary-row">
-                <span class="summary-label">支付金额</span>
+                <span class="summary-label">{{ tString('app.payment.payAmount') }}</span>
                 <span class="payment-amount">¥{{ formatPrice(getFinalAmount(paymentOrderInfo)) }}</span>
               </div>
             </div>
           </div>
 
           <div class="payment-methods-section">
-            <h4>请选择支付方式</h4>
+            <h4>{{ tString('app.payment.chooseMethodTitle') }}</h4>
             <div class="payment-methods-grid">
               <button
                 v-for="method in paymentMethods"
@@ -376,8 +377,8 @@
                 <div class="payment-method-info">
                   <div class="payment-method-name">{{ method.name }}</div>
                   <div v-if="method.handling_fee_fixed || method.handling_fee_percent" class="payment-method-fee">
-                    <span v-if="method.handling_fee_fixed">手续费: ¥{{ formatPrice(method.handling_fee_fixed) }}</span>
-                    <span v-if="method.handling_fee_percent">手续费: {{ method.handling_fee_percent }}%</span>
+                    <span v-if="method.handling_fee_fixed">{{ tString('app.payment.feeFixed', { amount: formatPrice(method.handling_fee_fixed) }) }}</span>
+                    <span v-if="method.handling_fee_percent">{{ tString('app.payment.feePercent', { percent: method.handling_fee_percent }) }}</span>
                   </div>
                 </div>
                 <div v-if="selectedPaymentMethod?.id === method.id" class="payment-method-check">
@@ -391,16 +392,18 @@
         </div>
 
         <div class="modal-footer payment-modal-footer">
-          <button class="btn-base btn-large btn-danger" @click="showPaymentModal = false">
-            取消支付
-          </button>
-          <button
-            class="btn-base btn-large btn-primary"
+          <AppButton variant="secondary" size="md" :disabled="paymentLoading" @click="showPaymentModal = false">
+            {{ tString('app.payment.cancelPay') }}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="md"
+            :loading="paymentLoading"
+            :disabled="!selectedPaymentMethod"
             @click="confirmPayment"
-            :disabled="!selectedPaymentMethod || paymentLoading"
           >
-            {{ paymentLoading ? '处理中...' : '确认支付' }}
-          </button>
+            {{ paymentLoading ? tString('app.common.processing') : tString('app.payment.confirmPay') }}
+          </AppButton>
         </div>
       </div>
     </div>
@@ -410,18 +413,18 @@
   <DesktopModal
     v-if="showQRCodeModal && !shouldUseMobileLayout()"
     :show="true"
-    title="扫码支付"
+    :title="tString('app.payment.scanPayTitle')"
     max-width="400px"
     @update:show="showQRCodeModal = false"
     @close="showQRCodeModal = false"
   >
     <div class="payment-info">
       <div class="payment-amount">
-        <span class="amount-label">支付金额</span>
+        <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
         <span class="amount-value">¥{{ formatPrice(paymentOrderInfo?.total_amount || 0) }}</span>
       </div>
       <div class="payment-order">
-        <span class="order-label">订单号</span>
+        <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
         <span class="order-value">{{ paymentOrderInfo?.trade_no || '' }}</span>
       </div>
     </div>
@@ -430,38 +433,38 @@
         <img
           v-if="qrCodeDataUrl"
           :src="qrCodeDataUrl"
-          alt="支付二维码"
+          :alt="tString('app.payment.qrAlt')"
           class="qrcode-image"
           @error="handleQrCodeError"
         />
         <div v-if="!qrCodeDataUrl" class="qrcode-error">
-          二维码URL为空
+          {{ tString('app.payment.qrEmpty') }}
         </div>
         <div v-if="qrCodeError" class="qrcode-error">
-          二维码生成失败
-          <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+          {{ tString('app.payment.qrFailed') }}
+          <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
         </div>
         <div v-if="paymentQrCode && !qrCodeDataUrl && !qrCodeError" class="qrcode-loading">
-          正在生成二维码...
+          {{ tString('app.payment.qrGenerating') }}
         </div>
       </div>
-      <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+      <p class="qrcode-tip">{{ tString('app.payment.qrScanTip') }}</p>
       <div class="qrcode-fallback">
-        <p class="fallback-text">如果二维码无法显示，请点击下方链接：</p>
-        <button @click="openPaymentUrl" class="btn-base btn-medium btn-primary">
-          打开支付链接
-        </button>
+        <p class="fallback-text">{{ tString('app.payment.qrFallbackTip') }}</p>
+        <AppButton variant="soft" size="sm" @click="openPaymentUrl">
+          {{ tString('app.payment.openPayLink') }}
+        </AppButton>
       </div>
     </div>
 
     <template #footer>
       <div class="qrcode-modal-actions">
-        <button class="qrcode-btn qrcode-btn-secondary" @click="showQRCodeModal = false">
-          关闭支付
-        </button>
-        <button class="qrcode-btn qrcode-btn-primary" @click="refreshPaymentStatus">
-          检查支付状态
-        </button>
+        <AppButton variant="secondary" size="md" @click="showQRCodeModal = false">
+          {{ tString('app.payment.closePay') }}
+        </AppButton>
+        <AppButton variant="primary" size="md" @click="refreshPaymentStatus">
+          {{ tString('app.payment.checkStatus') }}
+        </AppButton>
       </div>
     </template>
   </DesktopModal>
@@ -470,18 +473,18 @@
   <MobileSheet
     v-if="showQRCodeModal && shouldUseMobileLayout()"
     :show="true"
-    title="扫码支付"
+    :title="tString('app.payment.scanPayTitle')"
     @update:show="showQRCodeModal = false"
     @close="showQRCodeModal = false"
   >
     <div class="mobile-qrcode-content">
       <div class="payment-info">
         <div class="payment-amount">
-          <span class="amount-label">支付金额</span>
+          <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
           <span class="amount-value">¥{{ formatPrice(paymentOrderInfo?.total_amount || 0) }}</span>
         </div>
         <div class="payment-order">
-          <span class="order-label">订单号</span>
+          <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
           <span class="order-value">{{ paymentOrderInfo?.trade_no || '' }}</span>
         </div>
       </div>
@@ -490,50 +493,53 @@
           <img
             v-if="qrCodeDataUrl"
             :src="qrCodeDataUrl"
-            alt="支付二维码"
+            :alt="tString('app.payment.qrAlt')"
             class="qrcode-image"
             @error="handleQrCodeError"
           />
           <div v-if="!qrCodeDataUrl" class="qrcode-error">
-            二维码URL为空
+            {{ tString('app.payment.qrEmpty') }}
           </div>
           <div v-if="qrCodeError" class="qrcode-error">
-            二维码生成失败
-            <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+            {{ tString('app.payment.qrFailed') }}
+            <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
           </div>
           <div v-if="paymentQrCode && !qrCodeDataUrl && !qrCodeError" class="qrcode-loading">
-            正在生成二维码...
+            {{ tString('app.payment.qrGenerating') }}
           </div>
         </div>
-        <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+        <p class="qrcode-tip">{{ tString('app.payment.qrScanTip') }}</p>
         <div class="qrcode-fallback">
-          <button @click="openPaymentUrl" class="btn-base btn-large btn-success btn-block">
-            打开支付宝APP
-          </button>
+          <AppButton variant="soft" size="md" block @click="openPaymentUrl">
+            {{ tString('app.payment.openAlipayApp') }}
+          </AppButton>
         </div>
       </div>
       <div class="mobile-qrcode-actions">
-        <button class="qrcode-btn qrcode-btn-secondary qrcode-btn-mobile" @click="showQRCodeModal = false">
-          关闭支付
-        </button>
-        <button class="qrcode-btn qrcode-btn-primary qrcode-btn-mobile" @click="refreshPaymentStatus">
-          检查支付状态
-        </button>
+        <AppButton variant="secondary" size="md" block @click="showQRCodeModal = false">
+          {{ tString('app.payment.closePay') }}
+        </AppButton>
+        <AppButton variant="primary" size="md" block @click="refreshPaymentStatus">
+          {{ tString('app.payment.checkStatus') }}
+        </AppButton>
       </div>
     </div>
   </MobileSheet>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useMessage } from '@/composables/useToast'
 import { useRoute } from 'vue-router'
 import { apiClient, type Order, type Plan, type PaymentMethod } from '@/api/client'
 import { shouldUseMobileLayout } from '@/utils/deviceDetection'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
 import QRCode from 'qrcode'
 
+const { tString } = useGlobalI18n()
 const message = useMessage()
 const route = useRoute()
 
@@ -557,14 +563,14 @@ const qrCodeDataUrl = ref('')
 const qrCodeError = ref(false)
 const paymentQrCode = ref('')
 
-// 状态筛选选项
-const statusFilters = ref([
-  { label: '全部', value: undefined, count: 0 },
-  { label: '待支付', value: 0, count: 0 },
-  { label: '开通中', value: 1, count: 0 },
-  { label: '已取消', value: 2, count: 0 },
-  { label: '已完成', value: 3, count: 0 },
-  { label: '已折抵', value: 4, count: 0 }
+// 状态筛选选项（响应式随语言与订单变化自动更新）
+const statusFilters = computed(() => [
+  { label: tString('app.common.all'), value: undefined, count: allOrders.value.length },
+  { label: tString('app.orders.statusPending'), value: 0, count: allOrders.value.filter(o => o.status === 0).length },
+  { label: tString('app.orders.statusProcessing'), value: 1, count: allOrders.value.filter(o => o.status === 1).length },
+  { label: tString('app.orders.statusCancelled'), value: 2, count: allOrders.value.filter(o => o.status === 2).length },
+  { label: tString('app.orders.statusCompleted'), value: 3, count: allOrders.value.filter(o => o.status === 3).length },
+  { label: tString('app.orders.statusDiscounted'), value: 4, count: allOrders.value.filter(o => o.status === 4).length }
 ])
 
 // 加载订单列表
@@ -589,16 +595,8 @@ const loadOrders = async () => {
   }
 }
 
-// 更新筛选计数
-const updateFilterCounts = () => {
-  statusFilters.value.forEach(filter => {
-    if (filter.value === undefined) {
-      filter.count = allOrders.value.length
-    } else {
-      filter.count = allOrders.value.filter(order => order.status === filter.value).length
-    }
-  })
-}
+// 更新筛选计数（已由 computed 自动计算，保留函数兼容现有调用点）
+const updateFilterCounts = () => {}
 
 // 设置状态筛选
 const setStatusFilter = (status: number | undefined) => {
@@ -908,13 +906,13 @@ const formatTime = (timestamp: number) => {
 // 获取订单类型文本
 const getOrderTypeText = (type: number) => {
   const typeMap: Record<number, string> = {
-    1: '新购',
-    2: '续费',
-    3: '升级',
-    4: '重置',
-    9: '充值'
+    1: tString('app.orders.typeNew'),
+    2: tString('app.orders.typeRenew'),
+    3: tString('app.orders.typeUpgrade'),
+    4: tString('app.orders.typeReset'),
+    9: tString('app.orders.typeDeposit')
   }
-  return typeMap[type] || '未知'
+  return typeMap[type] || tString('app.orders.unknown')
 }
 
 // 获取订单类型样式类
@@ -950,7 +948,7 @@ const formatPrice = (price: number) => {
 const getOrderTitle = (order: Order) => {
   // 充值订单特殊处理
   if (order.type === 9 || order.period === 'deposit') {
-    return '账户充值'
+    return tString('app.orders.accountRecharge')
   }
 
   // 优先使用订单中附带的plan信息
@@ -963,7 +961,7 @@ const getOrderTitle = (order: Order) => {
   }
   // 最后备用：从plans列表中查找
   const plan = plans.value.find(p => p.id === order.plan_id)
-  return plan?.name || '未知套餐'
+  return plan?.name || tString('app.orders.unknownPlan')
 }
 
 // 获取订单流量配额
@@ -991,14 +989,15 @@ const getOrderDeviceLimit = (order: Order) => {
 // 获取周期文本
 const getPeriodText = (period: string) => {
   const periodMap: Record<string, string> = {
-    'month_price': '月付',
-    'quarter_price': '季付',
-    'half_year_price': '半年付',
-    'year_price': '年付',
-    'two_year_price': '两年付',
-    'three_year_price': '三年付',
-    'onetime_price': '一次性',
-    'reset_price': '重置包'
+    'month_price': tString('app.period.month_price'),
+    'quarter_price': tString('app.period.quarter_price'),
+    'half_year_price': tString('app.period.half_year_price'),
+    'year_price': tString('app.period.year_price'),
+    'two_year_price': tString('app.period.two_year_price'),
+    'three_year_price': tString('app.period.three_year_price'),
+    'onetime_price': tString('app.period.onetime_price'),
+    'reset_price': tString('app.period.reset_price'),
+    'deposit': tString('app.period.deposit')
   }
   return periodMap[period] || period
 }
@@ -1006,13 +1005,13 @@ const getPeriodText = (period: string) => {
 // 获取状态文本
 const getStatusText = (status: number) => {
   const statusMap: Record<number, string> = {
-    0: '待支付',
-    1: '开通中',
-    2: '已取消',
-    3: '已完成',
-    4: '已折抵'
+    0: tString('app.orders.statusPending'),
+    1: tString('app.orders.statusProcessing'),
+    2: tString('app.orders.statusCancelled'),
+    3: tString('app.orders.statusCompleted'),
+    4: tString('app.orders.statusDiscounted')
   }
-  return statusMap[status] || '未知状态'
+  return statusMap[status] || tString('app.orders.statusUnknown')
 }
 
 // 获取状态样式类

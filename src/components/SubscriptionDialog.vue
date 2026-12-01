@@ -20,40 +20,43 @@
         <div v-if="mode === 'normal'">
           <!-- 复制订阅链接按钮 -->
           <div class="subscription-copy-section">
-            <button @click="copySubscriptionUrl" class="btn-base btn-large btn-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
-              </svg>
-              复制订阅链接
-            </button>
+            <AppButton variant="primary" size="lg" @click="copySubscriptionUrl">
+              <template #icon>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
+                </svg>
+              </template>
+              {{ tString('app.subscription.copyUrl') }}
+            </AppButton>
           </div>
 
           <!-- 二维码区域 -->
           <div class="qrcode-section">
-            <div class="qrcode-label">扫描二维码</div>
+            <div class="qrcode-label">{{ tString('app.subscription.scanQr') }}</div>
             <div class="qrcode-container">
               <canvas ref="qrcodeCanvas" class="qrcode-canvas"></canvas>
             </div>
-            <div class="qrcode-tip">使用客户端扫描二维码快速导入</div>
+            <div class="qrcode-tip">{{ tString('app.subscription.scanQrDesc') }}</div>
           </div>
 
           <!-- 一键导入区域 -->
           <div class="import-section" v-if="supportedClients.length > 0">
             <div class="import-header">
-              <div class="import-label">一键导入到客户端</div>
-              <div class="import-tip">点击下方按钮直接导入订阅到对应客户端</div>
+              <div class="import-label">{{ tString('app.subscription.oneClickImport') }}</div>
+              <div class="import-tip">{{ tString('app.subscription.oneClickDesc') }}</div>
             </div>
             <div class="import-buttons">
-              <button
+              <AppButton
                 v-for="client in supportedClients"
                 :key="client.name"
+                variant="secondary"
+                size="md"
+                :title="tString('app.subscription.importToClient', { client: client.name })"
                 @click="importToClient(client)"
-                class="btn-base btn-medium btn-secondary"
-                :title="`导入订阅到 ${client.name}`"
               >
                 <img :src="client.img" :alt="client.name" class="import-icon" />
-                <span>导入到 {{ client.name }}</span>
-              </button>
+                <span>{{ tString('app.subscription.importBtn', { client: client.name }) }}</span>
+              </AppButton>
             </div>
           </div>
         </div>
@@ -62,23 +65,25 @@
         <div v-else-if="mode === 'manual'" class="manual-import-content">
           <!-- 导入说明 -->
           <div class="manual-instructions">
-            <div class="instructions-label">导入步骤</div>
+            <div class="instructions-label">{{ tString('app.subscription.importSteps') }}</div>
             <div class="instructions-text">{{ manualInstructions }}</div>
           </div>
 
           <!-- 复制订阅链接按钮 -->
           <div class="subscription-copy-section">
-            <button @click="copySubscriptionUrl" class="btn-base btn-large btn-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
-              </svg>
-              复制订阅链接
-            </button>
+            <AppButton variant="primary" size="lg" @click="copySubscriptionUrl">
+              <template #icon>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
+                </svg>
+              </template>
+              {{ tString('app.subscription.copyUrl') }}
+            </AppButton>
           </div>
 
           <!-- 订阅链接显示 -->
           <div class="subscription-url-display">
-            <div class="url-label">订阅链接</div>
+            <div class="url-label">{{ tString('app.subscription.subscribeUrl') }}</div>
             <div class="url-text">{{ subscriptionUrl }}</div>
           </div>
         </div>
@@ -86,9 +91,9 @@
 
       <!-- 对话框按钮 -->
       <div class="dialog-actions">
-        <button class="btn-base btn-large btn-secondary" @click="handleClose">
-          关闭
-        </button>
+        <AppButton variant="secondary" size="md" @click="handleClose">
+          {{ tString('app.common.close') }}
+        </AppButton>
       </div>
       </div>
     </div>
@@ -98,6 +103,10 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, Teleport } from 'vue'
 import QRCode from 'qrcode'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 // Props定义
 interface Props {

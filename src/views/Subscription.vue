@@ -9,7 +9,7 @@
               <n-icon :component="ArrowBackOutline" />
             </template>
           </n-button>
-          <h1 class="page-title">订阅管理</h1>
+          <h1 class="page-title">{{ tString('app.profile.subscriptionTitle') }}</h1>
         </n-space>
         <n-button quaternary circle @click="authStore.logout">
           <template #icon>
@@ -23,14 +23,14 @@
     <n-layout-content class="content">
       <div class="content-wrapper">
         <!-- 当前套餐信息 -->
-        <n-card title="当前订阅" class="subscription-card">
+        <n-card :title="tString('app.subscription.currentSubscription')" class="subscription-card">
           <template #header-extra>
             <n-space>
               <n-button @click="$router.push('/plans')" size="small" type="primary">
-                选择套餐
+                {{ tString('app.subscription.selectPlan') }}
               </n-button>
               <n-button @click="refreshSubscription" :loading="loading" size="small">
-                刷新
+                {{ tString('app.common.refresh') }}
               </n-button>
             </n-space>
           </template>
@@ -39,41 +39,41 @@
             <!-- 套餐信息 -->
             <div v-if="subscribeInfo.plan" class="plan-info">
               <n-descriptions :column="2" bordered>
-                <n-descriptions-item label="套餐名称">
+                <n-descriptions-item :label="tString('app.purchase.planName')">
                   <n-text strong>{{ subscribeInfo.plan.name }}</n-text>
                 </n-descriptions-item>
-                <n-descriptions-item label="流量配额">
+                <n-descriptions-item :label="tString('app.purchase.trafficQuota')">
                   {{ formatTraffic(subscribeInfo.plan.transfer_enable) }}
                 </n-descriptions-item>
-                <n-descriptions-item label="设备限制">
-                  {{ subscribeInfo.plan.device_limit || '无限制' }}
+                <n-descriptions-item :label="tString('app.purchase.deviceLimit')">
+                  {{ subscribeInfo.plan.device_limit || tString('app.common.unlimited') }}
                 </n-descriptions-item>
-                <n-descriptions-item label="速度限制">
-                  {{ subscribeInfo.plan.speed_limit ? formatSpeed(subscribeInfo.plan.speed_limit) : '无限速' }}
+                <n-descriptions-item :label="tString('app.purchase.speedLimit')">
+                  {{ subscribeInfo.plan.speed_limit ? formatSpeed(subscribeInfo.plan.speed_limit) : tString('app.common.noSpeedLimit') }}
                 </n-descriptions-item>
-                <n-descriptions-item label="重置日期">
-                  {{ subscribeInfo.reset_day ? `每月${subscribeInfo.reset_day}日` : '不重置' }}
+                <n-descriptions-item :label="tString('app.subscription.resetDate')">
+                  {{ subscribeInfo.reset_day ? tString('app.subscription.monthlyDay', { day: subscribeInfo.reset_day }) : tString('app.dashboard.noReset') }}
                 </n-descriptions-item>
-                <n-descriptions-item label="套餐状态">
+                <n-descriptions-item :label="tString('app.subscription.planStatus')">
                   <n-tag :type="authStore.user?.expired_at && authStore.user.expired_at > Date.now() / 1000 ? 'success' : 'error'">
-                    {{ authStore.user?.expired_at && authStore.user.expired_at > Date.now() / 1000 ? '有效' : '已过期' }}
+                    {{ authStore.user?.expired_at && authStore.user.expired_at > Date.now() / 1000 ? tString('app.invite.statusActive') : tString('app.dashboard.expired') }}
                   </n-tag>
                 </n-descriptions-item>
               </n-descriptions>
 
               <!-- 套餐描述 -->
               <div v-if="subscribeInfo.plan.content" class="plan-content">
-                <n-divider title-placement="left">套餐说明</n-divider>
-                <div v-html="subscribeInfo.plan.content"></div>
+                <n-divider title-placement="left">{{ tString('app.purchase.planIntro') }}</n-divider>
+                <PlanContentRenderer :content="subscribeInfo.plan.content" />
               </div>
             </div>
 
             <!-- 无套餐 -->
             <div v-else class="no-plan">
-              <n-empty description="您还没有订阅任何套餐">
+              <n-empty :description="tString('app.subscription.noPlanDesc')">
                 <template #extra>
                   <n-button type="primary" @click="$router.push('/plans')">
-                    选择套餐
+                    {{ tString('app.subscription.selectPlan') }}
                   </n-button>
                 </template>
               </n-empty>
@@ -83,20 +83,20 @@
           <!-- 加载状态 -->
           <div v-else-if="loading" class="loading-state">
             <n-spin size="large">
-              <template #description>加载订阅信息中...</template>
+              <template #description>{{ tString('app.subscription.loadingInfo') }}</template>
             </n-spin>
           </div>
         </n-card>
 
         <!-- 订阅链接 -->
-        <n-card title="订阅链接" class="subscription-url-card" v-if="subscribeInfo?.subscribe_url">
+        <n-card :title="tString('app.subscription.subscribeUrl')" class="subscription-url-card" v-if="subscribeInfo?.subscribe_url">
           <template #header-extra>
             <n-space>
               <n-button @click="copySubscribeUrl" size="small" type="primary">
-                复制链接
+                {{ tString('app.common.copyLink') }}
               </n-button>
               <n-button @click="resetSubscribeUrl" :loading="resetting" size="small">
-                重置链接
+                {{ tString('app.subscription.resetLink') }}
               </n-button>
             </n-space>
           </template>
@@ -106,14 +106,14 @@
             readonly
             type="textarea"
             :autosize="{ minRows: 2, maxRows: 4 }"
-            placeholder="订阅链接"
+            :placeholder="tString('app.subscription.subscribeUrl')"
           />
 
-          <n-divider title-placement="left">客户端配置</n-divider>
+          <n-divider title-placement="left">{{ tString('app.subscription.clientConfig') }}</n-divider>
           
           <n-grid :cols="2" :x-gap="12" :y-gap="12" responsive="screen">
             <n-grid-item>
-              <n-card size="small" title="通用订阅">
+              <n-card size="small" :title="tString('app.dashboard.universalSubscribe')">
                 <n-space vertical>
                   <n-button block @click="openSubscribeUrl('clash')">
                     Clash / ClashMeta
@@ -129,7 +129,7 @@
             </n-grid-item>
             
             <n-grid-item>
-              <n-card size="small" title="高级配置">
+              <n-card size="small" :title="tString('app.subscription.advancedConfig')">
                 <n-space vertical>
                   <n-button block @click="openSubscribeUrl('quantumult')">
                     QuantumultX
@@ -147,7 +147,7 @@
         </n-card>
 
         <!-- 流量使用情况 -->
-        <n-card title="流量使用" class="traffic-card" v-if="authStore.user">
+        <n-card :title="tString('app.dashboard.trafficUsage')" class="traffic-card" v-if="authStore.user">
           <div class="traffic-info">
             <n-progress
               type="line"
@@ -157,20 +157,20 @@
               :height="24"
             />
             <div class="traffic-details">
-              <span>已用: {{ formatTraffic((authStore.user.u || 0) + (authStore.user.d || 0)) }}</span>
-              <span>总计: {{ formatTraffic(authStore.user.transfer_enable || 0) }}</span>
+              <span>{{ tString('app.subscription.usedPrefix') }}{{ formatTraffic((authStore.user.u || 0) + (authStore.user.d || 0)) }}</span>
+              <span>{{ tString('app.traffic.totalPrefix') }}{{ formatTraffic(authStore.user.transfer_enable || 0) }}</span>
             </div>
           </div>
 
           <n-grid :cols="3" :x-gap="12" class="traffic-stats">
             <n-grid-item>
-              <n-statistic label="上行流量" :value="formatTraffic(authStore.user.u || 0)" />
+              <n-statistic :label="tString('app.traffic.uploadTraffic')" :value="formatTraffic(authStore.user.u || 0)" />
             </n-grid-item>
             <n-grid-item>
-              <n-statistic label="下行流量" :value="formatTraffic(authStore.user.d || 0)" />
+              <n-statistic :label="tString('app.traffic.downloadTraffic')" :value="formatTraffic(authStore.user.d || 0)" />
             </n-grid-item>
             <n-grid-item>
-              <n-statistic label="剩余流量" :value="formatTraffic(remainingTraffic)" />
+              <n-statistic :label="tString('app.traffic.remainingTraffic')" :value="formatTraffic(remainingTraffic)" />
             </n-grid-item>
           </n-grid>
         </n-card>
@@ -188,6 +188,10 @@ import { useMessage } from '@/composables/useToast'
 import { ArrowBackOutline, LogOutOutline } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type SubscribeInfo } from '@/api/client'
+import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 const router = useRouter()
 const message = useMessage()

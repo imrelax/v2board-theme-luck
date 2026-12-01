@@ -64,7 +64,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 const { tString } = useGlobalI18n()
 

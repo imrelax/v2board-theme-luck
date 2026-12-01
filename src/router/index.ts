@@ -384,37 +384,48 @@ router.beforeEach(async (to, _from, next) => {
   const hasAdminToken = localStorage.getItem('admin_authorization')
   const isAdminRoute = to.meta.isAdmin === true
 
-  // 对于需要认证的路由，主动验证token有效性
+  // 对于需要认证的路由：避免每次点击菜单都阻塞等待远程 checkLogin（消除 1-3 秒切换延迟）
   if (to.meta.requiresAuth !== false) {
     if (isAdminRoute && (adminAuthStore.isAdminAuthenticated || hasAdminToken)) {
-      try {
-        // 检查管理员token是否仍然有效
-        const isValid = await adminAuthStore.checkAdminAuth()
-        if (!isValid) {
-          // 管理员Token无效，跳转到管理员登录页
-          const adminPath = getAdminLoginPath()
-          next(`/${adminPath}`)
-          return
-        }
-      } catch (error) {
-        console.error('路由守卫检查管理员认证失败:', error)
-        const adminPath = getAdminLoginPath()
-        next(`/${adminPath}`)
-        return
+      if (!adminAuthStore.isAdminAuthenticated && hasAdminToken) {
+        adminAuthStore.initAdminAuth()
+      }
+      // 超过 TTL 时在后台静默校验，不阻塞路由切换
+      if (adminAuthStore.needsVerification()) {
+        adminAuthStore.checkAdminAuth().then((isValid) => {
+          if (!isValid && router.currentRoute.value.meta.isAdmin === true) {
+            try {
+              const adminPath = getAdminLoginPath()
+              router.replace(`/${adminPath}`)
+            } catch {
+              router.replace('/login')
+            }
+          }
+        })
       }
     } else if (!isAdminRoute && (authStore.isAuthenticated || hasUserToken)) {
-      try {
-        // 检查用户token是否仍然有效
-        const isValid = await authStore.checkAuth()
-        if (!isValid) {
-          // 用户Token无效，跳转到用户登录页
+      if (!authStore.token && hasUserToken) {
+        authStore.initAuth()
+      }
+      // 仅当本地缺少用户信息时才阻塞等待一次拉取；已就绪则立即放行并在后台按 TTL 静默复验
+      if (!authStore.user) {
+        try {
+          const isValid = await authStore.checkAuth(true)
+          if (!isValid) {
+            next('/login')
+            return
+          }
+        } catch (error) {
+          console.error('路由守卫检查用户认证失败:', error)
           next('/login')
           return
         }
-      } catch (error) {
-        console.error('路由守卫检查用户认证失败:', error)
-        next('/login')
-        return
+      } else if (authStore.needsVerification()) {
+        authStore.checkAuth().then((isValid) => {
+          if (!isValid && router.currentRoute.value.meta.requiresAuth !== false) {
+            router.replace('/login')
+          }
+        })
       }
     }
   }

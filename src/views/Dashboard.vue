@@ -1,78 +1,80 @@
 <template>
   <div class="dashboard-page">
     <div class="dashboard-content">
-      <!-- 流量使用率提醒 -->
-      <div v-if="showTrafficAlert" class="traffic-usage-alert">
-        <div class="alert-content">
-          <div class="alert-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
-              <line x1="9" y1="9" x2="9.01" y2="9"/>
-              <line x1="15" y1="9" x2="15.01" y2="9"/>
-            </svg>
-          </div>
-          <div class="alert-info">
-            <div class="alert-title">流量使用提醒</div>
-            <div class="alert-details">
-              <span class="traffic-usage">当前已使用流量达 {{ trafficPercentage }}%</span>
-              <span v-if="canResetTraffic" class="reset-link" @click="openResetTrafficModal">
-                <strong>重置已用流量</strong>
-              </span>
-            </div>
-          </div>
-          <div class="alert-actions">
-            <n-button quaternary size="small" @click="dismissTrafficAlert">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"/>
-                <line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </n-button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 未支付订单提醒 -->
-      <div v-if="unpaidOrder" class="unpaid-order-alert">
-        <div class="alert-content">
-          <div class="alert-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-          </div>
-          <div class="alert-info">
-            <div class="alert-title">您有一笔未支付的订单</div>
-            <div class="alert-details">
-              <span class="order-plan">{{ unpaidOrder.plan?.name || '套餐订单' }}</span>
-              <span class="order-period">{{ getPeriodText(unpaidOrder.period) }}</span>
-              <span class="order-amount">¥{{ formatMoney(unpaidOrder.total_amount) }}</span>
-            </div>
-          </div>
-          <div class="alert-actions">
-            <n-button type="primary" size="small" @click="goToPayment">
-              立即支付
-            </n-button>
-            <n-button quaternary size="small" @click="dismissAlert">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"/>
-                <line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </n-button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 全局加载状态 -->
+      <!-- 全局加载状态：统一等待首屏数据就绪后再整体呈现，避免顶部提醒条先于主体跳出 -->
       <div v-if="loading" class="loading-state">
         <n-spin size="large">
-          <template #description>正在加载主页数据...</template>
+          <template #description>{{ tString('app.dashboard.loadingData') }}</template>
         </n-spin>
       </div>
 
-      <!-- 主要布局 -->
-      <div v-else class="main-layout">
+      <!-- 首屏整体内容（顶部提醒条 + 下方主布局同帧呈现） -->
+      <template v-else>
+        <!-- 流量使用率提醒 -->
+        <div v-if="showTrafficAlert" class="traffic-usage-alert">
+          <div class="alert-content">
+            <div class="alert-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+              </svg>
+            </div>
+            <div class="alert-info">
+              <div class="alert-title">{{ tString('app.dashboard.trafficAlertTitle') }}</div>
+              <div class="alert-details">
+                <span class="traffic-usage">{{ tString('app.dashboard.trafficAlertMsg', { percent: trafficPercentage }) }}</span>
+                <span v-if="canResetTraffic" class="reset-link" @click="openResetTrafficModal">
+                  <strong>{{ tString('app.dashboard.resetUsedTraffic') }}</strong>
+                </span>
+              </div>
+            </div>
+            <div class="alert-actions">
+              <n-button quaternary size="small" @click="dismissTrafficAlert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </n-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 未支付订单提醒 -->
+        <div v-if="unpaidOrder" class="unpaid-order-alert">
+          <div class="alert-content">
+            <div class="alert-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <div class="alert-info">
+              <div class="alert-title">{{ tString('app.dashboard.unpaidOrderTitle') }}</div>
+              <div class="alert-details">
+                <span class="order-plan">{{ unpaidOrder.plan?.name || tString('app.dashboard.planOrder') }}</span>
+                <span class="order-period">{{ getPeriodText(unpaidOrder.period) }}</span>
+                <span class="order-amount">¥{{ formatMoney(unpaidOrder.total_amount) }}</span>
+              </div>
+            </div>
+            <div class="alert-actions">
+              <AppButton variant="primary" size="sm" @click="goToPayment">
+                {{ tString('app.dashboard.payNow') }}
+              </AppButton>
+              <n-button quaternary size="small" @click="dismissAlert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </n-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 主要布局 -->
+        <div class="main-layout">
         <!-- 左列 -->
         <div class="left-column">
           <!-- 用户信息大卡片 -->
@@ -81,26 +83,26 @@
             <div class="user-hero-top">
               <div class="user-identity">
                 <div class="user-greeting-row">
-                  <span class="greeting-text">欢迎回来</span>
+                  <span class="greeting-text">{{ tString('app.dashboard.welcomeBack') }}</span>
                   <div class="user-badges">
                     <div class="user-status-badge verified">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                         <polyline points="22,4 12,14.01 9,11.01"/>
                       </svg>
-                      已验证
+                      {{ tString('app.dashboard.verified') }}
                     </div>
                     <div class="user-status-badge member" v-if="subscribeInfo?.plan">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                       </svg>
-                      会员
+                      {{ tString('app.dashboard.member') }}
                     </div>
                   </div>
                 </div>
 
-                <div class="user-email-wrapper" @click="copyEmail" title="点击复制邮箱">
-                  <div class="user-email-main">{{ formatEmailDisplay(authStore.user?.email || '用户') }}</div>
+                <div class="user-email-wrapper" @click="copyEmail" :title="tString('app.dashboard.clickCopyEmail')">
+                  <div class="user-email-main">{{ formatEmailDisplay(authStore.user?.email || tString('app.dashboard.userFallback')) }}</div>
                   <div class="user-email-domain" v-if="authStore.user?.email">{{ getEmailDomain(authStore.user.email) }}</div>
                   <div class="copy-hint">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -116,7 +118,7 @@
                   class="hero-buy-btn"
                   @click="$router.push('/plans')"
                 >
-                  立即购买订阅
+                  {{ tString('app.dashboard.buySubscriptionNow') }}
                 </button>
               </div>
 
@@ -129,7 +131,7 @@
                         <path d="M637.269333 611.584l-7.355733 173.636267-62.122667-2.679467 6.690134-163.618133-85.486934 10.018133-6.673066 168.2944-62.7712-1.9968 19.3536-502.8864 32.068266-30.037333h283.818667l31.402667 30.037333 16.008533 474.1632-42.734933 30.037333-96.836267-36.7104 22.698667-57.429333 51.438933 20.0192-8.021333-253.098667-85.486934 9.352534-3.328 69.461333 72.123734-8.704 7.338666 62.788267-82.141866 9.352533zM348.740267 384.512h18.688v411.392h-62.7712V443.2896l-32.7168 42.734933L221.866667 447.965867 380.808533 238.933333l50.090667 37.393067-82.141867 108.202667z m148.258133 46.08l86.152533-8.669867 3.9936-96.836266h-86.135466l-4.010667 105.506133z m152.917333-105.506133l-3.9936 90.146133 80.810667-8.021333-2.013867-82.1248h-74.786133zM491.690667 564.8384l85.469866-10.018133 3.345067-69.461334-86.152533 9.352534-2.6624 70.126933z" fill="currentColor"/>
                       </svg>
                     </div>
-                    <span class="card-label-premium">佣金余额</span>
+                    <span class="card-label-premium">{{ tString('app.dashboard.commissionBalance') }}</span>
                   </div>
                   <div class="balance-card-foot">
                     <div class="card-amount">¥{{ formatMoney(authStore.user?.commission_balance) }}</div>
@@ -143,7 +145,7 @@
                         <path d="M511.998 2.621C230.675 2.621 2.622 230.675 2.622 511.997c0 281.327 228.054 509.382 509.376 509.382 281.327 0 509.382-228.054 509.382-509.382-0.001-281.322-228.055-509.376-509.382-509.376zM680.153 575.71c22.603 0 41.109 18.506 41.109 41.11s-18.505 41.11-41.109 41.11H553.108v105.964c0 22.603-18.5 41.11-41.109 41.11-22.603 0-41.106-18.506-41.106-41.11V657.93H343.939c-22.603 0-41.106-18.506-41.106-41.11s18.501-41.11 41.106-41.11h127.049v-60.756H343.939c-22.603 0-41.106-18.501-41.106-41.106 0-22.609 18.501-41.109 41.106-41.109h91.279L324.864 304.07c-14.685-17.165-12.684-43.206 4.485-57.892 17.169-14.69 43.206-12.688 57.895 4.481L512.092 396.21l124.852-145.551c14.69-17.169 40.727-19.17 57.897-4.481 17.169 14.687 19.17 40.727 4.479 57.892L588.968 432.739h91.279c22.603 0 41.109 18.5 41.109 41.109 0 22.603-18.505 41.106-41.109 41.106H553.106v60.756h127.045z m0 0z" fill="currentColor"/>
                       </svg>
                     </div>
-                    <span class="card-label-premium">账户余额</span>
+                    <span class="card-label-premium">{{ tString('app.dashboard.accountBalance') }}</span>
                   </div>
                   <div class="balance-card-foot">
                     <div class="card-amount">¥{{ formatMoney(authStore.user?.balance) }}</div>
@@ -161,7 +163,7 @@
                         <path d="M256 640h192v24H256z" fill="currentColor" opacity="0.4"/>
                       </svg>
                     </div>
-                    <span class="card-label-premium">我的钱包</span>
+                    <span class="card-label-premium">{{ tString('app.dashboard.myWallet') }}</span>
                   </div>
                   <div class="balance-card-foot">
                     <div class="card-amount">¥{{ formatMoney((authStore.user?.balance || 0) + (authStore.user?.commission_balance || 0)) }}</div>
@@ -171,7 +173,7 @@
                       class="ios-card-action"
                       @click="showRechargeModal = true"
                     >
-                      充值
+                      {{ tString('app.dashboard.recharge') }}
                     </button>
                   </div>
                 </div>
@@ -182,7 +184,7 @@
             <div class="subscription-items" :class="{ 'has-auto-renewal': !!subscribeInfo?.plan }">
               <div class="user-subscription-item">
                 <div class="sub-item-head">
-                  <span class="subscription-label">我的订阅</span>
+                  <span class="subscription-label">{{ tString('app.dashboard.mySubscription') }}</span>
                   <button
                     v-if="showResetTrafficButton"
                     type="button"
@@ -191,26 +193,26 @@
                     :disabled="resettingTraffic"
                   >
                     <div v-if="resettingTraffic" class="loading-spinner-small"></div>
-                    {{ resettingTraffic ? '重置中...' : (subscribeInfo?.plan?.reset_price !== null && subscribeInfo?.plan?.reset_price !== undefined ? `重置 ¥${formatMoney(subscribeInfo?.plan?.reset_price)}` : '重置流量') }}
+                    {{ resettingTraffic ? tString('app.dashboard.resetting') : (subscribeInfo?.plan?.reset_price !== null && subscribeInfo?.plan?.reset_price !== undefined ? `${tString('app.dashboard.reset')} ¥${formatMoney(subscribeInfo?.plan?.reset_price)}` : tString('app.dashboard.resetTraffic')) }}
                   </button>
                 </div>
-                <div class="subscription-value-text" :title="subscribeInfo?.plan?.name || '无订阅'">
-                  {{ subscribeInfo?.plan?.name || '无订阅' }}
+                <div class="subscription-value-text" :title="subscribeInfo?.plan?.name || tString('app.dashboard.noSubscription')">
+                  {{ subscribeInfo?.plan?.name || tString('app.dashboard.noSubscription') }}
                 </div>
               </div>
 
               <div class="user-subscription-item">
                 <div class="sub-item-head">
-                  <span class="subscription-label">流量重置时间</span>
+                  <span class="subscription-label">{{ tString('app.dashboard.resetTime') }}</span>
                 </div>
                 <div class="subscription-value-text">
-                  {{ subscribeInfo?.reset_day ? `每月${subscribeInfo.reset_day}日重置` : '不重置' }}
+                  {{ subscribeInfo?.reset_day ? tString('app.dashboard.monthlyReset', { day: subscribeInfo.reset_day }) : tString('app.dashboard.noReset') }}
                 </div>
               </div>
 
               <div class="user-subscription-item">
                 <div class="sub-item-head">
-                  <span class="subscription-label">到期时间</span>
+                  <span class="subscription-label">{{ tString('app.dashboard.expireTime') }}</span>
                 </div>
                 <div class="subscription-value-text subscription-value-mono">
                   {{ formatExpireTime(authStore.user?.expired_at) }}
@@ -220,10 +222,10 @@
               <!-- 自动续费开关 -->
               <div class="user-subscription-item auto-renewal-item" v-if="subscribeInfo?.plan">
                 <div class="sub-item-head">
-                  <span class="subscription-label">自动续费</span>
+                  <span class="subscription-label">{{ tString('app.dashboard.autoRenewal') }}</span>
                 </div>
                 <div class="auto-renewal-row">
-                  <span class="auto-renewal-state">{{ autoRenewalEnabled ? '已开启' : '未开启' }}</span>
+                  <span class="auto-renewal-state">{{ autoRenewalEnabled ? tString('app.common.enabled') : tString('app.common.disabled') }}</span>
                   <div class="auto-renewal-switch">
                     <n-switch
                       v-model:value="autoRenewalEnabled"
@@ -247,7 +249,7 @@
               <svg width="20" height="20" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" class="title-icon">
                 <path d="M443.733333 85.333333 102.4 85.333333C83.5584 85.333333 68.266667 100.625067 68.266667 119.466667l0 341.333333c0 18.8416 15.291733 34.133333 34.133333 34.133333l341.333333 0c18.8416 0 34.133333-15.291733 34.133333-34.133333L477.866667 119.466667C477.866667 100.625067 462.574933 85.333333 443.733333 85.333333zM443.733333 546.133333 102.4 546.133333c-18.8416 0-34.133333 15.291733-34.133333 34.133333l0 341.333333c0 18.8416 15.291733 34.133333 34.133333 34.133333l341.333333 0c18.8416 0 34.133333-15.291733 34.133333-34.133333L477.866667 580.266667C477.866667 561.425067 462.574933 546.133333 443.733333 546.133333zM980.974933 268.970667 771.6352 59.613867c-11.5712-11.5712-30.293333-11.5712-41.864533 0L520.413867 268.970667c-11.5712 11.5712-11.5712 30.293333 0 41.864533L729.770667 520.174933c11.5712 11.5712 30.293333 11.5712 41.864533 0l209.3568-209.3568C992.546133 299.264 992.546133 280.541867 980.974933 268.970667zM915.2512 304.913067l-149.538133 149.538133c-8.2432 8.260267-21.6576 8.260267-29.9008 0l-149.538133-149.538133c-8.260267-8.2432-8.260267-21.6576 0-29.9008l149.538133-149.538133c8.2432-8.260267 21.6576-8.260267 29.9008 0l149.538133 149.538133C923.511467 283.272533 923.511467 296.669867 915.2512 304.913067zM921.6 546.133333 580.266667 546.133333c-18.8416 0-34.133333 15.291733-34.133333 34.133333l0 341.333333c0 18.8416 15.291733 34.133333 34.133333 34.133333l341.333333 0c18.8416 0 34.133333-15.291733 34.133333-34.133333L955.733333 580.266667C955.733333 561.425067 940.4416 546.133333 921.6 546.133333z" fill="#91c767"/>
               </svg>
-              客户端下载
+              {{ tString('app.dashboard.clientDownload') }}
             </div>
             <div class="platform-cards">
               <!-- Windows 平台容器 -->
@@ -261,7 +263,7 @@
                     </div>
                     <div class="platform-info">
                       <div class="platform-name">Windows</div>
-                      <div class="platform-desc">桌面端</div>
+                      <div class="platform-desc">{{ tString('app.dashboard.desktop') }}</div>
                     </div>
                   </div>
                   <!-- 移动端箭头指示器 -->
@@ -309,7 +311,7 @@
                     </div>
                     <div class="platform-info">
                       <div class="platform-name">Android</div>
-                      <div class="platform-desc">安卓手机</div>
+                      <div class="platform-desc">{{ tString('app.dashboard.androidPhone') }}</div>
                     </div>
                   </div>
                   <!-- 移动端箭头指示器 -->
@@ -357,7 +359,7 @@
                     </div>
                     <div class="platform-info">
                       <div class="platform-name">iOS</div>
-                      <div class="platform-desc">苹果设备</div>
+                      <div class="platform-desc">{{ tString('app.dashboard.appleDevice') }}</div>
                     </div>
                   </div>
                   <!-- 移动端箭头指示器 -->
@@ -436,21 +438,25 @@
         <div class="right-column">
           <!-- 重要通知 -->
           <div class="notice-section">
-            <div class="section-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon">
-                <path d="M14 9V5a3 3 0 0 0-6 0v4"/>
-                <rect x="2" y="9" width="20" height="11" rx="2" ry="2"/>
-                <circle cx="12" cy="15" r="1"/>
-              </svg>
-              重要通知
+            <div class="section-title notice-section-title">
+              <span class="notice-section-title-left">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon notice-title-icon">
+                  <path d="M15 17H20L18.595 15.595A1.8 1.8 0 0 1 18 14.32V11A6 6 0 0 0 6 11V14.32C6 14.8 5.81 15.26 5.47 15.6L4 17H9"/>
+                  <path d="M9 17V18A3 3 0 0 0 15 18V17"/>
+                </svg>
+                {{ tString('app.dashboard.importantNotices') }}
+              </span>
+              <span v-if="!noticesLoading && notices.length > 0" class="notice-count-badge">
+                {{ tString('app.common.itemsCount', { count: notices.length }) }}
+              </span>
             </div>
             <div class="notice-content" v-if="!noticesLoading">
               <div v-if="notices.length === 0" class="no-notices">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="no-notices-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" class="no-notices-icon">
                   <circle cx="12" cy="12" r="10"/>
                   <path d="M8 12h8"/>
                 </svg>
-                <div class="no-notices-text">暂无通知</div>
+                <div class="no-notices-text">{{ tString('app.dashboard.noNotices') }}</div>
               </div>
               <div v-else class="notices-list">
                 <div
@@ -461,7 +467,7 @@
                   @click="handleNoticeClick(notice)"
                 >
                   <div class="notice-content-wrapper">
-                    <!-- 通知图片 -->
+                    <!-- 通知缩略图 -->
                     <div v-if="notice.img_url" class="notice-image">
                       <img
                         :src="notice.img_url"
@@ -472,16 +478,18 @@
                       />
                     </div>
 
-                    <!-- 通知文字内容 -->
+                    <!-- 通知双行紧凑内容（满宽自适应省略） -->
                     <div class="notice-text-content">
                       <div class="notice-header">
-                        <div class="notice-title">{{ notice.title }}</div>
+                        <div class="notice-title-group">
+                          <div class="notice-title" :title="notice.title">{{ notice.title }}</div>
+                          <div v-if="notice.tags && notice.tags.length > 0" class="notice-tags">
+                            <span v-for="tag in notice.tags" :key="tag" class="notice-tag">{{ tag }}</span>
+                          </div>
+                        </div>
                         <div class="notice-time">{{ formatNoticeTime(notice.created_at) }}</div>
                       </div>
-                      <div class="notice-text" v-html="truncateContent(notice.content, notice.img_url ? 40 : 60)" @click="handleNoticeContentClick"></div>
-                      <div v-if="notice.tags && notice.tags.length > 0" class="notice-tags">
-                        <span v-for="tag in notice.tags" :key="tag" class="notice-tag">{{ tag }}</span>
-                      </div>
+                      <div class="notice-text" @click="handleNoticeContentClick">{{ formatNoticePreview(notice.content) }}</div>
                     </div>
                   </div>
                 </div>
@@ -489,7 +497,7 @@
             </div>
             <div v-else class="notice-loading">
               <div class="loading-spinner"></div>
-              <div class="loading-text">加载中...</div>
+              <div class="loading-text">{{ tString('app.common.loading') }}</div>
             </div>
           </div>
 
@@ -500,7 +508,7 @@
                 <path d="M3 3v18h18"/>
                 <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
               </svg>
-              流量使用情况
+              {{ tString('app.dashboard.trafficUsage') }}
             </div>
             <!-- 流量仪表盘容器（包含仪表盘和统计卡片） -->
             <div class="traffic-gauge-container">
@@ -562,7 +570,7 @@
                   </svg>
                   <div class="gauge-center">
                     <div class="gauge-percentage" :style="{ color: trafficColor }">{{ Math.round(trafficPercentage) }}%</div>
-                    <div class="gauge-label">已使用流量</div>
+                    <div class="gauge-label">{{ tString('app.dashboard.usedTrafficLabel') }}</div>
                     <div class="gauge-sublabel">{{ formatTrafficShort(usedTraffic) }} / {{ formatTrafficShort(totalTraffic) }}</div>
                     <div class="gauge-status" :class="trafficStatusClass">
                       <div class="status-dot"></div>
@@ -583,7 +591,7 @@
                     </svg>
                   </div>
                   <div class="stat-content">
-                    <div class="stat-label">总流量</div>
+                    <div class="stat-label">{{ tString('app.dashboard.totalTraffic') }}</div>
                     <div class="stat-value">{{ formatTrafficShort(totalTraffic) }}</div>
                   </div>
                 </div>
@@ -595,7 +603,7 @@
                     </svg>
                   </div>
                   <div class="stat-content">
-                    <div class="stat-label">已用流量</div>
+                    <div class="stat-label">{{ tString('app.dashboard.usedTraffic') }}</div>
                     <div class="stat-value">{{ formatTrafficShort(usedTraffic) }}</div>
                   </div>
                 </div>
@@ -608,7 +616,7 @@
                     </svg>
                   </div>
                   <div class="stat-content">
-                    <div class="stat-label">剩余流量</div>
+                    <div class="stat-label">{{ tString('app.dashboard.remainingTraffic') }}</div>
                     <div class="stat-value">{{ formatTrafficShort(remainingTraffic) }}</div>
                   </div>
                 </div>
@@ -620,7 +628,7 @@
                     </svg>
                   </div>
                   <div class="stat-content">
-                    <div class="stat-label">到期时间</div>
+                    <div class="stat-label">{{ tString('app.dashboard.expireTime') }}</div>
                     <div class="stat-value">{{ formatExpireDays(authStore.user.expired_at) }}</div>
                   </div>
                 </div>
@@ -636,7 +644,7 @@
                 <svg width="20" height="20" viewBox="0 0 1000 1000" fill="none" xmlns="http://www.w3.org/2000/svg" class="title-icon">
                   <path d="M951.4799 920.1581l0.1989-19.8945c0-472.4627-383.0224-855.469-855.5049-855.469l-19.8953 0.1989v139.06271547890532c406.5584 0 736.1318 329.5656 736.1318 736.1009H951.479858809797zM632.9544 920.1581l0.3967-19.8945c0-296.6659-240.498-537.1548-537.1774-537.1548l-19.8953 0.3967v138.86484963194954c230.7492 0 417.8053 187.0472 417.8053 417.7877H632.9544409755396zM76.2795 800.7881c0 65.9293 53.443 119.3701 119.3721 119.3701 65.9321 0 119.3721-53.4408 119.3721-119.3701 0-65.9203-53.44-119.3641-119.3721-119.3641C129.7225 681.423 76.2795 734.8678 76.2795 800.7881z" fill="#88C152"/>
                 </svg>
-                订阅链接
+                {{ tString('app.dashboard.subscriptionLinks') }}
               </div>
               <!-- 移动端箭头指示器 -->
               <div class="mobile-subscription-arrow" :class="{ rotated: isSubscriptionExpanded }">
@@ -655,7 +663,7 @@
                       <path d="M512 0c282.760705 0 512 229.239295 512 512s-229.239295 512-512 512S0 794.760705 0 512 229.239295 0 512 0z m-178.297229 770.256927c44.171285 0 79.959698-35.788413 79.959698-79.959698s-35.788413-79.959698-79.959698-79.959698-79.959698 35.788413-79.959698 79.959698 35.788413 79.959698 79.959698 79.959698z m271.798488-31.919396c0-176.685139-143.153652-319.838791-319.83879-319.83879-17.732997 0-31.919395 14.186398-31.919396 31.919395s14.186398 31.919395 31.919396 31.919395c141.219144 0 256 114.458438 256 256 0 17.732997 14.186398 31.919395 31.919395 31.919396s31.919395-14.186398 31.919395-31.919396z m159.919396 0c0-265.027708-214.730479-479.758186-479.758186-479.758186-17.732997 0-31.919395 14.186398-31.919396 31.919396s14.186398 31.919395 31.919396 31.919395c229.561713 0 415.919395 186.035264 415.919395 415.919395 0 17.732997 14.186398 31.919395 31.919395 31.919396s31.919395-14.186398 31.919396-31.919396z" fill="#83CC52"/>
                     </svg>
                   </div>
-                  <span class="subscription-name-simple">通用订阅</span>
+                  <span class="subscription-name-simple">{{ tString('app.dashboard.universalSubscribe') }}</span>
                 </div>
 
                 <div class="subscription-item-simple" @click="openSubscriptionModal('clash-verge')">
@@ -746,6 +754,7 @@
           </div>
         </div>
       </div>
+      </template>
     </div>
   </div>
 
@@ -774,26 +783,26 @@
   <DesktopModal
     v-if="isRechargeEnabled"
     v-model:show="showRechargeModal"
-    title="余额充值"
+    :title="tString('app.dashboard.rechargeTitle')"
     :show-close-button="true"
-    width="480px"
+    width="520px"
   >
-
     <div class="recharge-content">
       <div class="current-balance">
-        <span class="label">当前余额：</span>
+        <span class="label">{{ tString('app.dashboard.currentBalance') }}</span>
         <span class="amount">¥{{ formatMoney(authStore.user?.balance) }}</span>
       </div>
 
       <div class="recharge-form">
         <div class="form-item">
-          <label>充值金额</label>
+          <label>{{ tString('app.dashboard.rechargeAmount') }}</label>
           <n-input-number
             v-model:value="rechargeAmount"
             :min="1"
             :max="100000"
             :step="1"
-            placeholder="请输入充值金额"
+            size="large"
+            :placeholder="tString('app.dashboard.enterRechargeAmount')"
             style="width: 100%"
           >
             <template #prefix>¥</template>
@@ -801,23 +810,25 @@
         </div>
 
         <div class="quick-amounts">
-          <span class="quick-label">快捷金额：</span>
+          <span class="quick-label">{{ tString('app.dashboard.quickAmounts') }}</span>
           <div class="amount-buttons">
-            <button
+            <AppButton
               v-for="amount in quickAmounts"
               :key="amount"
-              class="btn-base btn-medium btn-secondary amount-btn"
-              :class="{ active: rechargeAmount === amount }"
+              variant="secondary"
+              size="sm"
+              block
+              :active="rechargeAmount === amount"
               @click="rechargeAmount = amount"
             >
               ¥{{ amount }}
-            </button>
+            </AppButton>
           </div>
         </div>
 
         <div class="recharge-info">
           <div class="info-item">
-            <span>充值后余额：</span>
+            <span class="info-label">{{ tString('app.dashboard.estimatedBalance') }}</span>
             <span class="highlight">¥{{ formatMoney((authStore.user?.balance || 0) + (rechargeAmount || 0) * 100) }}</span>
           </div>
         </div>
@@ -826,17 +837,23 @@
 
     <template #footer>
       <div class="modal-actions">
-        <button class="btn-base btn-large btn-danger" @click="showRechargeModal = false">
-          取消
-        </button>
-        <button
-          class="btn-base btn-large btn-primary"
-          :disabled="!rechargeAmount || rechargeAmount <= 0 || recharging"
+        <AppButton
+          variant="secondary"
+          size="md"
+          :disabled="recharging"
+          @click="showRechargeModal = false"
+        >
+          {{ tString('app.common.cancel') }}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="md"
+          :loading="recharging"
+          :disabled="!rechargeAmount || rechargeAmount <= 0"
           @click="handleRecharge"
         >
-          <span v-if="recharging">充值中...</span>
-          <span v-else>确认充值</span>
-        </button>
+          {{ recharging ? tString('app.dashboard.recharging') : tString('app.dashboard.confirmRecharge') }}
+        </AppButton>
       </div>
     </template>
   </DesktopModal>
@@ -845,20 +862,19 @@
   <DesktopModal
     v-if="isRechargeEnabled"
     v-model:show="showPaymentMethodModal"
-    title="选择支付方式"
+    :title="tString('app.payment.selectMethod')"
     :show-close-button="true"
-    width="480px"
+    width="500px"
   >
-
     <div class="payment-content">
       <div class="payment-info">
-        <span class="label">充值金额：</span>
+        <span class="label">{{ tString('app.dashboard.rechargeAmount') }}</span>
         <span class="amount">¥{{ formatMoney(paymentAmount) }}</span>
       </div>
 
       <div class="payment-methods-list">
         <div v-if="paymentMethods.length === 0" class="no-payment-methods">
-          <p>暂无可用的支付方式</p>
+          <p>{{ tString('app.payment.noMethods') }}</p>
         </div>
         <div
           v-for="method in paymentMethods"
@@ -867,7 +883,14 @@
           @click="selectPaymentMethod(method)"
         >
           <div class="method-icon">
-            <svg v-if="method.name.includes('支付宝')" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <img
+              v-if="method.icon && !failedPaymentIcons[method.id]"
+              :src="method.icon"
+              :alt="method.name"
+              class="method-icon-img"
+              @error="handlePaymentIconError(method.id)"
+            />
+            <svg v-else-if="method.name.includes('支付宝')" width="24" height="24" viewBox="0 0 24 24" fill="none">
               <rect x="2" y="4" width="20" height="16" rx="2" fill="#1677FF"/>
               <path d="M8 12h8M8 8h8M8 16h4" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
@@ -882,7 +905,14 @@
           </div>
           <div class="method-info">
             <div class="method-name">{{ method.name }}</div>
-            <div class="method-desc">{{ method.description || '安全便捷的支付方式' }}</div>
+            <div class="method-desc">
+              <template v-if="method.handling_fee_fixed || method.handling_fee_percent">
+                <span v-if="method.handling_fee_fixed">{{ tString('app.payment.feeFixed', { amount: formatMoney(method.handling_fee_fixed) }) }}</span>
+                <span v-if="method.handling_fee_fixed && method.handling_fee_percent"> · </span>
+                <span v-if="method.handling_fee_percent">{{ tString('app.payment.feePercent', { percent: method.handling_fee_percent }) }}</span>
+              </template>
+              <template v-else>{{ method.description || tString('app.payment.safeMethodDesc') }}</template>
+            </div>
           </div>
           <div class="method-arrow">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -895,64 +925,65 @@
 
     <template #footer>
       <div class="modal-actions">
-        <button class="btn-base btn-medium btn-secondary" @click="showPaymentMethodModal = false">
-          取消
-        </button>
+        <AppButton variant="secondary" size="md" @click="showPaymentMethodModal = false">
+          {{ tString('app.common.cancel') }}
+        </AppButton>
       </div>
     </template>
   </DesktopModal>
 
   <!-- 重置流量确认模态框 -->
   <DesktopModal
-    :show="showResetTrafficModal"
-    title="重置流量确认"
-    @close="showResetTrafficModal = false"
-    :width="'400px'"
+    v-model:show="showResetTrafficModal"
+    :title="tString('app.dashboard.resetModalTitle')"
+    :show-close-button="true"
+    width="460px"
   >
     <div class="reset-traffic-modal-content">
       <div class="reset-info">
         <div class="reset-info-item">
-          <span class="label">当前套餐：</span>
+          <span class="label">{{ tString('app.dashboard.currentPlanLabel') }}</span>
           <span class="value">{{ subscribeInfo?.plan?.name }}</span>
         </div>
         <div class="reset-info-item">
-          <span class="label">重置价格：</span>
-          <span class="value price">{{ subscribeInfo?.plan?.reset_price !== null && subscribeInfo?.plan?.reset_price !== undefined ? `¥${formatMoney(subscribeInfo?.plan?.reset_price)}` : '以实际订单为准' }}</span>
+          <span class="label">{{ tString('app.dashboard.resetPriceLabel') }}</span>
+          <span class="value price">{{ subscribeInfo?.plan?.reset_price !== null && subscribeInfo?.plan?.reset_price !== undefined ? `¥${formatMoney(subscribeInfo?.plan?.reset_price)}` : tString('app.dashboard.subjectToOrder') }}</span>
         </div>
         <div class="reset-info-item">
-          <span class="label">重置效果：</span>
-          <span class="value">已用流量清零，总配额不变</span>
+          <span class="label">{{ tString('app.dashboard.resetEffectLabel') }}</span>
+          <span class="value">{{ tString('app.dashboard.resetEffectDesc') }}</span>
         </div>
       </div>
 
       <div class="reset-warning">
         <div class="warning-icon">⚠️</div>
         <div class="warning-text">
-          <p><strong>重要提醒：</strong></p>
-          <p>• 重置后您的已用流量将清零</p>
-          <p>• 总流量配额保持不变</p>
-          <p>• 此操作不可撤销</p>
+          <p><strong>{{ tString('app.dashboard.resetWarningTitle') }}</strong></p>
+          <p>{{ tString('app.dashboard.resetWarning1') }}</p>
+          <p>{{ tString('app.dashboard.resetWarning2') }}</p>
+          <p>{{ tString('app.dashboard.resetWarning3') }}</p>
         </div>
       </div>
     </div>
 
     <template #footer>
-      <div class="modal-footer-buttons">
-        <button
-          class="btn-base btn-medium btn-secondary"
+      <div class="modal-actions">
+        <AppButton
+          variant="secondary"
+          size="md"
+          :disabled="resettingTraffic"
           @click="showResetTrafficModal = false"
-          :disabled="resettingTraffic"
         >
-          取消
-        </button>
-        <button
-          class="btn-base btn-medium btn-warning"
+          {{ tString('app.common.cancel') }}
+        </AppButton>
+        <AppButton
+          variant="warning"
+          size="md"
+          :loading="resettingTraffic"
           @click="confirmResetTraffic"
-          :disabled="resettingTraffic"
         >
-          <div v-if="resettingTraffic" class="loading-spinner-small"></div>
-          {{ resettingTraffic ? '处理中...' : '确认重置' }}
-        </button>
+          {{ resettingTraffic ? tString('app.common.processing') : tString('app.dashboard.confirmReset') }}
+        </AppButton>
       </div>
     </template>
   </DesktopModal>
@@ -961,65 +992,65 @@
   <DesktopModal
     v-if="isRechargeEnabled"
     v-model:show="showPaymentModal"
-    title="扫码支付"
+    :title="tString('app.payment.scanPayTitle')"
     :show-close-button="true"
-    width="480px"
+    width="460px"
   >
-    <div style="padding: 20px 0; text-align: center;">
+    <div class="qrcode-pay-body">
       <!-- 支付信息 -->
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%); border-radius: 12px; margin-bottom: 24px;">
-        <div style="display: flex; flex-direction: column; gap: 4px;">
-          <span style="font-size: 12px; color: #64748b; font-weight: 500;">充值金额</span>
-          <span style="font-size: 18px; font-weight: 700; color: #3b82f6;">¥{{ formatMoney(paymentAmount) }}</span>
+      <div class="payment-info qrcode-pay-summary">
+        <div class="qrcode-pay-col">
+          <span class="label">{{ tString('app.dashboard.rechargeAmount') }}</span>
+          <span class="amount">¥{{ formatMoney(paymentAmount) }}</span>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 4px;">
-          <span style="font-size: 12px; color: #64748b; font-weight: 500;">订单号</span>
-          <span style="font-size: 14px; font-weight: 600; color: #1e293b; font-family: monospace;">{{ paymentTradeNo }}</span>
+        <div class="qrcode-pay-col qrcode-pay-col-right">
+          <span class="label">{{ tString('app.payment.orderNo') }}</span>
+          <span class="trade-no">{{ paymentTradeNo }}</span>
         </div>
       </div>
 
       <!-- 二维码显示区域 -->
-      <div style="padding: 30px; text-align: center;">
-        <div style="display: inline-block; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 20px;">
+      <div class="qrcode-pay-stage">
+        <div class="qrcode-box">
           <img
             v-if="qrCodeImageUrl"
             :src="qrCodeImageUrl"
-            alt="支付二维码"
-            style="width: 200px; height: 200px; display: block;"
+            :alt="tString('app.payment.qrAlt')"
+            style="width: 196px; height: 196px; display: block;"
             @error="handleQrCodeError"
           />
-          <div v-if="!paymentQrCode" style="width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; background: #f5f5f5; color: #999; border-radius: 8px;">
-            二维码URL为空
+          <div v-if="!paymentQrCode" class="qrcode-placeholder">
+            {{ tString('app.payment.qrEmpty') }}
           </div>
-          <div v-if="qrCodeError" style="width: 200px; height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f5f5f5; color: #999; border-radius: 8px; gap: 12px;">
-            二维码生成失败
-            <button class="btn-base btn-small btn-primary" @click="retryQrCode">重试</button>
+          <div v-if="qrCodeError" class="qrcode-placeholder">
+            <span>{{ tString('app.payment.qrFailed') }}</span>
+            <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
           </div>
-          <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" style="width: 200px; height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, rgba(102, 201, 179, 0.1) 0%, rgba(240, 253, 250, 0.8) 100%); color: #66c9b3; border-radius: 8px; font-size: 14px; font-weight: 500;">
-            正在生成二维码...
+          <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" class="qrcode-placeholder qrcode-loading">
+            {{ tString('app.payment.qrGenerating') }}
           </div>
         </div>
 
-        <p style="color: #666; font-size: 14px; margin: 0 0 20px 0;">请使用支付宝扫描上方二维码完成支付</p>
+        <p class="qrcode-tip">{{ tString('app.payment.qrScanTip') }}</p>
 
         <!-- 备用方案 -->
-        <div style="padding: 16px; background: #f1f5f9; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <p style="font-size: 12px; color: #64748b; margin: 0 0 12px 0;">如果二维码无法显示，请点击下方链接：</p>
-          <button class="btn-base btn-medium btn-success" @click="openPaymentUrl">
-            打开支付链接
-          </button>
+        <div class="qrcode-fallback">
+          <p class="qrcode-fallback-tip">{{ tString('app.payment.qrFallbackTip') }}</p>
+          <AppButton variant="soft" size="sm" @click="openPaymentUrl">
+            {{ tString('app.payment.openPayLink') }}
+          </AppButton>
         </div>
       </div>
     </div>
 
     <template #footer>
       <div class="modal-actions">
-        <button class="btn-base btn-medium btn-secondary" @click="showPaymentModal = false">
-          取消支付
-        </button>
-        <button class="btn-base btn-medium btn-primary" @click="checkPaymentStatus">
-          检查支付状态
-        </button>
+        <AppButton variant="secondary" size="md" @click="showPaymentModal = false">
+          {{ tString('app.payment.cancelPay') }}
+        </AppButton>
+        <AppButton variant="primary" size="md" @click="checkPaymentStatus">
+          {{ tString('app.payment.checkStatus') }}
+        </AppButton>
       </div>
     </template>
   </DesktopModal>
@@ -1037,14 +1068,17 @@ import { openClientApp, downloadClientApp } from '@/utils/clientUtils'
 import SubscriptionDialog from '@/components/SubscriptionDialog.vue'
 import NoticeDetailModal from '@/components/NoticeDetailModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
 import QRCode from 'qrcode'
 
 const router = useRouter()
 const message = useMessage()
 const authStore = useAuthStore()
+const { tString } = useGlobalI18n()
 
 // 状态
-const loading = ref(false)
+const loading = ref(true)
 const subscriptionLoading = ref(false)
 
 // 自动续费相关状态
@@ -1062,6 +1096,10 @@ const rechargeAmount = ref<number | null>(null)
 const showPaymentMethodModal = ref(false)
 const showPaymentModal = ref(false) // 二维码支付模态框
 const paymentMethods = ref<any[]>([])
+const failedPaymentIcons = ref<Record<number, boolean>>({})
+const handlePaymentIconError = (id: number) => {
+  failedPaymentIcons.value = { ...failedPaymentIcons.value, [id]: true }
+}
 const selectedPaymentMethod = ref<any>(null)
 const paymentTradeNo = ref<string>('')
 const paymentAmount = ref<number>(0)
@@ -1264,9 +1302,10 @@ const trafficStatusClass = computed(() => {
 
 const trafficStatusText = computed(() => {
   const percentage = trafficPercentage.value
-  if (percentage >= 90) return '流量即将耗尽'
-  if (percentage >= 70) return '流量使用较多'
-  return '流量充足'
+  if (percentage >= 100) return tString('app.dashboard.statusExhausted')
+  if (percentage >= 90) return tString('app.dashboard.statusDanger')
+  if (percentage >= 70) return tString('app.dashboard.statusWarning')
+  return tString('app.dashboard.statusNormal')
 })
 
 // 是否显示重置流量按钮
@@ -1353,20 +1392,20 @@ const formatExpireDays = (expiredAt?: number | null) => {
   const expireTime = expiredAt * 1000
   const diffTime = expireTime - now
 
-  if (diffTime <= 0) return '已过期'
+  if (diffTime <= 0) return tString('app.dashboard.expired')
 
   const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-  return `${days}天`
+  return `${days} ${tString('app.common.daysUnit')}`
 }
 
 // 格式化到期时间
 const formatExpireTime = (expiredAt?: number | null) => {
-  if (!expiredAt) return '永久有效'
+  if (!expiredAt) return tString('app.dashboard.neverExpire')
 
   const expireDate = new Date(expiredAt * 1000)
   const now = new Date()
 
-  if (expireDate <= now) return '已过期'
+  if (expireDate <= now) return tString('app.dashboard.expired')
 
   return expireDate.toLocaleString('zh-CN', {
     year: 'numeric',
@@ -1723,8 +1762,13 @@ const toggleSubscriptionExpanded = () => {
 
 // 获取平台标题
 const getPlatformTitle = (platform: string) => {
-  const name = platformNames[platform as keyof typeof platformNames] || '客户端'
-  return name
+  const prefixMap: Record<string, string> = {
+    windows: 'Windows',
+    android: 'Android',
+    ios: 'iOS'
+  }
+  const prefix = prefixMap[platform]
+  return prefix ? `${prefix} ${tString('app.dashboard.clientSuffix')}` : tString('app.dashboard.clientSuffix')
 }
 
 // 获取平台图标SVG
@@ -1922,17 +1966,9 @@ const confirmResetTraffic = async () => {
 
 // 获取周期文本
 const getPeriodText = (period: string) => {
-  const periodMap: Record<string, string> = {
-    'month_price': '月付',
-    'quarter_price': '季付',
-    'half_year_price': '半年付',
-    'year_price': '年付',
-    'two_year_price': '两年付',
-    'three_year_price': '三年付',
-    'onetime_price': '一次性',
-    'reset_price': '重置'
-  }
-  return periodMap[period] || period
+  const key = `app.period.${period}`
+  const translated = tString(key)
+  return translated !== key ? translated : period
 }
 
 
@@ -2191,46 +2227,30 @@ const formatNoticeTime = (timestamp: number) => {
   const now = Date.now() / 1000
   const diff = now - timestamp
 
-  if (diff < 60) {
-    return '刚刚'
-  } else if (diff < 3600) {
-    return `${Math.floor(diff / 60)}分钟前`
-  } else if (diff < 86400) {
-    return `${Math.floor(diff / 3600)}小时前`
-  } else if (diff < 2592000) {
-    return `${Math.floor(diff / 86400)}天前`
+  if (diff < 60 && diff >= 0) {
+    return tString('app.common.justNow')
+  } else if (diff < 3600 && diff >= 0) {
+    return tString('app.common.minutesAgo', { n: Math.floor(diff / 60) })
+  } else if (diff < 86400 && diff >= 0) {
+    return tString('app.common.hoursAgo', { n: Math.floor(diff / 3600) })
+  } else if (diff < 2592000 && diff >= 0) {
+    return tString('app.common.daysAgo', { n: Math.floor(diff / 86400) })
   } else {
     const date = new Date(timestamp * 1000)
     return date.toLocaleDateString()
   }
 }
 
-// 截取通知内容 - 支持HTML
-const truncateContent = (content: string, maxLength: number = 50) => {
+// 提取通知纯文本摘要（不做硬字符截断，交由 CSS 根据容器宽度自适应省略）
+const formatNoticePreview = (content: string) => {
   if (!content) return ''
-
-  // 如果内容包含HTML标签，先提取纯文本长度进行判断
   const tempDiv = document.createElement('div')
   tempDiv.innerHTML = content
   const textContent = tempDiv.textContent || tempDiv.innerText || ''
-
-  // 如果纯文本长度不超过限制，返回原始HTML
-  if (textContent.length <= maxLength) {
-    return content
-  }
-
-  // 如果超过限制，截取纯文本并添加省略号
-  const truncatedText = textContent.substring(0, maxLength) + '...'
-
-  // 检查原内容是否包含HTML标签
-  if (content !== textContent) {
-    // 包含HTML，尝试保留简单的格式
-    // 对于复杂情况，返回截取的纯文本
-    return truncatedText
-  } else {
-    // 纯文本，直接返回截取结果
-    return truncatedText
-  }
+  return textContent
+    .replace(/[#*_`~>\[\]]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 // 处理通知内容点击（阻止链接点击时打开模态框）
@@ -2316,16 +2336,16 @@ onMounted(async () => {
 
   loading.value = true
   try {
-    // 并行执行所有数据加载，包括强制刷新用户信息
+    // 并行执行首屏所需数据加载（去除重复的 getSubscribe 请求）
     await Promise.all([
-      authStore.fetchUserInfo(), // 每次都强制刷新用户信息
-      fetchSubscribeInfo(), // 获取订阅信息（包含正确的u和d字段）
+      authStore.fetchUserInfo(),
       loadSubscribeInfo(),
       loadNotices(),
       checkUnpaidOrders()
     ])
 
-    // 数据加载完成后检查流量提醒
+    // 所有首屏数据返回后统一计算提醒与开关状态，确保顶部提醒与主体同帧渲染
+    initAutoRenewalStatus()
     checkTrafficAlert()
   } catch (error) {
     message.error('页面加载失败，请刷新重试')
@@ -2344,8 +2364,8 @@ onUnmounted(() => {
 @import '@/styles/components/buttons.scss';
 
 .dashboard-page {
-  min-height: 100vh;
-  background: #f5f7fa;
+  min-height: auto;
+  background: transparent;
   padding: 0;
 }
 
@@ -2361,7 +2381,7 @@ onUnmounted(() => {
 .dashboard-content {
   max-width: 100%;
   margin: 0;
-  padding: 20px;
+  padding: 0;
 }
 
 /* 流量使用率提醒样式 */
@@ -2458,7 +2478,7 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: minmax(400px, 1fr) minmax(500px, 1fr);
   gap: clamp(16px, 2vw, 24px);
-  align-items: start; /* 恢复顶部对齐，因为现在两个容器都是固定高度 */
+  align-items: stretch; /* 双列等高拉伸，确保左右上下边缘齐平 */
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
@@ -2483,8 +2503,8 @@ onUnmounted(() => {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  /* 确保在小屏幕上不溢出 */
-  overflow: hidden;
+  /* 允许子卡片圆角阴影自然扩散，避免被直角边界裁切 */
+  overflow: visible;
 }
 
 /* 右侧内容区域专用优化 */
@@ -2537,17 +2557,25 @@ onUnmounted(() => {
   min-width: 0 !important;
 }
 
+.main-layout.force-vertical .left-bottom,
+.main-layout.force-vertical .clients-section,
+.main-layout.force-vertical .subscription-container {
+  flex: none !important;
+}
+
 /* 订阅链接容器 */
 .subscription-container {
-  background: linear-gradient(145deg,
-    rgba(248, 250, 252, 0.9) 0%,
-    rgba(255, 255, 255, 0.95) 100%);
+  background: #ffffff;
   border-radius: 20px;
   padding: 24px;
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.08),
-    0 4px 12px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+    0 2px 12px rgba(15, 23, 42, 0.04),
+    0 1px 3px rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
 
 /* 用户信息大卡片 */
@@ -2564,7 +2592,7 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* 重要通知容器 - 与用户信息容器高度一致 */
+/* 重要通知容器 - 与用户信息容器高度一致，内部可完整展示 3 条紧凑公告 */
 .notice-section {
   background: linear-gradient(135deg,
     rgba(102, 201, 179, 0.12) 0%,
@@ -2573,13 +2601,13 @@ onUnmounted(() => {
     rgba(192, 232, 223, 0.20) 75%,
     rgba(240, 253, 250, 0.25) 100%);
   border-radius: 24px;
-  padding: 28px;
+  padding: 18px 20px;
   box-shadow:
     0 8px 32px rgba(102, 201, 179, 0.08),
     0 4px 16px rgba(102, 201, 179, 0.06),
     0 2px 8px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(102, 201, 179, 0.15);
-  overflow-y: auto;
+  border: 1px solid rgba(102, 201, 179, 0.16);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   /* 确保容器宽度正确 */
@@ -2592,7 +2620,7 @@ onUnmounted(() => {
 
 /* 左下部分 */
 .left-bottom {
-  grid-area: left-bottom;
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -2600,15 +2628,13 @@ onUnmounted(() => {
 
 /* 流量仪表盘 */
 .traffic-dashboard {
-  background: linear-gradient(145deg,
-    rgba(248, 250, 252, 0.9) 0%,
-    rgba(255, 255, 255, 0.95) 100%);
+  background: #ffffff;
   border-radius: 20px;
   padding: 24px;
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.08),
-    0 4px 12px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+    0 2px 12px rgba(15, 23, 42, 0.04),
+    0 1px 3px rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   height: fit-content;
   /* 确保容器能包含所有内容 */
   overflow: hidden;
@@ -3558,132 +3584,150 @@ onUnmounted(() => {
 }
 
 .recharge-content {
-  padding: 20px 0;
+  padding: 2px 0;
 }
 
 .current-balance {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
-  border-radius: 12px;
-  margin-bottom: 24px;
+  padding: 13px 16px;
+  background: #f3f9f7;
+  border: 1px solid #dfece8;
+  border-radius: 10px;
+  margin-bottom: 16px;
 }
 
 .current-balance .label {
-  font-size: 14px;
+  font-size: 13.5px;
   color: #64748b;
   font-weight: 500;
 }
 
 .current-balance .amount {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
-  color: #3b82f6;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
 }
 
 .recharge-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
 }
 
 .form-item {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .form-item label {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  color: #374151;
+  color: #334155;
 }
 
 .quick-amounts {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 7px;
 }
 
 .quick-label {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  color: #374151;
+  color: #334155;
 }
 
 .amount-buttons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 }
 
-.amount-btn {
-  padding: 8px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: white;
-  color: #374151;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.amount-btn:hover {
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-
-.amount-btn.active {
-  background: #3b82f6;
-  border-color: #3b82f6;
-  color: white;
+@media (max-width: 560px) {
+  .amount-buttons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .recharge-info {
-  padding: 16px;
-  background: #f8fafc;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  padding: 12px 16px;
+  background: #f8faf9;
+  border-radius: 10px;
+  border: 1px solid #e7eeec;
 }
 
 .info-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 14px;
+  font-size: 13.5px;
+}
+
+.info-item .info-label {
+  color: #64748b;
 }
 
 .info-item .highlight {
+  font-size: 16px;
   font-weight: 700;
-  color: #059669;
+  color: #298773;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html.dark) .current-balance {
+  background: rgba(102, 201, 179, 0.08);
+  border-color: rgba(102, 201, 179, 0.22);
+}
+
+:global(html.dark) .current-balance .label,
+:global(html.dark) .info-item .info-label {
+  color: #94a3b8;
+}
+
+:global(html.dark) .current-balance .amount,
+:global(html.dark) .info-item .highlight {
+  color: #7ad3bf;
+}
+
+:global(html.dark) .form-item label,
+:global(html.dark) .quick-label {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .recharge-info {
+  background: rgba(148, 163, 184, 0.06);
+  border-color: rgba(148, 163, 184, 0.14);
 }
 
 .modal-actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: flex-end;
+  align-items: center;
 }
 
-/* 支付方式选择模态框样式 */
+/* 支付方式选择与扫码支付样式 */
 .payment-content {
-  padding: 20px 0;
+  padding: 4px 0;
 }
 
 .payment-info {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
-  border-radius: 12px;
-  margin-bottom: 24px;
+  padding: 14px 16px;
+  background: #f3f9f7;
+  border: 1px solid #dfece8;
+  border-radius: 10px;
+  margin-bottom: 18px;
 }
 
 .payment-info .label {
-  font-size: 14px;
+  font-size: 13px;
   color: #64748b;
   font-weight: 500;
 }
@@ -3691,7 +3735,93 @@ onUnmounted(() => {
 .payment-info .amount {
   font-size: 18px;
   font-weight: 700;
-  color: #3b82f6;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
+}
+
+.qrcode-pay-body {
+  padding: 4px 0;
+  text-align: center;
+}
+
+.qrcode-pay-summary {
+  text-align: left;
+}
+
+.qrcode-pay-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qrcode-pay-col-right {
+  text-align: right;
+}
+
+.qrcode-pay-col .trade-no {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.qrcode-pay-stage {
+  padding: 8px 0 4px;
+  text-align: center;
+}
+
+.qrcode-box {
+  display: inline-block;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e7eeec;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  margin-bottom: 14px;
+}
+
+.qrcode-placeholder {
+  width: 196px;
+  height: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f8faf9;
+  color: #64748b;
+  border-radius: 8px;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.qrcode-placeholder.qrcode-loading {
+  background: #f3f9f7;
+  color: #298773;
+  font-weight: 500;
+}
+
+.qrcode-tip {
+  color: #64748b;
+  font-size: 13.5px;
+  margin: 0 0 14px 0;
+}
+
+.qrcode-fallback {
+  padding: 12px 14px;
+  background: #f8faf9;
+  border-radius: 10px;
+  border: 1px solid #e7eeec;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.qrcode-fallback-tip {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 0;
 }
 
 .payment-methods-list {
@@ -3718,61 +3848,98 @@ onUnmounted(() => {
 }
 
 .payment-method-item:hover {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.02);
+  border-color: #66c9b3;
+  background: #f5fbf9;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 4px 12px rgba(41, 135, 115, 0.1);
 }
 
 .method-icon {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: #f8fafc;
-  margin-right: 16px;
+  border-radius: 10px;
+  background: #f4f7f6;
+  margin-right: 14px;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.method-icon-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
 }
 
 .method-info {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .method-name {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: #1e293b;
 }
 
 .method-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: #64748b;
 }
 
 .method-arrow {
-  color: #9ca3af;
+  color: #94a3b8;
   transition: all 0.2s ease;
 }
 
 .payment-method-item:hover .method-arrow {
-  color: #3b82f6;
+  color: #298773;
   transform: translateX(2px);
+}
+
+:global(html.dark) .payment-method-item {
+  background: #17222e;
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+:global(html.dark) .payment-method-item:hover {
+  background: rgba(102, 201, 179, 0.08);
+  border-color: rgba(102, 201, 179, 0.45);
+}
+
+:global(html.dark) .method-icon {
+  background: rgba(148, 163, 184, 0.1);
+}
+
+:global(html.dark) .method-name {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .method-desc {
+  color: #94a3b8;
 }
 
 
 
 /* 客户端平台选择 */
 .clients-section {
-  background: white;
+  background: #ffffff;
   border-radius: 20px;
-  padding: 32px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  margin-top: 8px;
+  padding: 28px 32px;
+  box-shadow:
+    0 2px 12px rgba(15, 23, 42, 0.04),
+    0 1px 3px rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  margin-top: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
 
 /* 移动端箭头指示器 - 桌面端默认隐藏 */
@@ -3964,6 +4131,10 @@ onUnmounted(() => {
   border-radius: 16px;
   padding: 24px;
   margin-top: 8px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   transition: all 0.3s ease;
 }
 
@@ -4065,7 +4236,10 @@ onUnmounted(() => {
 
 /* 订阅链接卡片区域 */
 .subscription-cards-section {
-  margin-top: 32px;
+  margin-top: 14px;
+  flex: 1;
+  display: flex;
+  align-items: center;
 }
 
 /* 简洁的订阅链接列表 */
@@ -4073,7 +4247,7 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 0;
   max-width: 100%;
 }
 
@@ -4379,11 +4553,42 @@ onUnmounted(() => {
   color: #007AFF;
 }
 
+.notice-section-title {
+  justify-content: space-between;
+  margin-bottom: 12px !important;
+  font-size: 16px !important;
+  line-height: 1.25;
+}
+
+.notice-section-title-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice-title-icon {
+  color: #3da892 !important;
+  flex-shrink: 0;
+}
+
+.notice-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1f7a68;
+  background: rgba(67, 179, 156, 0.14);
+  border: 1px solid rgba(67, 179, 156, 0.24);
+  line-height: 1.4;
+}
+
 .notice-content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   /* 确保内容不超出容器 */
   width: 100%;
@@ -4393,14 +4598,14 @@ onUnmounted(() => {
 .notices-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-right: 8px;
+  gap: 8px;
+  padding: 2px 4px 2px 0;
   /* 确保容器不超出边界 */
   width: 100%;
   box-sizing: border-box;
 }
 
-/* iOS风格滚动条 */
+/* 细薄荷滚动条 */
 .notice-content::-webkit-scrollbar {
   width: 4px;
 }
@@ -4411,55 +4616,53 @@ onUnmounted(() => {
 }
 
 .notice-content::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 2px;
-  transition: all 0.3s ease;
+  background: rgba(67, 179, 156, 0.28);
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
 }
 
 .notice-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(67, 179, 156, 0.5);
 }
 
 .notice-item {
-  padding: 16px 20px;
+  padding: 11px 14px;
   background: rgba(255, 255, 255, 0.92);
-  border-radius: 12px;
-  border-left: 4px solid #66c9b3;
+  border-radius: 13px;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(102, 201, 179, 0.2);
-  margin-bottom: 12px;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+  border: 1px solid rgba(67, 179, 156, 0.18);
+  margin-bottom: 0;
   box-shadow:
-    0 2px 8px rgba(102, 201, 179, 0.08),
-    0 1px 4px rgba(0, 0, 0, 0.04);
+    0 2px 8px rgba(67, 179, 156, 0.06),
+    0 1px 2px rgba(15, 23, 42, 0.03);
   /* 确保通知项不超出容器 */
   width: 100%;
   box-sizing: border-box;
 }
 
 .notice-item:hover {
-  background: rgba(255, 255, 255, 0.95);
-  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.98);
+  transform: translateY(-1px);
   box-shadow:
-    0 8px 24px rgba(102, 201, 179, 0.15),
-    0 4px 12px rgba(102, 201, 179, 0.1),
-    0 2px 6px rgba(0, 0, 0, 0.06);
-  border-left-color: #4db6ac;
-  border-color: rgba(102, 201, 179, 0.3);
+    0 6px 18px rgba(67, 179, 156, 0.14),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+  border-color: rgba(67, 179, 156, 0.42);
 }
 
 .notice-content-wrapper {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
+  min-width: 0;
 }
 
-/* 通知图片样式 */
+/* 通知缩略图样式（与双行文字齐平） */
 .notice-image {
   flex-shrink: 0;
-  width: 60px;
-  height: 60px;
-  border-radius: 8px;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
   overflow: hidden;
   background: #e9ecef;
 }
@@ -4475,58 +4678,75 @@ onUnmounted(() => {
 .notice-text-content {
   flex: 1;
   min-width: 0;
-}
-
-/* 有图片时的布局调整 */
-.notice-item.has-image .notice-header {
-  margin-bottom: 6px;
-}
-
-.notice-item.has-image .notice-text {
-  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .notice-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 8px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.notice-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
 }
 
 .notice-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
-  flex: 1;
-  margin-right: 12px;
+  color: #1e293b;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .notice-time {
-  font-size: 11px;
-  color: #999;
+  font-size: 11.5px;
+  color: #94a3b8;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
+/* 自适应占满整行宽度，超出自然显示省略号 */
 .notice-text {
-  font-size: 12px;
-  color: #666;
-  line-height: 1.4;
-  margin-bottom: 8px;
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.45;
+  margin-bottom: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .notice-tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .notice-tag {
   padding: 2px 8px;
-  background: #007AFF;
-  color: white;
-  font-size: 10px;
-  border-radius: 12px;
-  font-weight: 500;
+  background: rgba(67, 179, 156, 0.13);
+  color: #1f7a68;
+  border: 1px solid rgba(67, 179, 156, 0.28);
+  font-size: 11px;
+  line-height: 1.3;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* 无通知状态 */
@@ -4535,17 +4755,18 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
-  color: #999;
+  flex: 1;
+  padding: 24px 16px;
+  color: #94a3b8;
 }
 
 .no-notices-icon {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   opacity: 0.5;
 }
 
 .no-notices-text {
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 /* 加载状态 */
@@ -4554,18 +4775,19 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
-  color: #999;
+  flex: 1;
+  padding: 24px 16px;
+  color: #94a3b8;
 }
 
 .loading-spinner {
   width: 24px;
   height: 24px;
-  border: 2px solid #e5e7eb;
-  border-top: 2px solid #007AFF;
+  border: 2px solid rgba(67, 179, 156, 0.2);
+  border-top: 2px solid #43b39c;
   border-radius: 50%;
   animation: spin 1s linear infinite;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .loading-text {
@@ -4908,6 +5130,12 @@ onUnmounted(() => {
 
   .left-column {
     order: 1;
+  }
+
+  .left-bottom,
+  .clients-section,
+  .subscription-container {
+    flex: none !important;
   }
 
   /* 小屏幕下切换到垂直布局 */
@@ -5651,7 +5879,7 @@ onUnmounted(() => {
   }
 
   .notice-item {
-    padding: 12px 16px !important; /* 480px下的特殊padding */
+    padding: 10px 12px !important; /* 480px下的紧凑padding */
   }
 
   .traffic-dashboard {

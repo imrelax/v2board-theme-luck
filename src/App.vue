@@ -36,7 +36,7 @@ import {
 } from 'naive-ui'
 import ToastContainer from '@/components/ui/ToastContainer.vue'
 import { useGlobalDarkMode } from '@/composables/useDarkMode'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 const { isDark } = useGlobalDarkMode()
 const { currentLocale } = useGlobalI18n()

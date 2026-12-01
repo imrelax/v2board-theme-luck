@@ -106,7 +106,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getGlobalConfig, getContactConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
 import { useAuthStore } from '@/stores/auth'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 // {{ AURA-X: Add - 导入多语言支持. Confirmed via zhi___(ID:1737035900). }}
 const { tString } = useGlobalI18n()

@@ -818,7 +818,7 @@ import {
   getCaptchaRequestField
 } from '@/utils/captchaConfig'
 import { useToast } from '@/composables/useToast'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import { extractBackendErrorMessage } from '@/utils/apiError'

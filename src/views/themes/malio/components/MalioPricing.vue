@@ -146,7 +146,7 @@
 <script setup lang="ts">
 // {{ AURA-X: Add - 添加marked库支持Markdown. Confirmed via zhi___(ID:1737103400). }}
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 import { getAllPlansTabLabel, sortPlansRegularFirst } from '@/utils/planFilterLabel'
 import { marked } from '@/utils/markdown'
 
@@ -1036,8 +1036,12 @@ onMounted(async () => {
 }
 
 .btn-block {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  height: auto;
+  line-height: 1.4;
   border-radius: 10px;
   font-weight: 600;
   padding: 0.65rem 1rem;

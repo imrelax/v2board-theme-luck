@@ -3,7 +3,7 @@
     <!-- 全局加载状态 -->
     <div v-if="loading" class="loading-state">
       <n-spin size="large">
-        <template #description>正在加载邀请数据...</template>
+        <template #description>{{ tString('app.invite.loading') }}</template>
       </n-spin>
     </div>
 
@@ -17,7 +17,7 @@
           <path d="M12 14C16.4183 14 20 17.5817 20 22H4C4 17.5817 7.58172 14 12 14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M19 8V13M16.5 10.5L21.5 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        我的邀请
+        {{ tString('app.invite.title') }}
       </h1>
     </div>
 
@@ -27,15 +27,15 @@
         <span class="amount" :class="getCommissionAmountClass(inviteStats.commission_balance)">{{ formatMoney(inviteStats.commission_balance || 0) }}</span>
         <span class="currency">CNY</span>
       </div>
-      <div class="commission-label">当前剩余佣金</div>
+      <div class="commission-label">{{ tString('app.invite.currentCommission') }}</div>
 
       <div class="commission-actions">
-        <n-button type="primary" class="action-btn" @click="showTransferModal = true">
-          划转到余额
-        </n-button>
-        <n-button type="default" class="action-btn" @click="openWithdrawModalWrapper">
-          推广佣金提现
-        </n-button>
+        <AppButton variant="primary" size="md" class="action-btn" @click="showTransferModal = true">
+          {{ tString('app.invite.transferToBalance') }}
+        </AppButton>
+        <AppButton variant="secondary" size="md" class="action-btn" @click="openWithdrawModalWrapper">
+          {{ tString('app.invite.withdrawCommission') }}
+        </AppButton>
       </div>
     </div>
 
@@ -49,7 +49,7 @@
           </svg>
         </div>
         <div class="stat-value">{{ inviteStats.total_users || 0 }}</div>
-        <div class="stat-label">已注册用户</div>
+        <div class="stat-label">{{ tString('app.invite.registeredUsers') }}</div>
       </div>
 
       <div class="stat-card">
@@ -59,7 +59,7 @@
           </svg>
         </div>
         <div class="stat-value">{{ inviteStats.commission_rate || 0 }}%</div>
-        <div class="stat-label">佣金比例</div>
+        <div class="stat-label">{{ tString('app.invite.commissionRate') }}</div>
       </div>
 
       <div class="stat-card">
@@ -70,7 +70,7 @@
         </div>
         <div class="stat-value">¥{{ formatMoney(inviteStats.pending_commission || 0) }}</div>
         <div class="stat-label">
-          确认中佣金
+          {{ tString('app.invite.pendingCommission') }}
           <n-tooltip trigger="hover" placement="top">
             <template #trigger>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" class="info-tooltip-icon">
@@ -78,7 +78,7 @@
                 <path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </template>
-            佣金将会在确认后到达您的佣金账户。
+            {{ tString('app.invite.pendingTooltip') }}
           </n-tooltip>
         </div>
       </div>
@@ -92,22 +92,23 @@
           </svg>
         </div>
         <div class="stat-value">¥{{ formatMoney(inviteStats.total_commission || 0) }}</div>
-        <div class="stat-label">累计佣金</div>
+        <div class="stat-label">{{ tString('app.invite.totalCommission') }}</div>
       </div>
     </div>
 
     <!-- 邀请码管理卡片 -->
     <div class="invite-codes-section">
       <div class="section-header">
-        <h3>邀请码管理</h3>
-        <n-button
-          type="primary"
-          @click="generateInviteCode"
+        <h3>{{ tString('app.invite.codesTitle') }}</h3>
+        <AppButton
+          variant="primary"
+          size="md"
           :loading="generating"
           class="generate-btn"
+          @click="generateInviteCode"
         >
-          生成邀请码
-        </n-button>
+          {{ tString('app.invite.generateCode') }}
+        </AppButton>
       </div>
 
       <div v-if="inviteCodes.length > 0" class="codes-grid">
@@ -125,36 +126,36 @@
             </div>
             <div class="code-status">
               <!-- V2Board: 0=有效/1=禁用；Xboard: false=有效/true=禁用 -->
-              <span v-if="code.status === 0 || code.status === false" class="status-active">有效</span>
-              <span v-else class="status-inactive">已禁用</span>
+              <span v-if="code.status === 0 || code.status === false" class="status-active">{{ tString('app.invite.statusActive') }}</span>
+              <span v-else class="status-inactive">{{ tString('app.invite.statusInactive') }}</span>
             </div>
           </div>
 
           <div class="code-content">
             <div class="code-text">{{ code.code }}</div>
             <div class="code-meta">
-              <span>访问量: {{ code.pv || 0 }}</span>
+              <span>{{ tString('app.invite.viewsPrefix') }}{{ code.pv || 0 }}</span>
               <span>{{ formatDate(code.created_at) }}</span>
             </div>
           </div>
 
           <div class="code-actions">
-            <n-button
-              size="small"
+            <AppButton
+              size="sm"
+              variant="primary"
+              class="action-btn-small"
               @click="copyInviteLink(code.code)"
-              type="primary"
-              class="action-btn-small"
             >
-              复制链接
-            </n-button>
-            <n-button
-              size="small"
+              {{ tString('app.common.copyLink') }}
+            </AppButton>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              class="action-btn-small"
               @click="generateQRCode(code.code)"
-              type="tertiary"
-              class="action-btn-small"
             >
-              二维码
-            </n-button>
+              {{ tString('app.invite.qrBtn') }}
+            </AppButton>
           </div>
         </div>
       </div>
@@ -166,14 +167,14 @@
             <path d="M9 9h6v6H9z" stroke="currentColor" stroke-width="2"/>
           </svg>
         </div>
-        <p>暂无邀请码</p>
-        <p class="empty-tip">点击上方按钮生成邀请码</p>
+        <p>{{ tString('app.invite.emptyCodes') }}</p>
+        <p class="empty-tip">{{ tString('app.invite.emptyCodesTip') }}</p>
       </div>
     </div>
 
     <!-- 佣金发放记录卡片 -->
     <div class="commission-records-section">
-      <h3>佣金发放记录</h3>
+      <h3>{{ tString('app.invite.recordsTitle') }}</h3>
 
       <div v-if="inviteRecords.length > 0" class="records-grid">
         <div
@@ -193,7 +194,7 @@
 
           <div class="record-content">
             <div class="record-time">{{ formatDate(record.created_at) }}</div>
-            <div class="record-source">邀请佣金</div>
+            <div class="record-source">{{ tString('app.invite.recordSource') }}</div>
           </div>
         </div>
       </div>
@@ -205,8 +206,8 @@
             <path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </div>
-        <p>暂无佣金记录</p>
-        <p class="empty-tip">邀请好友注册付费后获得佣金</p>
+        <p>{{ tString('app.invite.emptyRecords') }}</p>
+        <p class="empty-tip">{{ tString('app.invite.emptyRecordsTip') }}</p>
       </div>
     </div>
 
@@ -218,7 +219,7 @@
       v-if="!isMobileLayout"
       :show="showQRModal"
       @update:show="showQRModal = $event"
-      title="邀请链接二维码"
+      :title="tString('app.invite.qrModalTitle')"
       :width="480"
     >
       <div class="qr-content">
@@ -243,29 +244,29 @@
               </defs>
             </svg>
           </div>
-          <h3 class="qr-header-title">邀请链接二维码</h3>
-          <p class="qr-header-subtitle">分享给好友，获得推广佣金</p>
+          <h3 class="qr-header-title">{{ tString('app.invite.qrModalTitle') }}</h3>
+          <p class="qr-header-subtitle">{{ tString('app.invite.qrSubtitle') }}</p>
         </div>
 
         <div v-if="qrCodeData" class="qr-image">
           <div class="qr-image-container">
-            <img :src="getQRCodeUrl(qrCodeData)" alt="邀请二维码" @error="handleQRErrorWrapper" />
+            <img :src="getQRCodeUrl(qrCodeData)" :alt="tString('app.invite.qrAlt')" @error="handleQRErrorWrapper" />
           </div>
         </div>
 
         <div class="qr-info">
-          <p class="qr-description">扫描二维码或保存图片分享给好友</p>
+          <p class="qr-description">{{ tString('app.invite.qrDescDesktop') }}</p>
         </div>
       </div>
 
       <template #footer>
         <div class="qr-footer">
-          <n-button @click="copyToClipboard(qrCodeData)" type="tertiary">
-            复制链接
-          </n-button>
-          <n-button @click="downloadQRCode" type="primary">
-            下载二维码
-          </n-button>
+          <AppButton variant="secondary" size="md" @click="copyToClipboard(qrCodeData)">
+            {{ tString('app.common.copyLink') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" @click="downloadQRCode">
+            {{ tString('app.invite.downloadQr') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -275,7 +276,7 @@
       v-if="isMobileLayout"
       :show="showQRModal"
       @update:show="showQRModal = $event"
-      title="邀请链接二维码"
+      :title="tString('app.invite.qrModalTitle')"
     >
       <div class="qr-content mobile">
         <div class="qr-header">
@@ -299,27 +300,27 @@
               </defs>
             </svg>
           </div>
-          <h3 class="qr-header-title">邀请链接二维码</h3>
-          <p class="qr-header-subtitle">分享给好友，获得推广佣金</p>
+          <h3 class="qr-header-title">{{ tString('app.invite.qrModalTitle') }}</h3>
+          <p class="qr-header-subtitle">{{ tString('app.invite.qrSubtitle') }}</p>
         </div>
 
         <div v-if="qrCodeData" class="qr-image">
           <div class="qr-image-container">
-            <img :src="getQRCodeUrl(qrCodeData)" alt="邀请二维码" @error="handleQRErrorWrapper" />
+            <img :src="getQRCodeUrl(qrCodeData)" :alt="tString('app.invite.qrAlt')" @error="handleQRErrorWrapper" />
           </div>
         </div>
 
         <div class="qr-info">
-          <p class="qr-description">扫描二维码或长按保存图片分享给好友</p>
+          <p class="qr-description">{{ tString('app.invite.qrDescMobile') }}</p>
         </div>
 
         <div class="qr-footer mobile">
-          <n-button @click="copyToClipboard(qrCodeData)" type="tertiary" block>
-            复制链接
-          </n-button>
-          <n-button @click="downloadQRCode" type="primary" block>
-            保存二维码
-          </n-button>
+          <AppButton variant="secondary" size="md" block @click="copyToClipboard(qrCodeData)">
+            {{ tString('app.common.copyLink') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" block @click="downloadQRCode">
+            {{ tString('app.invite.saveQr') }}
+          </AppButton>
         </div>
       </div>
     </MobileSheet>
@@ -329,25 +330,25 @@
       v-if="!isMobileLayout"
       :show="showTransferModal"
       @update:show="showTransferModal = $event"
-      title="佣金划转"
+      :title="tString('app.invite.transferTitle')"
       :width="480"
     >
       <div class="transfer-content">
         <div class="transfer-info">
           <div class="balance-display">
-            <span class="balance-label">当前佣金余额</span>
+            <span class="balance-label">{{ tString('app.invite.currentCommissionBalance') }}</span>
             <span class="balance-amount">¥{{ formatMoney(inviteStats.commission_balance || 0) }}</span>
           </div>
         </div>
 
         <div class="transfer-form">
           <div class="form-item">
-            <label class="form-label">划转金额</label>
+            <label class="form-label">{{ tString('app.invite.transferAmount') }}</label>
             <div class="amount-input-group">
               <span class="currency-symbol">¥</span>
               <n-input
                 v-model:value="transferAmount"
-                placeholder="请输入划转金额"
+                :placeholder="tString('app.invite.enterTransferAmount')"
                 type="number"
                 class="amount-input"
                 :min="0"
@@ -355,47 +356,50 @@
               />
             </div>
             <div class="quick-amounts">
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setTransferAmountWrapper(25)"
+              <AppButton
+                size="sm"
+                variant="secondary"
+                :active="transferAmount === '25'"
                 class="quick-btn"
+                @click="setTransferAmountWrapper(25)"
               >
                 ¥25
-              </n-button>
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setTransferAmountWrapper(50)"
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                :active="transferAmount === '50'"
                 class="quick-btn"
+                @click="setTransferAmountWrapper(50)"
               >
                 ¥50
-              </n-button>
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setTransferAmountWrapper(100)"
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                :active="transferAmount === '100'"
                 class="quick-btn"
+                @click="setTransferAmountWrapper(100)"
               >
                 ¥100
-              </n-button>
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setAllAmountWrapper"
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="soft"
                 class="quick-btn"
+                @click="setAllAmountWrapper"
               >
-                全部
-              </n-button>
+                {{ tString('app.common.all') }}
+              </AppButton>
             </div>
           </div>
 
           <div class="form-item">
-            <label class="form-label">划转说明</label>
+            <label class="form-label">{{ tString('app.invite.transferNoteTitle') }}</label>
             <div class="transfer-note">
-              <p>• 佣金将划转到您的账户余额</p>
-              <p>• 划转后可用于购买套餐或其他消费</p>
-              <p>• 划转操作不可撤销，请确认金额</p>
+              <p>{{ tString('app.invite.transferNote1') }}</p>
+              <p>{{ tString('app.invite.transferNote2') }}</p>
+              <p>{{ tString('app.invite.transferNote3') }}</p>
             </div>
           </div>
         </div>
@@ -403,17 +407,18 @@
 
       <template #footer>
         <div class="transfer-footer">
-          <n-button @click="showTransferModal = false" type="tertiary">
-            取消
-          </n-button>
-          <n-button
-            @click="confirmTransfer"
-            type="primary"
+          <AppButton variant="secondary" size="md" :disabled="transferring" @click="showTransferModal = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="md"
             :disabled="!transferAmount || parseFloat(transferAmount) <= 0"
             :loading="transferring"
+            @click="confirmTransfer"
           >
-            确认划转
-          </n-button>
+            {{ tString('app.invite.confirmTransfer') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -423,24 +428,24 @@
       v-if="isMobileLayout"
       :show="showTransferModal"
       @update:show="showTransferModal = $event"
-      title="佣金划转"
+      :title="tString('app.invite.transferTitle')"
     >
       <div class="transfer-content mobile">
         <div class="transfer-info">
           <div class="balance-display">
-            <span class="balance-label">当前佣金余额</span>
+            <span class="balance-label">{{ tString('app.invite.currentCommissionBalance') }}</span>
             <span class="balance-amount">¥{{ formatMoney(inviteStats.commission_balance || 0) }}</span>
           </div>
         </div>
 
         <div class="transfer-form">
           <div class="form-item">
-            <label class="form-label">划转金额</label>
+            <label class="form-label">{{ tString('app.invite.transferAmount') }}</label>
             <div class="amount-input-group">
               <span class="currency-symbol">¥</span>
               <n-input
                 v-model:value="transferAmount"
-                placeholder="请输入划转金额"
+                :placeholder="tString('app.invite.enterTransferAmount')"
                 type="number"
                 class="amount-input"
                 :min="0"
@@ -448,68 +453,72 @@
               />
             </div>
             <div class="quick-amounts">
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setTransferAmountWrapper(25)"
+              <AppButton
+                size="sm"
+                variant="secondary"
+                :active="transferAmount === '25'"
                 class="quick-btn"
                 block
+                @click="setTransferAmountWrapper(25)"
               >
                 ¥25
-              </n-button>
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setTransferAmountWrapper(50)"
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                :active="transferAmount === '50'"
                 class="quick-btn"
                 block
+                @click="setTransferAmountWrapper(50)"
               >
                 ¥50
-              </n-button>
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setTransferAmountWrapper(100)"
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                :active="transferAmount === '100'"
                 class="quick-btn"
                 block
+                @click="setTransferAmountWrapper(100)"
               >
                 ¥100
-              </n-button>
-              <n-button
-                size="small"
-                type="tertiary"
-                @click="setAllAmountWrapper"
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="soft"
                 class="quick-btn"
                 block
+                @click="setAllAmountWrapper"
               >
-                全部
-              </n-button>
+                {{ tString('app.common.all') }}
+              </AppButton>
             </div>
           </div>
 
           <div class="form-item">
-            <label class="form-label">划转说明</label>
+            <label class="form-label">{{ tString('app.invite.transferNoteTitle') }}</label>
             <div class="transfer-note">
-              <p>• 佣金将划转到您的账户余额</p>
-              <p>• 划转后可用于购买套餐或其他消费</p>
-              <p>• 划转操作不可撤销，请确认金额</p>
+              <p>{{ tString('app.invite.transferNote1') }}</p>
+              <p>{{ tString('app.invite.transferNote2') }}</p>
+              <p>{{ tString('app.invite.transferNote3') }}</p>
             </div>
           </div>
         </div>
 
         <div class="transfer-footer mobile">
-          <n-button @click="showTransferModal = false" type="tertiary" block>
-            取消
-          </n-button>
-          <n-button
-            @click="confirmTransfer"
-            type="primary"
+          <AppButton variant="secondary" size="md" block :disabled="transferring" @click="showTransferModal = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="md"
             :disabled="!transferAmount || parseFloat(transferAmount) <= 0"
             :loading="transferring"
             block
+            @click="confirmTransfer"
           >
-            确认划转
-          </n-button>
+            {{ tString('app.invite.confirmTransfer') }}
+          </AppButton>
         </div>
       </div>
     </MobileSheet>
@@ -519,7 +528,7 @@
       v-if="!isMobileLayout"
       :show="showConfirmModal"
       @update:show="showConfirmModal = $event"
-      title="确认划转"
+      :title="tString('app.invite.confirmTransfer')"
       :width="420"
     >
       <div class="confirm-content">
@@ -531,23 +540,23 @@
         </div>
 
         <div class="confirm-info">
-          <h3 class="confirm-title">确认佣金划转</h3>
+          <h3 class="confirm-title">{{ tString('app.invite.confirmTransferTitle') }}</h3>
           <div class="confirm-details">
             <p class="transfer-summary">
-              您即将划转 <span class="amount-highlight">¥{{ transferAmount }}</span> 到账户余额
+              {{ tString('app.invite.confirmTransferSummaryPrefix') }} <span class="amount-highlight">¥{{ transferAmount }}</span> {{ tString('app.invite.confirmTransferSummarySuffix') }}
             </p>
             <div class="warning-notice">
               <div class="warning-item">
                 <span class="warning-icon">⚠️</span>
-                <span>划转操作完成后不可撤销</span>
+                <span>{{ tString('app.invite.confirmWarn1') }}</span>
               </div>
               <div class="warning-item">
                 <span class="warning-icon">💰</span>
-                <span>资金将立即转入您的账户余额</span>
+                <span>{{ tString('app.invite.confirmWarn2') }}</span>
               </div>
               <div class="warning-item">
                 <span class="warning-icon">📝</span>
-                <span>系统将自动生成划转记录</span>
+                <span>{{ tString('app.invite.confirmWarn3') }}</span>
               </div>
             </div>
           </div>
@@ -556,16 +565,17 @@
 
       <template #footer>
         <div class="confirm-footer">
-          <n-button @click="showConfirmModal = false" type="tertiary">
-            取消
-          </n-button>
-          <n-button
-            @click="executeTransferWrapper"
-            type="warning"
+          <AppButton variant="secondary" size="md" :disabled="transferring" @click="showConfirmModal = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton
+            variant="warning"
+            size="md"
             :loading="transferring"
+            @click="executeTransferWrapper"
           >
-            确认划转
-          </n-button>
+            {{ tString('app.invite.confirmTransfer') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -575,7 +585,7 @@
       v-if="isMobileLayout"
       :show="showConfirmModal"
       @update:show="showConfirmModal = $event"
-      title="确认划转"
+      :title="tString('app.invite.confirmTransfer')"
     >
       <div class="confirm-content mobile">
         <div class="confirm-icon">
@@ -586,40 +596,41 @@
         </div>
 
         <div class="confirm-info">
-          <h3 class="confirm-title">确认佣金划转</h3>
+          <h3 class="confirm-title">{{ tString('app.invite.confirmTransferTitle') }}</h3>
           <div class="confirm-details">
             <p class="transfer-summary">
-              您即将划转 <span class="amount-highlight">¥{{ transferAmount }}</span> 到账户余额
+              {{ tString('app.invite.confirmTransferSummaryPrefix') }} <span class="amount-highlight">¥{{ transferAmount }}</span> {{ tString('app.invite.confirmTransferSummarySuffix') }}
             </p>
             <div class="warning-notice">
               <div class="warning-item">
                 <span class="warning-icon">⚠️</span>
-                <span>划转操作完成后不可撤销</span>
+                <span>{{ tString('app.invite.confirmWarn1') }}</span>
               </div>
               <div class="warning-item">
                 <span class="warning-icon">💰</span>
-                <span>资金将立即转入您的账户余额</span>
+                <span>{{ tString('app.invite.confirmWarn2') }}</span>
               </div>
               <div class="warning-item">
                 <span class="warning-icon">📝</span>
-                <span>系统将自动生成划转记录</span>
+                <span>{{ tString('app.invite.confirmWarn3') }}</span>
               </div>
             </div>
           </div>
         </div>
 
         <div class="confirm-footer mobile">
-          <n-button @click="showConfirmModal = false" type="tertiary" block>
-            取消
-          </n-button>
-          <n-button
-            @click="executeTransferWrapper"
-            type="warning"
+          <AppButton variant="secondary" size="md" block :disabled="transferring" @click="showConfirmModal = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton
+            variant="warning"
+            size="md"
             :loading="transferring"
             block
+            @click="executeTransferWrapper"
           >
-            确认划转
-          </n-button>
+            {{ tString('app.invite.confirmTransfer') }}
+          </AppButton>
         </div>
       </div>
     </MobileSheet>
@@ -629,7 +640,7 @@
       v-if="!isMobileLayout"
       :show="showWithdrawModal"
       @update:show="showWithdrawModal = $event"
-      title="申请提现"
+      :title="tString('app.invite.withdrawTitle')"
       :width="520"
     >
       <div class="withdraw-content">
@@ -652,16 +663,16 @@
             </svg>
           </div>
           <div class="withdraw-description">
-            <p>请填写提现信息，我们将在1-3个工作日内处理您的申请</p>
+            <p>{{ tString('app.invite.withdrawDesc') }}</p>
           </div>
         </div>
 
         <div class="withdraw-form">
           <div class="form-item">
-            <label class="form-label">提现方式</label>
+            <label class="form-label">{{ tString('app.invite.withdrawMethod') }}</label>
             <n-select
               v-model:value="withdrawMethod"
-              placeholder="请选择提现方式"
+              :placeholder="tString('app.invite.selectWithdrawMethod')"
               :options="withdrawMethodOptions"
               class="withdraw-select"
               size="large"
@@ -669,16 +680,16 @@
           </div>
 
           <div class="form-item">
-            <label class="form-label">提现账号</label>
+            <label class="form-label">{{ tString('app.invite.withdrawAccount') }}</label>
             <n-input
               v-model:value="withdrawAccount"
-              placeholder="请输入提现账号"
+              :placeholder="tString('app.invite.enterWithdrawAccount')"
               class="withdraw-input"
               size="large"
             />
             <div class="form-hint">
               <span class="hint-icon">💡</span>
-              <span>请确保账号信息准确，提现后无法修改</span>
+              <span>{{ tString('app.invite.withdrawHint') }}</span>
             </div>
           </div>
         </div>
@@ -686,23 +697,23 @@
 
       <template #footer>
         <div class="withdraw-footer">
-          <n-button @click="showWithdrawModal = false" type="tertiary" size="large">
-            取消
-          </n-button>
-          <n-button
-            @click="submitWithdrawWrapper"
-            type="primary"
-            size="large"
+          <AppButton variant="secondary" size="md" :disabled="withdrawing" @click="showWithdrawModal = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="md"
             :disabled="!withdrawMethod || !withdrawAccount"
             :loading="withdrawing"
+            @click="submitWithdrawWrapper"
           >
             <template #icon>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <path d="M5 12L10 17L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </template>
-            提交申请
-          </n-button>
+            {{ tString('app.invite.submitWithdraw') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -712,7 +723,7 @@
       v-if="isMobileLayout"
       :show="showWithdrawModal"
       @update:show="showWithdrawModal = $event"
-      title="申请提现"
+      :title="tString('app.invite.withdrawTitle')"
     >
       <div class="withdraw-content mobile">
         <div class="withdraw-header">
@@ -734,16 +745,16 @@
             </svg>
           </div>
           <div class="withdraw-description">
-            <p>请填写提现信息，我们将在1-3个工作日内处理您的申请</p>
+            <p>{{ tString('app.invite.withdrawDesc') }}</p>
           </div>
         </div>
 
         <div class="withdraw-form">
           <div class="form-item">
-            <label class="form-label">提现方式</label>
+            <label class="form-label">{{ tString('app.invite.withdrawMethod') }}</label>
             <n-select
               v-model:value="withdrawMethod"
-              placeholder="请选择提现方式"
+              :placeholder="tString('app.invite.selectWithdrawMethod')"
               :options="withdrawMethodOptions"
               class="withdraw-select"
               size="large"
@@ -751,39 +762,39 @@
           </div>
 
           <div class="form-item">
-            <label class="form-label">提现账号</label>
+            <label class="form-label">{{ tString('app.invite.withdrawAccount') }}</label>
             <n-input
               v-model:value="withdrawAccount"
-              placeholder="请输入提现账号"
+              :placeholder="tString('app.invite.enterWithdrawAccount')"
               class="withdraw-input"
               size="large"
             />
             <div class="form-hint">
               <span class="hint-icon">💡</span>
-              <span>请确保账号信息准确，提现后无法修改</span>
+              <span>{{ tString('app.invite.withdrawHint') }}</span>
             </div>
           </div>
         </div>
 
         <div class="withdraw-footer mobile">
-          <n-button @click="showWithdrawModal = false" type="tertiary" size="large" block>
-            取消
-          </n-button>
-          <n-button
-            @click="submitWithdrawWrapper"
-            type="primary"
-            size="large"
+          <AppButton variant="secondary" size="md" block :disabled="withdrawing" @click="showWithdrawModal = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="md"
             :disabled="!withdrawMethod || !withdrawAccount"
             :loading="withdrawing"
             block
+            @click="submitWithdrawWrapper"
           >
             <template #icon>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <path d="M5 12L10 17L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </template>
-            提交申请
-          </n-button>
+            {{ tString('app.invite.submitWithdraw') }}
+          </AppButton>
         </div>
       </div>
     </MobileSheet>
@@ -799,6 +810,10 @@ import { shouldUseMobileLayout } from '@/utils/deviceDetection'
 import { useAuthStore } from '@/stores/auth'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 // 设备类型检测
 const isMobileLayout = computed(() => shouldUseMobileLayout())

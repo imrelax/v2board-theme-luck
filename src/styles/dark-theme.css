@@ -17,23 +17,20 @@ html.dark {
 }
 
 /* ---------- 1. 主布局框架（DashboardLayout） ---------- */
-html.dark .dashboard-app,
-html.dark .main-area,
-html.dark .page-content,
-html.dark .ios-content-container {
-  background: radial-gradient(circle at 12% 0%, rgba(67, 179, 156, 0.08) 0%, transparent 40%),
-              linear-gradient(180deg, #0b1117 0%, #0f1720 100%) !important;
+html.dark .dashboard-app {
+  background: #0b1117 !important;
   color: var(--app-dark-text) !important;
 }
 
-html.dark .content-wrapper {
-  background: rgba(13, 20, 29, 0.72) !important;
-  border: 1px solid rgba(148, 163, 184, 0.12) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
-}
-
+html.dark .main-area,
+html.dark .page-content,
+html.dark .ios-content-container,
+html.dark .content-wrapper,
 html.dark .content-wrapper:hover {
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--app-dark-text) !important;
 }
 
 html.dark .sidebar {
@@ -244,6 +241,7 @@ html.dark .ios-menu-divider {
 html.dark .dashboard-page,
 html.dark .dashboard-content,
 html.dark .plans-container,
+html.dark .plans-container .content,
 html.dark .purchase-plan-page,
 html.dark .orders-page,
 html.dark .servers-page,
@@ -262,6 +260,87 @@ html.dark .coupon-input-container {
   background: rgba(24, 35, 48, 0.88) !important;
   border-color: var(--app-dark-border) !important;
   color: var(--app-dark-text) !important;
+}
+
+html.dark .plans-container .plan-type-tabs {
+  background: rgba(19, 28, 38, 0.9) !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .plans-container .plan-type-button {
+  color: #94a3b8 !important;
+}
+
+html.dark .plans-container .plan-type-button:hover:not(.plan-type-active) {
+  color: #e2e8f0 !important;
+  background: rgba(148, 163, 184, 0.1) !important;
+}
+
+html.dark .plans-container .plan-type-button.plan-type-active {
+  background: rgba(41, 135, 115, 0.24) !important;
+  border-color: rgba(102, 201, 179, 0.32) !important;
+  color: #a7dfd3 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24) !important;
+}
+
+html.dark .plans-container .plan-type-badge {
+  background: rgba(148, 163, 184, 0.16) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .plans-container .plan-type-button.plan-type-active .plan-type-badge {
+  background: rgba(102, 201, 179, 0.22) !important;
+  color: #a7dfd3 !important;
+}
+
+html.dark .plan-content-renderer.is-framed {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .description-content {
+  color: #cbd5e1 !important;
+}
+
+html.dark .plan-traffic-badge {
+  background: rgba(41, 135, 115, 0.16) !important;
+  border-color: rgba(102, 201, 179, 0.28) !important;
+  color: #8be0cc !important;
+}
+
+html.dark .plan-specs-strip {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .plan-spec-cell + .plan-spec-cell {
+  border-left-color: var(--app-dark-border) !important;
+}
+
+html.dark .plan-spec-meta,
+html.dark .plan-spec-icon {
+  color: #94a3b8 !important;
+}
+
+html.dark .plan-spec-value {
+  color: #f1f5f9 !important;
+}
+
+html.dark .plan-spec-value.is-accent {
+  color: #7cd4c0 !important;
+}
+
+html.dark .payment-amount-banner {
+  background: rgba(41, 135, 115, 0.14) !important;
+  border-color: rgba(102, 201, 179, 0.26) !important;
+}
+
+html.dark .payment-amount-label {
+  color: #94a3b8 !important;
+}
+
+html.dark .payment-amount-value {
+  color: #8be0cc !important;
 }
 
 html.dark .user-card,
@@ -431,7 +510,49 @@ html.dark .gauge-container svg path[stroke='url(#bgGradient)'] {
 
 html.dark .notice-text,
 html.dark .notice-content {
-  color: #cbd5e1 !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .notice-title-icon {
+  color: #66c9b3 !important;
+}
+
+html.dark .notice-tag,
+html.dark .notice-count-badge {
+  background: rgba(102, 201, 179, 0.16) !important;
+  border-color: rgba(102, 201, 179, 0.32) !important;
+  color: #7ae0ca !important;
+}
+
+/* 充值与支付弹窗深色适配 */
+html.dark .current-balance,
+html.dark .payment-info {
+  background: rgba(67, 179, 156, 0.12) !important;
+  border-color: rgba(102, 201, 179, 0.24) !important;
+}
+
+html.dark .current-balance .amount,
+html.dark .payment-info .amount,
+html.dark .info-item .highlight {
+  color: #7fd6c2 !important;
+}
+
+html.dark .recharge-info,
+html.dark .qrcode-fallback {
+  background: #0e151e !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .form-item label,
+html.dark .quick-label,
+html.dark .qrcode-pay-col .trade-no {
+  color: #e2e8f0 !important;
+}
+
+html.dark .info-item .info-label,
+html.dark .qrcode-tip,
+html.dark .qrcode-fallback-tip {
+  color: #94a3b8 !important;
 }
 
 html.dark .user-status-badge {
@@ -611,6 +732,253 @@ html.dark .table-row {
 
 html.dark .table-row:hover {
   background: rgba(30, 44, 60, 0.65) !important;
+}
+
+/* 节点列表页与世界地图深色模式 */
+html.dark .world-map-container {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%) !important;
+  border-color: var(--app-dark-border) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32) !important;
+  color: var(--app-dark-text) !important;
+}
+
+html.dark .world-map-container .map-title {
+  color: #f1f5f9 !important;
+}
+
+html.dark .world-map-container .map-title-icon {
+  background: rgba(41, 135, 115, 0.18) !important;
+  color: #7cd4c0 !important;
+}
+
+html.dark .world-map-container .legend-item {
+  color: #94a3b8 !important;
+}
+
+html.dark .world-map-container .world-map {
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .world-map-container .map-ocean-bg {
+  fill: #0f1822 !important;
+}
+
+html.dark .country {
+  fill: #1c2a38 !important;
+  stroke: #2c3e50 !important;
+}
+
+html.dark .servers-page .servers-toolbar {
+  background: transparent !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .servers-page .server-filter-tabs {
+  background: rgba(13, 20, 29, 0.85) !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .servers-page .server-filter-btn {
+  color: #94a3b8 !important;
+}
+
+html.dark .servers-page .server-filter-btn:hover:not(.is-active) {
+  color: #e2e8f0 !important;
+  background: rgba(148, 163, 184, 0.1) !important;
+}
+
+html.dark .servers-page .server-filter-btn.is-active {
+  background: rgba(41, 135, 115, 0.24) !important;
+  border-color: rgba(102, 201, 179, 0.32) !important;
+  color: #a7dfd3 !important;
+}
+
+html.dark .servers-page .server-filter-count {
+  background: rgba(148, 163, 184, 0.16) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .servers-page .server-filter-btn.is-active .server-filter-count {
+  background: rgba(102, 201, 179, 0.22) !important;
+  color: #a7dfd3 !important;
+}
+
+html.dark .servers-page .servers-data-table .n-data-table-th {
+  background-color: rgba(24, 35, 48, 0.88) !important;
+  color: #94a3b8 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .servers-page .servers-data-table .n-data-table-td {
+  background-color: transparent !important;
+  color: #e2e8f0 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.1) !important;
+}
+
+html.dark .servers-page .servers-data-table .n-data-table-tbody .n-data-table-tr:hover .n-data-table-td {
+  background-color: rgba(41, 135, 115, 0.08) !important;
+}
+
+html.dark .servers-page .server-name-text,
+html.dark .servers-page .mobile-server-name,
+html.dark .qr-server-name {
+  color: #f1f5f9 !important;
+}
+
+html.dark .servers-page .status-pill.is-online,
+html.dark .servers-page .rate-pill.is-normal,
+html.dark .servers-page .unlock-text-pill {
+  background: rgba(41, 135, 115, 0.18) !important;
+  border-color: rgba(102, 201, 179, 0.28) !important;
+  color: #8be0cc !important;
+}
+
+html.dark .servers-page .unlock-text-pill.is-warning {
+  background: rgba(217, 119, 6, 0.18) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+  color: #fcd34d !important;
+}
+
+html.dark .servers-page .status-pill.is-offline {
+  background: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(248, 113, 113, 0.26) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark .servers-page .rate-pill.is-high {
+  background: rgba(217, 119, 6, 0.18) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+  color: #fcd34d !important;
+}
+
+html.dark .servers-page .server-address-code {
+  background: rgba(148, 163, 184, 0.12) !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .servers-page .table-qr-btn {
+  background: rgba(24, 35, 48, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .servers-page .table-qr-btn:hover {
+  background: rgba(41, 135, 115, 0.22) !important;
+  border-color: rgba(102, 201, 179, 0.36) !important;
+  color: #8be0cc !important;
+}
+
+html.dark .servers-page .mobile-server-item {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%) !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .servers-page .mobile-server-header,
+html.dark .servers-page .mobile-server-footer {
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .servers-page .mobile-server-specs,
+html.dark .qr-server-meta,
+html.dark .qr-code-container {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .servers-page .mobile-spec-cell + .mobile-spec-cell {
+  border-left-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+/* 流量统计页深色模式 */
+html.dark .traffic-details-page .kpi-card,
+html.dark .traffic-details-page .traffic-card {
+  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%) !important;
+  border-color: var(--app-dark-border) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32) !important;
+}
+
+html.dark .traffic-details-page .card-header {
+  border-bottom-color: var(--app-dark-border) !important;
+}
+
+html.dark .traffic-details-page .kpi-label,
+html.dark .traffic-details-page .kpi-unit,
+html.dark .traffic-details-page .card-subtitle,
+html.dark .traffic-details-page .legend-item,
+html.dark .traffic-details-page .metric-label {
+  color: #94a3b8 !important;
+}
+
+html.dark .traffic-details-page .kpi-value,
+html.dark .traffic-details-page .card-title,
+html.dark .traffic-details-page .record-time,
+html.dark .traffic-details-page .metric-value,
+html.dark .traffic-details-page .cell-date {
+  color: #f1f5f9 !important;
+}
+
+html.dark .traffic-details-page .kpi-value.is-emerald,
+html.dark .traffic-details-page .cell-num.is-billed,
+html.dark .traffic-details-page .metric-value.is-billed {
+  color: #7cd4c0 !important;
+}
+
+html.dark .traffic-details-page .kpi-icon.is-emerald,
+html.dark .traffic-details-page .card-title-icon,
+html.dark .traffic-details-page .records-count-pill,
+html.dark .traffic-details-page .mobile-chart-total {
+  background: rgba(41, 135, 115, 0.18) !important;
+  color: #8be0cc !important;
+}
+
+html.dark .traffic-details-page .kpi-progress-track {
+  background: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .traffic-details-page .traffic-data-table .n-data-table-th {
+  background-color: rgba(24, 35, 48, 0.88) !important;
+  color: #94a3b8 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .traffic-details-page .traffic-data-table .n-data-table-td {
+  background-color: transparent !important;
+  color: #cbd5e1 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.1) !important;
+}
+
+html.dark .traffic-details-page .traffic-data-table .n-data-table-tbody .n-data-table-tr:hover .n-data-table-td {
+  background-color: rgba(41, 135, 115, 0.08) !important;
+}
+
+html.dark .traffic-details-page .cell-num {
+  color: #cbd5e1 !important;
+}
+
+html.dark .traffic-details-page .rate-pill.is-normal {
+  background: rgba(41, 135, 115, 0.18) !important;
+  border-color: rgba(102, 201, 179, 0.28) !important;
+  color: #8be0cc !important;
+}
+
+html.dark .traffic-details-page .rate-pill.is-high {
+  background: rgba(217, 119, 6, 0.18) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+  color: #fcd34d !important;
+}
+
+html.dark .traffic-details-page .record-card {
+  background: rgba(22, 32, 44, 0.85) !important;
+  border-color: var(--app-dark-border) !important;
+}
+
+html.dark .traffic-details-page .record-metrics {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html.dark .traffic-details-page .record-metric-cell + .record-metric-cell {
+  border-left-color: rgba(148, 163, 184, 0.12) !important;
 }
 
 /* ---------- 3. 全局弹窗与礼品卡弹窗（DesktopModal / GiftcardRedeemModal） ---------- */

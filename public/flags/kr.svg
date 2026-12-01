@@ -1,14 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20">
-  <rect width="30" height="20" fill="#FFFFFF"/>
-  <circle cx="15" cy="10" r="4" fill="none" stroke="#CD2E3A" stroke-width="2"/>
-  <path d="M15 6 A4 4 0 0 1 15 14 A2 2 0 0 0 15 10 A2 2 0 0 1 15 6" fill="#0047A0"/>
-  <path d="M15 6 A4 4 0 0 0 15 14 A2 2 0 0 1 15 10 A2 2 0 0 0 15 6" fill="#CD2E3A"/>
-  <g stroke="#000000" stroke-width="0.5">
-    <line x1="21" y1="4" x2="24" y2="4"/>
-    <line x1="21" y1="5" x2="24" y2="5"/>
-    <line x1="21" y1="6" x2="23" y2="6"/>
-    <line x1="6" y1="14" x2="9" y2="14"/>
-    <line x1="6" y1="15" x2="9" y2="15"/>
-    <line x1="7" y1="16" x2="9" y2="16"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-36 -24 72 48">
+  <path d="M-36-24h72v48h-72z" fill="#fff"/>
+  <g transform="rotate(-56.31)">
+    <g id="b">
+      <path id="a" fill="#000" d="M-6-26H6v2H-6zm0 3H6v2H-6zm0 3H6v2H-6z"/>
+      <use xlink:href="#a" y="44"/>
+    </g>
+    <path stroke="#fff" d="M0 17v10"/>
+    <path fill="#cd2e3a" d="M0-12a12 12 0 0 1 0 24z"/>
+    <path fill="#0047a0" d="M0-12a12 12 0 0 0 0 24A6 6 0 0 0 0 0z"/>
+    <circle cy="-6" fill="#cd2e3a" r="6"/>
+  </g>
+  <g transform="rotate(-123.69)">
+    <use xlink:href="#b"/>
+    <path stroke="#fff" d="M0-23.5v3M0 17v3.5m0 3v3"/>
   </g>
 </svg>

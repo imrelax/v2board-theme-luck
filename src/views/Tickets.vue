@@ -1,14 +1,14 @@
 <template>
   <div class="tickets-page">
-    <n-card title="工单系统">
+    <n-card :title="tString('app.tickets.title')">
       <template #header-extra>
         <n-space>
-          <n-button type="primary" @click="showCreateModal = true">
-            创建工单
-          </n-button>
-          <n-button @click="refreshTickets" :loading="loading">
-            刷新
-          </n-button>
+          <AppButton variant="primary" size="md" @click="showCreateModal = true">
+            {{ tString('app.tickets.createBtn') }}
+          </AppButton>
+          <AppButton variant="secondary" size="md" :loading="loading" @click="refreshTickets">
+            {{ tString('app.common.refresh') }}
+          </AppButton>
         </n-space>
       </template>
 
@@ -39,14 +39,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, h } from 'vue'
+import { ref, computed, onMounted, h } from 'vue'
 import { useMessage } from '@/composables/useToast'
 import type { DataTableColumns } from 'naive-ui'
 import { apiClient } from '@/api/client'
 import type { Ticket } from '@/api/client'
 import TicketDetailModal from '@/components/TicketDetailModal.vue'
 import CreateTicketModal from '@/components/CreateTicketModal.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
 
+const { tString } = useGlobalI18n()
 const message = useMessage()
 
 // 状态
@@ -77,15 +80,15 @@ const pagination = {
 
 
 
-// 表格列定义
-const columns: DataTableColumns = [
+// 表格列定义（响应式随语言切换更新）
+const columns = computed<DataTableColumns>(() => [
   {
-    title: 'ID',
+    title: tString('app.tickets.colId'),
     key: 'id',
     width: 80
   },
   {
-    title: '主题',
+    title: tString('app.tickets.colSubject'),
     key: 'subject',
     width: 200,
     ellipsis: {
@@ -93,14 +96,14 @@ const columns: DataTableColumns = [
     }
   },
   {
-    title: '级别',
+    title: tString('app.tickets.colLevel'),
     key: 'level',
     width: 100,
     render: (row: any) => {
       const levelMap = {
-        0: { text: '低', type: 'success' },
-        1: { text: '中', type: 'warning' },
-        2: { text: '高', type: 'error' }
+        0: { text: tString('app.tickets.levelLow'), type: 'success' },
+        1: { text: tString('app.tickets.levelMedium'), type: 'warning' },
+        2: { text: tString('app.tickets.levelHigh'), type: 'error' }
       }
       const level = levelMap[row.level as keyof typeof levelMap]
       return h('n-tag', {
@@ -192,33 +195,33 @@ const columns: DataTableColumns = [
               'stroke-linecap': 'round'
             })
           ]),
-          h('span', {}, level?.text || '未知')
+          h('span', {}, level?.text || tString('app.tickets.unknown'))
         ])
       ])
     }
   },
   {
-    title: '状态',
+    title: tString('app.tickets.colStatus'),
     key: 'status',
     width: 120,
     render: (row: any) => {
       // 根据status和reply_status组合显示状态
-      let statusText = '未知'
+      let statusText = tString('app.tickets.unknown')
       let statusType = 'default'
 
       if (row.status === 1) {
         // 工单已关闭
-        statusText = '已关闭'
+        statusText = tString('app.tickets.statusClosed')
         statusType = 'default'
       } else if (row.status === 0) {
         // 工单开启状态，根据reply_status判断
         // 如果reply_status不存在，默认为0（待回复）
         const replyStatus = row.reply_status ?? 0
         if (replyStatus === 0) {
-          statusText = '待回复'
+          statusText = tString('app.tickets.statusWaiting')
           statusType = 'warning'
         } else {
-          statusText = '已回复'
+          statusText = tString('app.tickets.statusReplied')
           statusType = 'success'
         }
       }
@@ -262,19 +265,19 @@ const columns: DataTableColumns = [
     }
   },
   {
-    title: '创建时间',
+    title: tString('app.tickets.colCreatedAt'),
     key: 'created_at',
     width: 180,
     render: (row: any) => new Date(row.created_at * 1000).toLocaleString()
   },
   {
-    title: '最后回复',
+    title: tString('app.tickets.colUpdatedAt'),
     key: 'updated_at',
     width: 180,
     render: (row: any) => row.updated_at ? new Date(row.updated_at * 1000).toLocaleString() : '-'
   },
   {
-    title: '操作',
+    title: tString('app.tickets.colActions'),
     key: 'actions',
     width: 160,
     render: (row: any) => {
@@ -284,7 +287,7 @@ const columns: DataTableColumns = [
             class: 'btn-base btn-small btn-primary',
             onClick: () => viewTicket(row)
           },
-          '查看'
+          tString('app.tickets.viewBtn')
         ),
         h('button',
           {
@@ -292,12 +295,12 @@ const columns: DataTableColumns = [
             disabled: row.status === 1,
             onClick: row.status === 0 ? () => closeTicket(row) : undefined
           },
-          '关闭'
+          tString('app.tickets.closeBtn')
         )
       ])
     }
   }
-]
+])
 
 // 初始化
 onMounted(() => {

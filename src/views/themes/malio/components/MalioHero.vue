@@ -46,7 +46,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 // {{ AURA-X: Add - 导入多语言支持. Confirmed via zhi___(ID:1737034900). }}
 const { tString } = useGlobalI18n()
@@ -180,12 +180,27 @@ const goToRegister = () => {
   margin-top: 40px;
 }
 
+.malio-theme .hero .btn,
 .hero .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: auto;
   font-size: 16px;
+  line-height: 1.25;
   border-radius: 30px;
   padding: 12px 30px;
   box-shadow: 0 0 30px rgba(252,189,37, .4);
   text-decoration: none;
+}
+
+.malio-theme .hero .btn i,
+.hero .btn i {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  margin-left: 0 !important;
 }
 
 .hero .btn-warning {

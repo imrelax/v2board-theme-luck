@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 // {{ AURA-X: Add - 导入多语言支持. Confirmed via zhi___(ID:1737035400). }}
 const { tString } = useGlobalI18n()

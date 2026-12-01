@@ -165,7 +165,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { getGlobalConfig, getContactConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
 // {{ AURA-X: Add - Cool主题多语言支持. Confirmed via zhi___(ID:1737032900). }}
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 const { tString } = useGlobalI18n()
 

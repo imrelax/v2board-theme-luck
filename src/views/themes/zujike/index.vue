@@ -34,7 +34,7 @@ import ZujikeDefense from './components/ZujikeDefense.vue'
 import ZujikeFooter from './components/ZujikeFooter.vue'
 import { useScrollStep } from './composables/useScrollStep'
 // {{ AURA-X: Add - Zujike主题多语言支持. Confirmed via zhi___(ID:1737033400). }}
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 // 导入完整的Zujike样式
 import './assets/zujike/zujike-base.css'

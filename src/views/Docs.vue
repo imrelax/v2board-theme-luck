@@ -14,8 +14,8 @@
             </svg>
           </div>
           <div class="header-text">
-            <h1 class="page-title">使用文档</h1>
-            <p class="page-subtitle">详细的使用指南和常见问题解答</p>
+            <h1 class="page-title">{{ tString('app.docs.title') }}</h1>
+            <p class="page-subtitle">{{ tString('app.docs.subtitle') }}</p>
           </div>
         </div>
       </div>
@@ -25,7 +25,7 @@
         <!-- 加载状态 -->
         <div v-if="loading" class="loading-container">
           <div class="loading-spinner"></div>
-          <p>正在加载文档...</p>
+          <p>{{ tString('app.docs.loading') }}</p>
         </div>
 
         <!-- 错误状态 -->
@@ -37,11 +37,11 @@
               <line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
           </div>
-          <h3>加载失败</h3>
+          <h3>{{ tString('app.common.loadFailed') }}</h3>
           <p>{{ error }}</p>
-          <button class="btn-base btn-medium btn-primary" @click="loadDocuments">
-            重新加载
-          </button>
+          <AppButton variant="primary" size="md" @click="loadDocuments">
+            {{ tString('app.common.reload') }}
+          </AppButton>
         </div>
 
         <!-- 文档列表 -->
@@ -57,7 +57,7 @@
               :class="{ 'active': selectedCategory === category }"
               @click="selectedCategory = category"
             >
-              {{ category || '全部' }}
+              {{ category || tString('app.common.all') }}
             </button>
           </div>
 
@@ -77,7 +77,7 @@
                 </div>
               </div>
               <div class="doc-card-preview">
-                点击查看详细内容
+                {{ tString('app.docs.clickToView') }}
               </div>
               <div class="doc-card-action">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -96,8 +96,8 @@
               <polyline points="14,2 14,8 20,8"/>
             </svg>
           </div>
-          <h3>暂无文档</h3>
-          <p>管理员还没有创建任何文档</p>
+          <h3>{{ tString('app.docs.empty') }}</h3>
+          <p>{{ tString('app.docs.emptyDesc') }}</p>
         </div>
 
         <!-- 文档模态框 -->
@@ -112,26 +112,26 @@
               <!-- 模态框元信息 -->
               <div class="modal-meta" v-if="modalDocument">
                 <span class="badge bg-primary" v-if="modalDocument.category">{{ modalDocument.category }}</span>
-                <small class="text-muted">更新时间：{{ formatDate(modalDocument.updated_at) }}</small>
+                <small class="text-muted">{{ tString('app.docs.updatedPrefix') }}{{ formatDate(modalDocument.updated_at) }}</small>
               </div>
 
               <!-- 模态框主体 -->
               <div class="modal-body">
                 <div v-if="modalLoading" class="text-center py-4">
                   <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">加载中...</span>
+                    <span class="visually-hidden">{{ tString('app.common.loading') }}</span>
                   </div>
-                  <p class="mt-2 text-muted">正在加载文档内容...</p>
+                  <p class="mt-2 text-muted">{{ tString('app.docs.loadingContent') }}</p>
                 </div>
                 <div v-else-if="modalDocument?.content" class="document-content" v-html="modalDocument.content"></div>
                 <div v-else class="text-center py-4">
-                  <p class="text-muted">暂无内容</p>
+                  <p class="text-muted">{{ tString('app.docs.emptyContent') }}</p>
                 </div>
               </div>
 
               <!-- 模态框底部 -->
               <div class="modal-footer">
-                <button type="button" class="btn" @click="closeModal">关闭</button>
+                <AppButton variant="secondary" size="md" @click="closeModal">{{ tString('app.common.close') }}</AppButton>
               </div>
             </div>
           </div>
@@ -145,6 +145,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { apiClient, type DocumentInfo } from '@/api/client'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 // 响应式数据
 const loading = ref(true)
@@ -237,9 +241,9 @@ onMounted(() => {
 
 
 .docs-page {
-  min-height: 100vh;
-  background: #f5f7fa;
-  padding: 20px;
+  min-height: auto;
+  background: transparent;
+  padding: 0;
 }
 
 .docs-container {

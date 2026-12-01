@@ -7,7 +7,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>返回套餐列表</span>
+          <span>{{ tString('app.purchase.backToPlans') }}</span>
         </button>
 
       </div>
@@ -16,7 +16,7 @@
     <!-- 加载状态 -->
     <div v-if="loading" class="loading-container">
       <n-spin size="large" />
-      <p>正在加载套餐信息...</p>
+      <p>{{ tString('app.purchase.loadingPlan') }}</p>
     </div>
 
     <!-- 主要内容 -->
@@ -26,30 +26,30 @@
         <div class="plan-header">
           <h2>{{ selectedPlan.name }}</h2>
           <div class="plan-badges">
-            <span v-if="isCurrentPlan(selectedPlan)" class="current-badge">当前套餐</span>
-            <span v-if="selectedPlan.renew" class="renewable-badge">支持续费</span>
+            <span v-if="isCurrentPlan(selectedPlan)" class="current-badge">{{ tString('app.plans.currentPlan') }}</span>
+            <span v-if="selectedPlan.renew" class="renewable-badge">{{ tString('app.purchase.renewable') }}</span>
           </div>
         </div>
         
         <div class="plan-specs">
           <div class="spec-item">
-            <span class="spec-label">流量配额</span>
+            <span class="spec-label">{{ tString('app.purchase.trafficQuota') }}</span>
             <span class="spec-value">{{ formatTraffic(selectedPlan.transfer_enable || 0) }}</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">设备限制</span>
-            <span class="spec-value">{{ selectedPlan.device_limit || '无限制' }}</span>
+            <span class="spec-label">{{ tString('app.purchase.deviceLimit') }}</span>
+            <span class="spec-value">{{ selectedPlan.device_limit || tString('app.common.unlimited') }}</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">速度限制</span>
-            <span class="spec-value">{{ selectedPlan.speed_limit ? formatSpeed(selectedPlan.speed_limit) : '无限速' }}</span>
+            <span class="spec-label">{{ tString('app.purchase.speedLimit') }}</span>
+            <span class="spec-value">{{ selectedPlan.speed_limit ? formatSpeed(selectedPlan.speed_limit) : tString('app.common.noSpeedLimit') }}</span>
           </div>
         </div>
 
         <!-- 套餐介绍 -->
         <div v-if="selectedPlan.content" class="plan-description">
-          <h3>套餐介绍</h3>
-          <div class="description-content" v-html="selectedPlan.content"></div>
+          <h3>{{ tString('app.purchase.planIntro') }}</h3>
+          <PlanContentRenderer class="description-content" :content="selectedPlan.content" />
         </div>
       </div>
 
@@ -57,7 +57,7 @@
       <div class="purchase-options">
         <!-- 订阅周期选择 -->
         <div class="option-section">
-          <h3>选择订阅周期</h3>
+          <h3>{{ tString('app.purchase.selectPeriod') }}</h3>
 
           <!-- 当前选择提示 -->
           <div v-if="selectedPeriodInfo" class="current-selection-card">
@@ -67,7 +67,7 @@
               </svg>
             </div>
             <div class="selection-info">
-              <span class="selection-label">当前已选择</span>
+              <span class="selection-label">{{ tString('app.purchase.selectedPeriod') }}</span>
               <div class="selection-details">
                 <span class="selection-period">{{ selectedPeriodInfo.name }}</span>
                 <span class="selection-price">¥{{ formatPrice(selectedPeriodInfo.price) }}</span>
@@ -83,7 +83,7 @@
               :class="{ 'selected': selectedPeriod === period.key, 'disabled': !period.available, 'recommended': period.recommended }"
               @click="selectPeriod(period.key)"
             >
-              <div v-if="period.recommended" class="recommended-badge">推荐</div>
+              <div v-if="period.recommended" class="recommended-badge">{{ tString('app.purchase.recommended') }}</div>
               <div class="period-info">
                 <span class="period-name">{{ period.name }}</span>
                 <span class="period-price">¥{{ formatPrice(period.price) }}</span>
@@ -99,25 +99,27 @@
               <path d="M593.41247 393.109798l-66.647147 66.647147-66.647147-66.647147c-6.682776-6.682776-19.958021-6.682776-26.640797 0-6.682776 10.024164-6.682776 19.958021 0 26.640797l46.689126 46.689126h-23.299409c-10.024164 0-19.958021 10.024164-19.958021 19.958021 0 10.024164 10.024164 19.958021 19.958021 19.958021h50.030514V536.428256h-50.030514c-10.024164 0-19.958021 10.024164-19.958021 19.958021 0 10.024164 10.024164 19.958021 19.958021 19.958021h50.030514v43.347738c0 10.024164 10.024164 19.958021 20.048329 19.958021s19.958021-10.024164 19.958021-19.958021v-43.347738H596.934474c10.024164 0 19.958021-10.024164 19.958021-19.958021C616.892495 546.362113 606.868331 536.428256 596.934474 536.428256h-50.030514v-29.982185H596.934474c10.024164 0 19.958021-10.024164 19.958021-19.958021 0-10.024164-10.024164-19.958021-19.958021-19.958021h-23.480025l46.689126-46.689126c6.682776-6.682776 6.682776-16.706941 0-26.640797-6.682776-6.773084-20.048329-6.773084-26.731105-0.090308z" fill="currentColor"/>
               <path d="M526.765323 39.554811c-261.531352 0-473.574037 212.042685-473.574036 473.574036 0 261.531352 212.042685 473.574037 473.574036 473.574037s473.574037-212.042685 473.574037-473.574037c0-261.531352-212.042685-473.574037-473.574037-473.574036z m266.678896 396.902725c0 10.024164 0 16.706941-13.365552 26.640797-33.323574 13.365553-46.689126 26.640797-43.347738 50.030514 0 26.640797 10.024164 40.00635 43.347738 53.371903 10.024164 6.682776 13.365553 13.365553 13.365552 26.640797v76.671311c0 23.299409-19.958021 40.00635-43.347738 40.00635H303.434165c-23.299409 0-43.347738-19.958021-43.347738-40.00635v-76.671311c0-6.682776 3.341388-19.958021 16.706941-26.640797 16.706941-6.682776 43.347738-16.706941 43.347738-53.371903 0-26.640797-26.640797-43.347738-46.689126-50.030514-13.365553-6.682776-13.365553-16.706941-13.365553-29.982185v-76.671312c0-20.048329 19.958021-36.664962 43.347738-40.006349h446.752624c23.299409 0 43.347738 19.958021 43.347738 40.006349v80.0127z" fill="currentColor"/>
             </svg>
-            <h3>优惠券</h3>
+            <h3>{{ tString('app.purchase.coupon') }}</h3>
           </div>
 
           <div class="coupon-input-container">
             <div class="coupon-input-group">
               <n-input
                 v-model:value="couponCode"
-                placeholder="请输入优惠券代码"
+                :placeholder="tString('app.purchase.enterCoupon')"
                 :disabled="couponApplied"
                 @keyup.enter="applyCoupon"
                 class="coupon-input"
               />
-              <button
-                :class="['coupon-apply-button', { 'btn-loading': couponLoading }]"
-                :disabled="!couponCode.trim() || couponApplied || couponLoading"
+              <AppButton
+                variant="primary"
+                size="md"
+                :loading="couponLoading"
+                :disabled="!couponCode.trim() || couponApplied"
                 @click="applyCoupon"
               >
-                {{ couponApplied ? '已应用' : '应用' }}
-              </button>
+                {{ couponApplied ? tString('app.purchase.applied') : tString('app.purchase.apply') }}
+              </AppButton>
             </div>
 
             <!-- 优惠券信息显示 -->
@@ -126,11 +128,11 @@
                 <svg class="success-icon" viewBox="0 0 24 24" fill="none">
                   <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span class="success-text">优惠券已应用</span>
+                <span class="success-text">{{ tString('app.purchase.couponApplied') }}</span>
               </div>
               <div class="coupon-details">
                 <div class="coupon-name">{{ couponInfo.name }}</div>
-                <div class="coupon-discount">优惠金额：¥{{ formatPrice(couponDiscount) }}</div>
+                <div class="coupon-discount">{{ tString('app.purchase.discountAmountPrefix') }}¥{{ formatPrice(couponDiscount) }}</div>
               </div>
             </div>
           </div>
@@ -139,38 +141,41 @@
         <!-- 价格汇总 -->
         <div class="price-summary">
           <div class="price-row">
-            <span class="price-label">原价</span>
+            <span class="price-label">{{ tString('app.purchase.originalPrice') }}</span>
             <span class="price-value">¥{{ formatPrice(getSelectedPrice()) }}</span>
           </div>
           <div v-if="couponApplied && couponDiscount > 0" class="price-row discount-row">
-            <span class="price-label">优惠券折扣</span>
+            <span class="price-label">{{ tString('app.purchase.couponDiscount') }}</span>
             <span class="price-value discount">-¥{{ formatPrice(couponDiscount) }}</span>
           </div>
           <div class="price-row total-row">
-            <span class="price-label">最终价格</span>
+            <span class="price-label">{{ tString('app.purchase.finalPrice') }}</span>
             <span class="price-value total">¥{{ formatPrice(calculateFinalPrice(getSelectedPrice())) }}</span>
           </div>
         </div>
 
         <!-- 购买按钮 -->
         <div class="purchase-actions">
-          <button
-            :class="['purchase-button', { 'btn-loading': purchasing }]"
-            :disabled="!selectedPeriod || !hasAnyPrice(selectedPlan) || purchasing"
+          <AppButton
+            variant="primary"
+            size="lg"
+            block
+            :loading="purchasing"
+            :disabled="!selectedPeriod || !hasAnyPrice(selectedPlan)"
             @click="confirmPurchase"
           >
-            <span v-if="isCurrentPlan(selectedPlan) && selectedPlan.renew">确认续费</span>
-            <span v-else>确认购买</span>
-          </button>
+            <span v-if="isCurrentPlan(selectedPlan) && selectedPlan.renew">{{ tString('app.purchase.confirmRenew') }}</span>
+            <span v-else>{{ tString('app.purchase.confirmPurchase') }}</span>
+          </AppButton>
         </div>
       </div>
     </div>
 
     <!-- 错误状态 -->
     <div v-else class="error-container">
-      <n-empty description="套餐不存在或已下架">
+      <n-empty :description="tString('app.purchase.notFound')">
         <template #extra>
-          <n-button @click="goBack">返回套餐列表</n-button>
+          <AppButton variant="secondary" size="md" @click="goBack">{{ tString('app.purchase.backToPlans') }}</AppButton>
         </template>
       </n-empty>
     </div>
@@ -194,7 +199,7 @@
       <div v-if="showPaymentMethodModal" class="modal-overlay" @click="showPaymentMethodModal = false">
         <div class="modal-content payment-modal" @click.stop>
           <div class="modal-header">
-            <h3>选择支付方式</h3>
+            <h3>{{ tString('app.payment.selectMethod') }}</h3>
             <button class="modal-close-btn" @click="showPaymentMethodModal = false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                 <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -206,18 +211,18 @@
             <div class="payment-order-info">
               <div class="order-summary">
                 <div class="summary-row">
-                  <span class="summary-label">订单号</span>
+                  <span class="summary-label">{{ tString('app.payment.orderNo') }}</span>
                   <span class="summary-value">{{ paymentTradeNo }}</span>
                 </div>
                 <div class="summary-row">
-                  <span class="summary-label">支付金额</span>
+                  <span class="summary-label">{{ tString('app.payment.payAmount') }}</span>
                   <span class="payment-amount">¥{{ (paymentAmount / 100).toFixed(2) }}</span>
                 </div>
               </div>
             </div>
 
             <div class="payment-methods-section">
-              <h4>请选择支付方式</h4>
+              <h4>{{ tString('app.payment.chooseMethodTitle') }}</h4>
               <div class="payment-methods-grid">
                 <button
                   v-for="method in paymentMethods"
@@ -235,8 +240,8 @@
                   <div class="payment-method-info">
                     <div class="payment-method-name">{{ method.name }}</div>
                     <div v-if="method.handling_fee_fixed || method.handling_fee_percent" class="payment-method-fee">
-                      <span v-if="method.handling_fee_fixed">手续费: ¥{{ (method.handling_fee_fixed / 100).toFixed(2) }}</span>
-                      <span v-if="method.handling_fee_percent">手续费: {{ method.handling_fee_percent }}%</span>
+                      <span v-if="method.handling_fee_fixed">{{ tString('app.payment.feeFixed', { amount: (method.handling_fee_fixed / 100).toFixed(2) }) }}</span>
+                      <span v-if="method.handling_fee_percent">{{ tString('app.payment.feePercent', { percent: method.handling_fee_percent }) }}</span>
                     </div>
                   </div>
                   <div v-if="selectedPaymentMethod?.id === method.id" class="payment-method-check">
@@ -250,16 +255,18 @@
           </div>
 
           <div class="modal-footer payment-modal-footer">
-            <button class="btn-base btn-large btn-danger" @click="showPaymentMethodModal = false">
-              取消支付
-            </button>
-            <button
-              class="btn-base btn-large btn-primary"
+            <AppButton variant="secondary" size="md" :disabled="paymentLoading" @click="showPaymentMethodModal = false">
+              {{ tString('app.payment.cancelPay') }}
+            </AppButton>
+            <AppButton
+              variant="primary"
+              size="md"
+              :loading="paymentLoading"
+              :disabled="!selectedPaymentMethod"
               @click="confirmPayment"
-              :disabled="!selectedPaymentMethod || paymentLoading"
             >
-              {{ paymentLoading ? '处理中...' : '确认支付' }}
-            </button>
+              {{ paymentLoading ? tString('app.common.processing') : tString('app.payment.confirmPay') }}
+            </AppButton>
           </div>
         </div>
       </div>
@@ -269,18 +276,18 @@
     <DesktopModal
       v-if="showPaymentModal && !shouldUseMobileLayout()"
       :show="true"
-      title="扫码支付"
+      :title="tString('app.payment.scanPayTitle')"
       max-width="400px"
       @update:show="showPaymentModal = false"
       @close="showPaymentModal = false"
     >
       <div class="payment-info">
         <div class="payment-amount">
-          <span class="amount-label">支付金额</span>
+          <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
           <span class="amount-value">¥{{ formatPrice(paymentAmount) }}</span>
         </div>
         <div class="payment-order">
-          <span class="order-label">订单号</span>
+          <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
           <span class="order-value">{{ paymentTradeNo }}</span>
         </div>
       </div>
@@ -289,39 +296,39 @@
           <img
             v-if="qrCodeImageUrl"
             :src="qrCodeImageUrl"
-            alt="支付二维码"
+            :alt="tString('app.payment.qrAlt')"
             class="qrcode-image"
 
             @error="handleQrCodeError"
           />
           <div v-if="!paymentQrCode" class="qrcode-error">
-            二维码URL为空
+            {{ tString('app.payment.qrEmpty') }}
           </div>
           <div v-if="qrCodeError" class="qrcode-error">
-            二维码生成失败
-            <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+            {{ tString('app.payment.qrFailed') }}
+            <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
           </div>
           <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" class="qrcode-loading">
-            正在生成二维码...
+            {{ tString('app.payment.qrGenerating') }}
           </div>
         </div>
-        <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+        <p class="qrcode-tip">{{ tString('app.payment.qrScanTip') }}</p>
         <div class="qrcode-fallback">
-          <p class="fallback-text">如果二维码无法显示，请点击下方链接：</p>
-          <button @click="openPaymentUrl" class="btn-base btn-medium btn-primary">
-            打开支付链接
-          </button>
+          <p class="fallback-text">{{ tString('app.payment.qrFallbackTip') }}</p>
+          <AppButton variant="soft" size="sm" @click="openPaymentUrl">
+            {{ tString('app.payment.openPayLink') }}
+          </AppButton>
         </div>
       </div>
 
       <template #footer>
         <div class="qrcode-modal-actions">
-          <button class="qrcode-btn qrcode-btn-secondary" @click="showPaymentModal = false">
-            关闭支付
-          </button>
-          <button class="qrcode-btn qrcode-btn-primary" @click="checkPaymentStatus">
-            检查支付状态
-          </button>
+          <AppButton variant="secondary" size="md" @click="showPaymentModal = false">
+            {{ tString('app.payment.closePay') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" @click="checkPaymentStatus">
+            {{ tString('app.payment.checkStatus') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -330,18 +337,18 @@
     <MobileSheet
       v-if="showPaymentModal && shouldUseMobileLayout()"
       :show="true"
-      title="扫码支付"
+      :title="tString('app.payment.scanPayTitle')"
       @update:show="showPaymentModal = false"
       @close="showPaymentModal = false"
     >
       <div class="mobile-qrcode-content">
         <div class="payment-info">
           <div class="payment-amount">
-            <span class="amount-label">支付金额</span>
+            <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
             <span class="amount-value">¥{{ formatPrice(paymentAmount) }}</span>
           </div>
           <div class="payment-order">
-            <span class="order-label">订单号</span>
+            <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
             <span class="order-value">{{ paymentTradeNo }}</span>
           </div>
         </div>
@@ -350,36 +357,36 @@
             <img
               v-if="qrCodeImageUrl"
               :src="qrCodeImageUrl"
-              alt="支付二维码"
+              :alt="tString('app.payment.qrAlt')"
               class="qrcode-image"
 
               @error="handleQrCodeError"
             />
             <div v-if="!paymentQrCode" class="qrcode-error">
-              二维码URL为空
+              {{ tString('app.payment.qrEmpty') }}
             </div>
             <div v-if="qrCodeError" class="qrcode-error">
-              二维码生成失败
-              <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+              {{ tString('app.payment.qrFailed') }}
+              <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
             </div>
             <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" class="qrcode-loading">
-              正在生成二维码...
+              {{ tString('app.payment.qrGenerating') }}
             </div>
           </div>
-          <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+          <p class="qrcode-tip">{{ tString('app.payment.qrScanTip') }}</p>
           <div class="qrcode-fallback">
-            <button @click="openPaymentUrl" class="btn-base btn-large btn-success btn-block">
-              打开支付宝APP
-            </button>
+            <AppButton variant="soft" size="md" block @click="openPaymentUrl">
+              {{ tString('app.payment.openAlipayApp') }}
+            </AppButton>
           </div>
         </div>
         <div class="mobile-qrcode-actions">
-          <button class="qrcode-btn qrcode-btn-secondary qrcode-btn-mobile" @click="showPaymentModal = false">
-            关闭支付
-          </button>
-          <button class="qrcode-btn qrcode-btn-primary qrcode-btn-mobile" @click="checkPaymentStatus">
-            检查支付状态
-          </button>
+          <AppButton variant="secondary" size="md" block @click="showPaymentModal = false">
+            {{ tString('app.payment.closePay') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" block @click="checkPaymentStatus">
+            {{ tString('app.payment.checkStatus') }}
+          </AppButton>
         </div>
       </div>
     </MobileSheet>
@@ -394,9 +401,14 @@ import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Plan, type CouponCheckResponse } from '@/api/client'
 import { shouldUseMobileLayout } from '@/utils/deviceDetection'
 import PurchaseConfirmDialog from '@/components/PurchaseConfirmDialog.vue'
+import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
 import QRCode from 'qrcode'
+
+const { tString } = useGlobalI18n()
 
 const router = useRouter()
 const route = useRoute()
@@ -445,7 +457,7 @@ const availablePeriods = computed(() => {
   if (selectedPlan.value.month_price !== null) {
     periods.push({
       key: 'month',
-      name: '月付',
+      name: tString('app.period.month_price'),
       price: selectedPlan.value.month_price,
       discount: null,
       available: true
@@ -455,7 +467,7 @@ const availablePeriods = computed(() => {
   if (selectedPlan.value.quarter_price !== null) {
     periods.push({
       key: 'quarter',
-      name: '季付',
+      name: tString('app.period.quarter_price'),
       price: selectedPlan.value.quarter_price,
       discount: null,
       available: true
@@ -465,7 +477,7 @@ const availablePeriods = computed(() => {
   if (selectedPlan.value.half_year_price !== null) {
     periods.push({
       key: 'half_year',
-      name: '半年付',
+      name: tString('app.period.half_year_price'),
       price: selectedPlan.value.half_year_price,
       discount: null,
       available: true
@@ -475,7 +487,7 @@ const availablePeriods = computed(() => {
   if (selectedPlan.value.year_price !== null) {
     periods.push({
       key: 'year',
-      name: '年付',
+      name: tString('app.period.year_price'),
       price: selectedPlan.value.year_price,
       discount: null,
       recommended: true,
@@ -486,7 +498,7 @@ const availablePeriods = computed(() => {
   if (selectedPlan.value.two_year_price !== null) {
     periods.push({
       key: 'two_year',
-      name: '两年付',
+      name: tString('app.period.two_year_price'),
       price: selectedPlan.value.two_year_price,
       discount: null,
       available: true
@@ -496,7 +508,7 @@ const availablePeriods = computed(() => {
   if (selectedPlan.value.three_year_price !== null) {
     periods.push({
       key: 'three_year',
-      name: '三年付',
+      name: tString('app.period.three_year_price'),
       price: selectedPlan.value.three_year_price,
       discount: null,
       available: true
@@ -506,7 +518,7 @@ const availablePeriods = computed(() => {
   if (selectedPlan.value.onetime_price !== null) {
     periods.push({
       key: 'onetime',
-      name: '一次性',
+      name: tString('app.period.onetime_price'),
       price: selectedPlan.value.onetime_price,
       discount: null,
       available: true

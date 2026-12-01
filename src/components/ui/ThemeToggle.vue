@@ -60,7 +60,7 @@ import { ref } from 'vue'
 import { Sun, Moon, Monitor, Check } from 'lucide-vue-next'
 import { onClickOutside } from '@vueuse/core'
 import { useGlobalDarkMode, type ColorModeOption } from '@/composables/useDarkMode'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 interface Props {
   variant?: 'default' | 'glass'

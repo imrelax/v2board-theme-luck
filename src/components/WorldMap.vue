@@ -1,9 +1,28 @@
 <template>
   <div class="world-map-container">
     <div class="map-header">
-      <h3 class="map-title">全球节点分布</h3>
+      <div class="map-title-group">
+        <span class="map-title-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M2 12h20" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+        </span>
+        <h3 class="map-title">{{ tString('app.servers.mapTitle') }}</h3>
+      </div>
+      <div class="map-legend">
+        <span class="legend-item">
+          <span class="legend-dot is-online"></span>
+          <span>{{ tString('app.servers.online') }}</span>
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot is-offline"></span>
+          <span>{{ tString('app.servers.offline') }}</span>
+        </span>
+      </div>
     </div>
-    
+
     <div class="world-map" ref="mapContainer">
       <!-- 使用外部SVG世界地图 -->
       <div class="map-container">
@@ -23,14 +42,14 @@
           @touchend="handleTouchEnd"
           @click="handleMapClick">
 
-          <!-- 海洋背景（固定不缩放） -->
-          <rect width="1600" height="800" fill="#e3f2fd"/>
+          <!-- 海洋背景（固定不缩放，支持浅/深色主题） -->
+          <rect width="1600" height="800" class="map-ocean-bg" />
 
           <!-- 可缩放的组 -->
           <g ref="zoomGroup" :transform="transformString">
             <!-- 加载提示 -->
             <text x="800" y="400" text-anchor="middle" fill="#666" font-size="24">
-              正在加载世界地图...
+              {{ tString('app.servers.mapLoading') }}
             </text>
 
             <!-- 这里将通过JavaScript动态加载SVG内容 -->
@@ -60,7 +79,7 @@
                 <path d="M2 12h20"/>
               </svg>
             </div>
-            <span class="tooltip-label">节点数量:</span>
+            <span class="tooltip-label">{{ tString('app.servers.mapNodeCount') }}</span>
             <span class="tooltip-value">{{ tooltip.nodeCount }}</span>
           </div>
           <div class="tooltip-row">
@@ -69,7 +88,7 @@
                 <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
               </svg>
             </div>
-            <span class="tooltip-label">在线状态:</span>
+            <span class="tooltip-label">{{ tString('app.servers.mapOnlineStatus') }}</span>
             <span class="tooltip-value" :class="tooltip.onlineCount === tooltip.nodeCount ? 'status-online' : tooltip.onlineCount === 0 ? 'status-offline' : 'status-partial'">
               {{ tooltip.onlineCount }}/{{ tooltip.nodeCount }}
             </span>
@@ -81,7 +100,7 @@
                 <polyline points="22,4 12,14.01 9,11.01"/>
               </svg>
             </div>
-            <span class="tooltip-label">可用性:</span>
+            <span class="tooltip-label">{{ tString('app.servers.mapAvailability') }}</span>
             <span class="tooltip-value status-online">{{ Math.round((tooltip.onlineCount / tooltip.nodeCount) * 100) }}%</span>
           </div>
         </div>
@@ -93,8 +112,8 @@
                 <circle cx="12" cy="10" r="3"/>
               </svg>
             </div>
-            <span class="tooltip-label">状态:</span>
-            <span class="tooltip-value status-none">暂无节点</span>
+            <span class="tooltip-label">{{ tString('app.servers.mapStatus') }}</span>
+            <span class="tooltip-value status-none">{{ tString('app.servers.mapNoNodes') }}</span>
           </div>
         </div>
       </div>
@@ -105,6 +124,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 interface NodeLocation {
   country: string
@@ -243,49 +265,96 @@ const countryCoordinates: Record<string, { x: number; y: number }> = {
 
 // 移除节点位置计算，改为国家统计
 
+// 常见机房城市与地区别名到中文国家名映射（确保如“圣何塞”在地图上正确归属美国）
+const cityAliasToCountry: Array<{ country: string; keywords: string[]; codes?: string[] }> = [
+  {
+    country: '美国',
+    keywords: [
+      '圣何塞', '圣荷西', '洛杉矶', '硅谷', '西雅图', '纽约', '芝加哥', '达拉斯',
+      '迈阿密', '亚特兰大', '凤凰城', '拉斯维加斯', '旧金山', '弗里蒙特', '阿什本',
+      '俄勒冈', '波特兰', '美西', '美东', 'san jose', 'los angeles', 'silicon valley',
+      'seattle', 'new york', 'chicago', 'dallas', 'miami', 'atlanta', 'phoenix',
+      'las vegas', 'san francisco', 'fremont', 'ashburn', 'oregon', 'portland',
+      'united states', '🇺🇸'
+    ],
+    codes: ['US', 'USA', 'SJC', 'LAX', 'SEA', 'NYC', 'SFO', 'DFW', 'ORD', 'MIA']
+  },
+  { country: '日本', keywords: ['东京', '大阪', '京都', '名古屋', '福冈', '札幌', 'tokyo', 'osaka', 'japan', '🇯🇵'], codes: ['JP', 'NRT', 'TYO', 'KIX'] },
+  { country: '香港', keywords: ['hong kong', 'hongkong', '🇭🇰'], codes: ['HK', 'HKG'] },
+  { country: '新加坡', keywords: ['狮城', 'singapore', '🇸🇬'], codes: ['SG', 'SIN'] },
+  { country: '台湾', keywords: ['台北', '新北', '台中', '高雄', '彰化', 'taipei', 'taiwan', '🇹🇼'], codes: ['TW', 'TPE'] },
+  { country: '韩国', keywords: ['首尔', '釜山', '春川', 'seoul', 'korea', '🇰🇷'], codes: ['KR', 'ICN'] },
+  { country: '英国', keywords: ['伦敦', '曼彻斯特', '爱丁堡', 'london', 'united kingdom', '🇬🇧'], codes: ['UK', 'GB', 'LHR'] },
+  { country: '德国', keywords: ['法兰克福', '柏林', '慕尼黑', '纽伦堡', 'frankfurt', 'berlin', 'germany', '🇩🇪'], codes: ['DE', 'FRA'] },
+  { country: '法国', keywords: ['巴黎', '马赛', 'paris', 'france', '🇫🇷'], codes: ['FR', 'CDG'] },
+  { country: '荷兰', keywords: ['阿姆斯特丹', '鹿特丹', 'amsterdam', 'netherlands', '🇳🇱'], codes: ['NL', 'AMS'] },
+  { country: '加拿大', keywords: ['多伦多', '温哥华', '蒙特利尔', 'toronto', 'vancouver', 'canada', '🇨🇦'], codes: ['CA'] },
+  { country: '澳大利亚', keywords: ['悉尼', '墨尔本', '布里斯班', '珀斯', 'sydney', 'melbourne', 'australia', '🇦🇺'], codes: ['AU', 'SYD'] },
+  { country: '瑞士', keywords: ['苏黎世', '日内瓦', 'zurich', 'switzerland', '🇨🇭'], codes: ['CH'] },
+  { country: '俄罗斯', keywords: ['莫斯科', '圣彼得堡', '伯力', '海参崴', 'moscow', 'russia', '🇷🇺'], codes: ['RU'] },
+  { country: '印度', keywords: ['孟买', '班加罗尔', '新德里', 'mumbai', 'india', '🇮🇳'], codes: ['IN'] },
+  { country: '阿联酋', keywords: ['迪拜', '阿布扎比', 'dubai', 'uae', '🇦🇪'], codes: ['AE'] },
+  { country: '巴西', keywords: ['圣保罗', '里约', 'sao paulo', 'brazil', '🇧🇷'], codes: ['BR'] },
+  { country: '泰国', keywords: ['曼谷', 'bangkok', 'thailand', '🇹🇭'], codes: ['TH'] },
+  { country: '马来西亚', keywords: ['吉隆坡', 'kuala lumpur', 'malaysia', '🇲🇾'], codes: ['MY'] },
+  { country: '越南', keywords: ['胡志明', '河内', 'vietnam', '🇻🇳'], codes: ['VN'] },
+  { country: '菲律宾', keywords: ['马尼拉', 'manila', 'philippines', '🇵🇭'], codes: ['PH'] },
+  { country: '印尼', keywords: ['雅加达', '印度尼西亚', 'jakarta', 'indonesia', '🇮🇩'], codes: ['ID'] },
+  { country: '土耳其', keywords: ['伊斯坦布尔', '安卡拉', 'istanbul', 'turkey', '🇹🇷'], codes: ['TR'] },
+  { country: '意大利', keywords: ['米兰', '罗马', 'milan', 'italy', '🇮🇹'], codes: ['IT'] },
+  { country: '西班牙', keywords: ['马德里', '巴塞罗那', 'madrid', 'spain', '🇪🇸'], codes: ['ES'] },
+  { country: '瑞典', keywords: ['斯德哥尔摩', 'stockholm', 'sweden', '🇸🇪'], codes: ['SE'] },
+  { country: '芬兰', keywords: ['赫尔辛基', 'helsinki', 'finland', '🇫🇮'], codes: ['FI'] },
+  { country: '波兰', keywords: ['华沙', 'warsaw', 'poland', '🇵🇱'], codes: ['PL'] },
+  { country: '爱尔兰', keywords: ['都柏林', 'dublin', 'ireland', '🇮🇪'], codes: ['IE'] }
+]
+
+const resolveServerCountryName = (serverName: string, allCountryNames: string[]): string | null => {
+  for (const countryName of allCountryNames) {
+    if (serverName.includes(countryName)) {
+      return countryName
+    }
+  }
+
+  const lower = serverName.toLowerCase()
+  for (const item of cityAliasToCountry) {
+    if (item.keywords.some(keyword => lower.includes(keyword.toLowerCase()))) {
+      return item.country
+    }
+  }
+
+  const tokens = serverName.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean)
+  for (const item of cityAliasToCountry) {
+    if (!item.codes) continue
+    const matched = item.codes.some(code =>
+      tokens.some(token =>
+        token === code ||
+        (token.startsWith(code) && /^\d+$/.test(token.slice(code.length))) ||
+        (token.endsWith(code) && /^\d+$/.test(token.slice(0, -code.length)))
+      )
+    )
+    if (matched) {
+      return item.country
+    }
+  }
+
+  return null
+}
+
 // 有节点的国家列表
 const activeCountries = computed(() => {
   const countryMap = new Map<string, { online: number; total: number }>()
-
-  // 只使用中文名称匹配，简化逻辑
   const allCountryNames = Object.keys(countryCoordinates)
 
-  // 处理服务器节点匹配
-
   props.servers.forEach(server => {
-    let matched = false
-
-    // 检查服务器名称包含哪个国家名称
-    for (const countryName of allCountryNames) {
-      if (server.name.includes(countryName)) {
-        matched = true
-        // 直接使用匹配到的中文国家名称
-        let chineseCountryName = countryName
-
-        // 只有在countryCoordinates中存在的国家才计数
-        if (countryCoordinates[chineseCountryName]) {
-          const current = countryMap.get(chineseCountryName) || { online: 0, total: 0 }
-          current.total++
-
-          // 检查服务器在线状态
-
-          // 使用统一的在线状态判断逻辑
-          if (isServerOnline(server)) {
-            current.online++
-          }
-
-          countryMap.set(chineseCountryName, current)
-
-          // 节点匹配成功
-
-          break // 找到匹配就停止，避免重复计数
-        }
+    const chineseCountryName = resolveServerCountryName(server.name, allCountryNames)
+    if (chineseCountryName && countryCoordinates[chineseCountryName]) {
+      const current = countryMap.get(chineseCountryName) || { online: 0, total: 0 }
+      current.total++
+      if (isServerOnline(server)) {
+        current.online++
       }
-    }
-
-    // 记录未匹配的服务器
-    if (!matched) {
-      // 静默处理未匹配的服务器
+      countryMap.set(chineseCountryName, current)
     }
   })
 
@@ -701,10 +770,10 @@ const loadWorldMap = async () => {
 
 
 
-        // 设置清晰的默认样式
-        newPath.setAttribute('fill', '#ffffff')
-        newPath.setAttribute('stroke', '#333333')
-        newPath.setAttribute('stroke-width', '0.3')
+        // 样式由 .country CSS 类统一控制，以支持浅/深色主题切换
+        newPath.removeAttribute('fill')
+        newPath.removeAttribute('stroke')
+        newPath.removeAttribute('stroke-width')
         newPath.classList.add('country')
 
         // 添加悬停事件 - 显示节点详情，固定位置不跳动
@@ -1732,10 +1801,10 @@ const addCountryMarker = (countryName: string, x: number, y: number) => {
   const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
   circle.setAttribute('cx', x.toString())
   circle.setAttribute('cy', y.toString())
-  circle.setAttribute('r', '3') // 缩小半径，适应缩放
-  circle.setAttribute('fill', '#28a745')
-  circle.setAttribute('stroke', '#000000')
-  circle.setAttribute('stroke-width', '0.5')
+  circle.setAttribute('r', '3.5')
+  circle.setAttribute('fill', '#298773')
+  circle.setAttribute('stroke', '#ffffff')
+  circle.setAttribute('stroke-width', '1')
   circle.setAttribute('class', 'country-marker')
   circle.setAttribute('data-chinese-name', countryName)
 
@@ -1810,25 +1879,26 @@ const updateCountryStyles = () => {
             const element = foundElement as HTMLElement
             const stats = activeCountries.value.get(chineseCountryName)
 
-            // 设置深绿色背景
-            element.style.fill = '#28a745'
-            element.style.strokeWidth = '0.8px'
+            // 按节点状态应用低饱和三叶草主题配色
+            element.style.strokeWidth = '0.75px'
 
-            // 根据节点状态设置边框颜色
             if (stats) {
               if (stats.online === stats.total) {
-                // 全部在线：蓝色边框
-                element.style.stroke = '#007bff'
+                // 全部在线：三叶草翡翠绿
+                element.style.fill = '#298773'
+                element.style.stroke = '#1f6b5b'
               } else if (stats.online === 0) {
-                // 全部离线：红色边框
-                element.style.stroke = '#dc3545'
+                // 全部离线：柔和珊瑚红
+                element.style.fill = '#e26868'
+                element.style.stroke = '#c54949'
               } else {
-                // 部分在线：黄色边框
-                element.style.stroke = '#ffc107'
+                // 部分在线：柔和琥珀色
+                element.style.fill = '#d99a2b'
+                element.style.stroke = '#b47c18'
               }
             } else {
-              // 默认蓝色边框
-              element.style.stroke = '#007bff'
+              element.style.fill = '#298773'
+              element.style.stroke = '#1f6b5b'
             }
 
             // 直接设置中文名称作为data属性，供悬停使用
@@ -1884,45 +1954,107 @@ watch(() => props.servers, () => {
 
 <style scoped>
 .world-map-container {
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border-radius: 12px 12px 0 0;
-  padding: 20px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  padding: 18px 20px 20px;
   margin-bottom: 0;
-  color: #333;
+  color: #0f172a;
   position: relative;
   overflow: hidden;
   width: 100%;
   max-width: none;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
 }
 
 .map-header {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.map-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-title-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f0f7f5;
+  color: #298773;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.map-title-icon svg {
+  width: 15px;
+  height: 15px;
 }
 
 .map-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 15px;
   font-weight: 600;
-  color: #2c3e50;
+  color: #0f172a;
+  letter-spacing: -0.01em;
 }
 
+.map-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.legend-dot.is-online {
+  background: #298773;
+}
+
+.legend-dot.is-offline {
+  background: #e26868;
+}
 
 .world-map {
   position: relative;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  padding: 10px;
-  backdrop-filter: blur(10px);
+  background: transparent;
+  border-radius: 12px;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  overflow: hidden;
 }
 
 .map-container {
   position: relative;
   width: 100%;
-  height: 600px;
+  height: 340px;
   max-width: none;
+}
+
+.map-ocean-bg {
+  fill: #f1f7f5;
 }
 
 .map-svg {
@@ -1931,6 +2063,7 @@ watch(() => props.servers, () => {
   border: none;
   cursor: grab;
   user-select: none;
+  display: block;
 }
 
 .map-svg:active {
@@ -1954,46 +2087,39 @@ watch(() => props.servers, () => {
 /* SVG国家样式 */
 :global(.country) {
   fill: #ffffff;
-  stroke: #333333;
-  stroke-width: 0.3;
-  transition: all 0.3s ease;
+  stroke: #d2dfdb;
+  stroke-width: 0.6;
+  transition: fill 0.25s ease, stroke 0.25s ease;
   cursor: pointer;
 }
 
-/* 完全禁用悬停效果 */
 :global(.country.has-nodes) {
-  stroke-width: 0.5;
+  stroke-width: 0.75;
 }
 
 :global(.country.online) {
-  fill: #28a745;
-  stroke: #007bff;
-  stroke-width: 0.8;
+  fill: #298773;
+  stroke: #1f6b5b;
+  stroke-width: 0.75;
 }
-
-
 
 :global(.country.offline) {
-  fill: #28a745;
-  stroke: #dc3545;
-  stroke-width: 0.8;
+  fill: #e26868;
+  stroke: #c54949;
+  stroke-width: 0.75;
 }
-
-
 
 :global(.country.partial) {
-  fill: #28a745;
-  stroke: #ffc107;
-  stroke-width: 0.8;
+  fill: #d99a2b;
+  stroke: #b47c18;
+  stroke-width: 0.75;
 }
-
-
 
 /* 移动端适配样式 */
 @media (max-width: 768px) {
   .world-map-container {
-    padding: 16px 12px;
-    border-radius: 8px 8px 0 0;
+    padding: 14px;
+    border-radius: 14px;
     /* 启用触摸操作 */
     touch-action: none;
     -webkit-touch-callout: none;
@@ -2002,21 +2128,21 @@ watch(() => props.servers, () => {
   }
 
   .map-title {
-    font-size: 18px;
-    margin-bottom: 8px;
+    font-size: 14.5px;
+    margin-bottom: 0;
   }
 
   .map-header {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .world-map {
-    padding: 8px;
+    padding: 0;
   }
 
   .map-container {
-    height: 300px; /* 移动端降低高度，为表格留出空间 */
-    max-height: 40vh; /* 限制最大高度为视口的40% */
+    height: 220px;
+    max-height: 34vh;
   }
 
   .map-svg {

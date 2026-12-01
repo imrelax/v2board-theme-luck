@@ -3,66 +3,73 @@
     <!-- 主要内容 -->
     <div class="content">
       <div class="content-wrapper">
-        <!-- 套餐类型筛选 -->
-        <div v-if="allPlans.length > 0" class="plan-type-filter">
-          <div class="plan-type-tabs">
-            <button
-              class="plan-type-button"
-              :class="{ 'plan-type-active': planType === 'regular' }"
-              @click="setPlanType('regular')"
-            >
-              <span class="plan-type-label">常规套餐</span>
-              <span class="plan-type-badge">{{ regularPlans.length }}</span>
-            </button>
-            <button
-              class="plan-type-button"
-              :class="{ 'plan-type-active': planType === 'onetime' }"
-              @click="setPlanType('onetime')"
-            >
-              <span class="plan-type-label">不限时套餐</span>
-              <span class="plan-type-badge">{{ onetimePlans.length }}</span>
-            </button>
-          </div>
-        </div>
-
-
-
         <!-- 加载状态 -->
         <div v-if="loading" class="loading-state">
           <n-spin size="large">
-            <template #description>加载套餐列表中...</template>
+            <template #description>{{ tString('app.plans.loadingList') }}</template>
           </n-spin>
         </div>
 
-        <!-- 套餐列表 -->
-        <div v-else-if="plans.length > 0" class="plans-grid">
-          <div v-for="plan in plans" :key="plan.id" class="plan-card-wrapper">
-            <div class="plan-card" :class="{ 'current-plan': isCurrentPlan(plan) }">
-              <!-- 当前套餐角标 -->
-              <div v-if="isCurrentPlan(plan)" class="current-plan-corner">
-                <div class="corner-triangle"></div>
-                <div class="corner-icon">
-                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-              </div>
+        <!-- 加载完成后筛选栏与套餐列表同帧整体出现 -->
+        <template v-else>
+          <!-- 套餐类型筛选 -->
+          <div v-if="allPlans.length > 0" class="plan-type-filter">
+            <div class="plan-type-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="planType === 'all'"
+                class="plan-type-button"
+                :class="{ 'plan-type-active': planType === 'all' }"
+                @click="setPlanType('all')"
+              >
+                <span class="plan-type-label">{{ tString('app.plans.allTab') }}</span>
+                <span class="plan-type-badge">{{ allPlans.length }}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="planType === 'regular'"
+                class="plan-type-button"
+                :class="{ 'plan-type-active': planType === 'regular' }"
+                @click="setPlanType('regular')"
+              >
+                <span class="plan-type-label">{{ tString('app.plans.regularTab') }}</span>
+                <span class="plan-type-badge">{{ regularPlans.length }}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="planType === 'onetime'"
+                class="plan-type-button"
+                :class="{ 'plan-type-active': planType === 'onetime' }"
+                @click="setPlanType('onetime')"
+              >
+                <span class="plan-type-label">{{ tString('app.plans.onetimeTab') }}</span>
+                <span class="plan-type-badge">{{ onetimePlans.length }}</span>
+              </button>
+            </div>
+          </div>
 
+          <!-- 套餐列表 -->
+          <div v-if="plans.length > 0" class="plans-grid">
+          <div v-for="plan in plans" :key="plan.id" class="plan-card-wrapper">
+            <div class="plan-card">
               <!-- 套餐头部 -->
-              <div class="plan-header" :class="{ 'has-badge': isCurrentPlan(plan) }">
+              <div class="plan-header">
                 <div class="plan-title-section">
                   <h3 class="plan-name">{{ plan.name }}</h3>
                   <div class="plan-badges">
-                    <div class="plan-traffic-badge" :class="`traffic-${getTrafficColorClass(plan.transfer_enable)}`">
+                    <div class="plan-traffic-badge">
                       {{ formatTraffic(plan.transfer_enable) }}
                     </div>
                     <!-- 已售罄标签 -->
                     <div v-if="isSoldOut(plan)" class="plan-status-badge sold-out">
-                      已售罄
+                      {{ tString('app.plans.soldOut') }}
                     </div>
                     <!-- 即将售罄标签 -->
                     <div v-else-if="isAlmostSoldOut(plan)" class="plan-status-badge almost-sold-out">
-                      即将售罄
+                      {{ tString('app.plans.lowStock') }}
                     </div>
                   </div>
                 </div>
@@ -76,36 +83,31 @@
                 </div>
               </div>
 
-              <!-- 特性展示区域 -->
+              <!-- 规格参数条 -->
               <div class="plan-features">
-                <div class="feature-row">
-                  <div class="feature-item">
-                    <div class="feature-icon-wrapper device-icon">
-                      <svg class="feature-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M275.70176 865.42336h472.58112v74.27584H275.70176zM933.9904 779.92448H97.50016c-49.63328 0-90.01472-40.37632-90.01472-90.01472V164.20864c0-49.63328 40.37632-90.0096 90.01472-90.0096H933.9904c49.63328 0 90.0096 40.37632 90.0096 90.0096v525.70624c0 49.63328-40.37632 90.0096-90.0096 90.0096zM97.50016 134.20032a30.04416 30.04416 0 0 0-30.0032 30.0032v525.70624a30.04416 30.04416 0 0 0 30.0032 30.0032H933.9904a30.04416 30.04416 0 0 0 30.0032-30.0032V164.20864a30.04416 30.04416 0 0 0-30.0032-30.0032H97.50016v-0.00512z" fill="currentColor"/>
-                        <path d="M386.81088 754.04288h250.35776v115.46624H386.81088v-115.46624z" fill="currentColor"/>
-                        <path d="M430.81216 619.8016a23.55712 23.55712 0 0 1-16.68608-6.91712L245.71392 444.47232a23.59296 23.59296 0 1 1 33.3568-33.3824l0.01536 0.01536 151.72096 151.72608 321.60256-321.60256a23.59296 23.59296 0 0 1 33.36704 0 23.58784 23.58784 0 0 1 0.01024 33.36192l-0.01024 0.01024-338.2784 338.28352a23.58784 23.58784 0 0 1-16.68608 6.91712z" fill="currentColor"/>
+                <div class="plan-specs-strip">
+                  <div class="plan-spec-cell">
+                    <div class="plan-spec-meta">
+                      <svg class="plan-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="3" width="20" height="14" rx="2" />
+                        <path d="M8 21h8M12 17v4" />
                       </svg>
+                      <span class="plan-spec-label">{{ tString('app.plans.deviceCount') }}</span>
                     </div>
-                    <div class="feature-info">
-                      <div class="feature-label">设备数量</div>
-                      <div class="feature-value" :class="`device-${getDeviceColorClass(plan.device_limit)}`">
-                        {{ plan.device_limit || '无限制' }}
-                      </div>
+                    <div class="plan-spec-value" :class="{ 'is-accent': !plan.device_limit }">
+                      {{ plan.device_limit || tString('app.common.unlimited') }}
                     </div>
                   </div>
 
-                  <div class="feature-item">
-                    <div class="feature-icon-wrapper speed-icon">
-                      <svg class="feature-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M403.499 602.453H243.243a29.696 29.696 0 0 1-27.904-40.192L371.37 155.392A42.667 42.667 0 0 1 411.22 128h260.011c21.205 0 35.67 21.333 27.69 40.832L606.166 394.88H780.8c25.685 0 39.381 30.037 22.443 49.195L375.168 928.427c-20.821 23.552-59.392 3.114-51.328-27.136l79.659-298.838z" fill="currentColor"/>
+                  <div class="plan-spec-cell">
+                    <div class="plan-spec-meta">
+                      <svg class="plan-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
                       </svg>
+                      <span class="plan-spec-label">{{ tString('app.plans.networkSpeed') }}</span>
                     </div>
-                    <div class="feature-info">
-                      <div class="feature-label">网络速度</div>
-                      <div class="feature-value" :class="`speed-${getSpeedColorClass(plan.speed_limit)}`">
-                        {{ plan.speed_limit ? formatSpeed(plan.speed_limit) : '无限速' }}
-                      </div>
+                    <div class="plan-spec-value" :class="{ 'is-accent': !plan.speed_limit }">
+                      {{ plan.speed_limit ? formatSpeed(plan.speed_limit) : tString('app.common.noSpeedLimit') }}
                     </div>
                   </div>
                 </div>
@@ -113,13 +115,15 @@
 
               <!-- 套餐介绍 -->
               <div v-if="plan.content" class="plan-description">
-                <div class="description-content" v-html="plan.content"></div>
+                <PlanContentRenderer class="description-content" :content="plan.content" framed />
               </div>
 
               <!-- 购买按钮 -->
               <div class="plan-action">
-                <button
-                  class="purchase-button"
+                <AppButton
+                  variant="primary"
+                  size="lg"
+                  block
                   :class="{
                     'current-plan-button': isCurrentPlan(plan),
                     'disabled-button': planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase,
@@ -128,22 +132,23 @@
                   @click="goToPurchasePage(plan)"
                   :disabled="!hasAnyPrice(plan) || (isCurrentPlan(plan) && !plan.renew) || (planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase) || isSoldOut(plan)"
                 >
-                  <span v-if="isSoldOut(plan)">已售罄</span>
-                  <span v-else-if="isCurrentPlan(plan) && plan.renew">续费套餐</span>
-                  <span v-else-if="isCurrentPlan(plan)">当前套餐</span>
-                  <span v-else-if="planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase">已拥有该套餐</span>
-                  <span v-else-if="planPurchaseStatus[plan.id] && planPurchaseStatus[plan.id].hasActivePlan">重新购买</span>
-                  <span v-else>立即购买</span>
-                </button>
+                  <span v-if="isSoldOut(plan)">{{ tString('app.plans.soldOut') }}</span>
+                  <span v-else-if="isCurrentPlan(plan) && plan.renew">{{ tString('app.plans.renewPlan') }}</span>
+                  <span v-else-if="isCurrentPlan(plan)">{{ tString('app.plans.currentPlan') }}</span>
+                  <span v-else-if="planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase">{{ tString('app.plans.alreadyOwned') }}</span>
+                  <span v-else-if="planPurchaseStatus[plan.id] && planPurchaseStatus[plan.id].hasActivePlan">{{ tString('app.plans.repurchase') }}</span>
+                  <span v-else>{{ tString('app.plans.buyNow') }}</span>
+                </AppButton>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 空状态 -->
-        <div v-else class="empty-state">
-          <n-empty description="暂无可用套餐" />
-        </div>
+          <!-- 空状态 -->
+          <div v-else class="empty-state">
+            <n-empty :description="tString('app.plans.empty')" />
+          </div>
+        </template>
       </div>
     </div>
 
@@ -158,18 +163,36 @@
 
 
 
+    <!-- 套餐购买弹窗（桌面端模态框 / 移动端抽屉） -->
+    <PlanPurchaseModal
+      :show="showPurchaseModal"
+      :plan="activePurchasePlan"
+      :loading="creatingOrder"
+      :is-mobile="shouldUseMobileLayout()"
+      :is-renew="Boolean(activePurchasePlan && isCurrentPlan(activePurchasePlan))"
+      @update:show="showPurchaseModal = $event"
+      @close="showPurchaseModal = false"
+      @confirm="handlePurchaseConfirm"
+    />
+
     <!-- 支付方式选择模态框 - 桌面端 -->
     <DesktopModal
       v-if="showPaymentMethodModal && !shouldUseMobileLayout()"
       :show="true"
-      title="选择支付方式"
-      max-width="480px"
+      :title="tString('app.payment.selectMethod')"
+      :show-close-button="true"
+      width="500px"
+      max-width="calc(100vw - 32px)"
       @update:show="showPaymentMethodModal = false"
       @close="showPaymentMethodModal = false"
     >
+      <div v-if="paymentAmount > 0" class="payment-amount-banner">
+        <span class="payment-amount-label">{{ tString('app.purchase.actualAmount') }}</span>
+        <span class="payment-amount-value">¥{{ formatMoney(paymentAmount) }}</span>
+      </div>
       <div class="payment-methods-list">
         <div v-if="paymentMethods.length === 0" class="no-payment-methods">
-          <p>暂无可用的支付方式</p>
+          <p>{{ tString('app.payment.noMethods') }}</p>
         </div>
         <div
           v-for="method in paymentMethods"
@@ -178,7 +201,14 @@
           @click="selectPaymentMethod(method)"
         >
           <div class="method-icon">
-            <svg v-if="method.name.includes('支付宝')" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <img
+              v-if="method.icon && !failedPaymentIcons[method.id]"
+              :src="method.icon"
+              :alt="method.name"
+              class="method-icon-img"
+              @error="handlePaymentIconError(method.id)"
+            />
+            <svg v-else-if="method.name.includes('支付宝')" width="24" height="24" viewBox="0 0 24 24" fill="none">
               <rect x="2" y="4" width="20" height="16" rx="2" fill="#1677FF"/>
               <path d="M8 12h8M8 8h8M8 16h4" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
@@ -193,7 +223,14 @@
           </div>
           <div class="method-info">
             <div class="method-name">{{ method.name }}</div>
-            <div class="method-desc">{{ method.description || '快速安全的支付方式' }}</div>
+            <div class="method-desc">
+              <template v-if="method.handling_fee_fixed || method.handling_fee_percent">
+                <span v-if="method.handling_fee_fixed">{{ tString('app.payment.feeFixed', { amount: formatMoney(method.handling_fee_fixed) }) }}</span>
+                <span v-if="method.handling_fee_fixed && method.handling_fee_percent"> · </span>
+                <span v-if="method.handling_fee_percent">{{ tString('app.payment.feePercent', { percent: method.handling_fee_percent }) }}</span>
+              </template>
+              <template v-else>{{ method.description || tString('app.payment.fastMethodDesc') }}</template>
+            </div>
           </div>
           <div class="method-arrow">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -205,9 +242,9 @@
 
       <template #footer>
         <div class="modal-actions">
-          <button class="btn-base btn-large btn-danger" @click="showPaymentMethodModal = false">
-            取消支付
-          </button>
+          <AppButton variant="secondary" size="md" @click="showPaymentMethodModal = false">
+            {{ tString('app.payment.cancelPay') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -216,7 +253,7 @@
     <MobileSheet
       v-if="showPaymentMethodModal && shouldUseMobileLayout()"
       :show="true"
-      title="选择支付方式"
+      :title="tString('app.payment.selectMethod')"
       @update:show="showPaymentMethodModal = false"
       @close="showPaymentMethodModal = false"
     >
@@ -228,7 +265,14 @@
           @click="selectPaymentMethod(method)"
         >
           <div class="mobile-method-icon">
-            <svg v-if="method.name.includes('支付宝')" width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <img
+              v-if="method.icon && !failedPaymentIcons[method.id]"
+              :src="method.icon"
+              :alt="method.name"
+              class="mobile-method-icon-img"
+              @error="handlePaymentIconError(method.id)"
+            />
+            <svg v-else-if="method.name.includes('支付宝')" width="32" height="32" viewBox="0 0 24 24" fill="none">
               <rect x="2" y="4" width="20" height="16" rx="2" fill="#1677FF"/>
               <path d="M8 12h8M8 8h8M8 16h4" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
@@ -243,7 +287,14 @@
           </div>
           <div class="mobile-method-info">
             <div class="mobile-method-name">{{ method.name }}</div>
-            <div class="mobile-method-desc">{{ method.description || '快速安全的支付方式' }}</div>
+            <div class="mobile-method-desc">
+              <template v-if="method.handling_fee_fixed || method.handling_fee_percent">
+                <span v-if="method.handling_fee_fixed">{{ tString('app.payment.feeFixed', { amount: formatMoney(method.handling_fee_fixed) }) }}</span>
+                <span v-if="method.handling_fee_fixed && method.handling_fee_percent"> · </span>
+                <span v-if="method.handling_fee_percent">{{ tString('app.payment.feePercent', { percent: method.handling_fee_percent }) }}</span>
+              </template>
+              <template v-else>{{ method.description || tString('app.payment.fastMethodDesc') }}</template>
+            </div>
           </div>
           <div class="mobile-method-check">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -258,54 +309,56 @@
     <DesktopModal
       v-if="showPurchaseWarningModal && !shouldUseMobileLayout()"
       :show="true"
-      title="购买套餐提醒"
-      max-width="520px"
+      :title="tString('app.plans.warningModalTitle')"
+      :show-close-button="true"
+      width="540px"
+      max-width="calc(100vw - 32px)"
       @update:show="showPurchaseWarningModal = false"
       @close="showPurchaseWarningModal = false"
     >
       <div class="purchase-warning-content">
         <PlanNotice
           type="warning"
-          title="重要提醒"
+          :title="tString('app.plans.warningNoticeTitle')"
           :bordered="false"
         >
           <div class="warning-text">
-            <p>购买其他套餐将会<strong>重置您当前的流量使用情况</strong>，并立即生效新的套餐配置：</p>
+            <p>{{ tString('app.plans.warningLeadPrefix') }}<strong>{{ tString('app.plans.warningLeadStrong') }}</strong>{{ tString('app.plans.warningLeadSuffix') }}</p>
             <ul class="warning-list">
-              <li>当前未使用的流量将会被清零</li>
-              <li>新套餐的流量配额将立即生效</li>
-              <li>设备限制和速度限制将按新套餐执行</li>
-              <li>如果是降级套餐，请确认您的使用需求</li>
+              <li>{{ tString('app.plans.warningItem1') }}</li>
+              <li>{{ tString('app.plans.warningItem2') }}</li>
+              <li>{{ tString('app.plans.warningItem3') }}</li>
+              <li>{{ tString('app.plans.warningItem4') }}</li>
             </ul>
-            <p class="warning-tip">建议在月初或流量即将用完时购买新套餐，以避免浪费。</p>
+            <p class="warning-tip">{{ tString('app.plans.warningTip') }}</p>
           </div>
         </PlanNotice>
 
         <!-- 套餐对比信息 -->
         <div v-if="currentPlanInfo && pendingPurchase" class="plan-comparison">
-          <h4>套餐对比</h4>
+          <h4>{{ tString('app.plans.planComparison') }}</h4>
           <div class="comparison-container">
             <!-- 当前套餐 -->
             <div class="plan-column current">
               <div class="column-header">
-                <span class="column-title">当前套餐</span>
+                <span class="column-title">{{ tString('app.plans.currentPlan') }}</span>
                 <span class="status-badge current">
                   <svg class="status-icon" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                   </svg>
-                  使用中
+                  {{ tString('app.plans.inUse') }}
                 </span>
               </div>
               <div class="plan-info">
                 <div class="plan-name">{{ currentPlanInfo.name }}</div>
                 <div class="plan-specs">
                   <div class="spec-item">
-                    <span class="spec-label">流量</span>
+                    <span class="spec-label">{{ tString('app.plans.traffic') }}</span>
                     <span class="spec-value">{{ formatTraffic(currentPlanInfo.transfer_enable) }}</span>
                   </div>
                   <div class="spec-item">
-                    <span class="spec-label">设备</span>
-                    <span class="spec-value">{{ currentPlanInfo.device_limit || '无限制' }}台</span>
+                    <span class="spec-label">{{ tString('app.plans.device') }}</span>
+                    <span class="spec-value">{{ currentPlanInfo.device_limit ? `${currentPlanInfo.device_limit} ${tString('app.common.devicesUnit')}` : tString('app.common.unlimited') }}</span>
                   </div>
                 </div>
               </div>
@@ -316,33 +369,33 @@
               <svg class="arrow-icon" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
               </svg>
-              <div class="arrow-text">切换到</div>
+              <div class="arrow-text">{{ tString('app.plans.switchTo') }}</div>
             </div>
 
             <!-- 新套餐 -->
             <div class="plan-column new">
               <div class="column-header">
-                <span class="column-title">新套餐</span>
+                <span class="column-title">{{ tString('app.plans.newPlan') }}</span>
                 <span class="status-badge new">
                   <svg class="status-icon" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
                   </svg>
-                  即将购买
+                  {{ tString('app.plans.aboutToBuy') }}
                 </span>
               </div>
               <div class="plan-info">
                 <div class="plan-name">{{ pendingPurchase.plan.name }}</div>
                 <div class="plan-specs">
                   <div class="spec-item">
-                    <span class="spec-label">流量</span>
+                    <span class="spec-label">{{ tString('app.plans.traffic') }}</span>
                     <span class="spec-value">{{ formatTraffic(pendingPurchase.plan.transfer_enable) }}</span>
                   </div>
                   <div class="spec-item">
-                    <span class="spec-label">设备</span>
-                    <span class="spec-value">{{ pendingPurchase.plan.device_limit || '无限制' }}台</span>
+                    <span class="spec-label">{{ tString('app.plans.device') }}</span>
+                    <span class="spec-value">{{ pendingPurchase.plan.device_limit ? `${pendingPurchase.plan.device_limit} ${tString('app.common.devicesUnit')}` : tString('app.common.unlimited') }}</span>
                   </div>
                   <div class="spec-item">
-                    <span class="spec-label">价格</span>
+                    <span class="spec-label">{{ tString('app.plans.price') }}</span>
                     <span class="spec-value price">¥{{ formatMoney(pendingPurchase.originalPrice) }}</span>
                   </div>
                 </div>
@@ -354,12 +407,12 @@
 
       <template #footer>
         <div class="modal-actions">
-          <button class="btn-base btn-large btn-danger" @click="cancelPurchaseWarning">
-            取消购买
-          </button>
-          <button class="btn-base btn-large btn-primary" @click="confirmPurchaseWarning">
-            确认购买
-          </button>
+          <AppButton variant="secondary" size="md" @click="cancelPurchaseWarning">
+            {{ tString('app.plans.cancelPurchase') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" @click="confirmPurchaseWarning">
+            {{ tString('app.plans.confirmPurchase') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -372,35 +425,35 @@
     >
       <div style="background: white; border-radius: 16px; max-width: 400px; width: 90%; max-height: 80vh; overflow-y: auto;" @click.stop>
         <div style="padding: 20px 24px 16px; border-bottom: 1px solid #f0f0f0;">
-          <h3 style="margin: 0; font-size: 18px; font-weight: 600;">购买套餐提醒</h3>
+          <h3 style="margin: 0; font-size: 18px; font-weight: 600;">{{ tString('app.plans.warningModalTitle') }}</h3>
         </div>
         <div style="padding: 24px;">
           <div class="mobile-warning-content">
         <PlanNotice
           type="warning"
-          title="重要提醒"
+          :title="tString('app.plans.warningNoticeTitle')"
           :bordered="false"
         >
           <div class="warning-text">
-            <p>购买其他套餐将会<strong>重置您当前的流量使用情况</strong>，并立即生效新的套餐配置：</p>
+            <p>{{ tString('app.plans.warningLeadPrefix') }}<strong>{{ tString('app.plans.warningLeadStrong') }}</strong>{{ tString('app.plans.warningLeadSuffix') }}</p>
             <ul class="warning-list">
-              <li>当前未使用的流量将会被清零</li>
-              <li>新套餐的流量配额将立即生效</li>
-              <li>设备限制和速度限制将按新套餐执行</li>
-              <li>如果是降级套餐，请确认您的使用需求</li>
+              <li>{{ tString('app.plans.warningItem1') }}</li>
+              <li>{{ tString('app.plans.warningItem2') }}</li>
+              <li>{{ tString('app.plans.warningItem3') }}</li>
+              <li>{{ tString('app.plans.warningItem4') }}</li>
             </ul>
-            <p class="warning-tip">建议在月初或流量即将用完时购买新套餐，以避免浪费。</p>
+            <p class="warning-tip">{{ tString('app.plans.warningTip') }}</p>
           </div>
         </PlanNotice>
 
         <!-- 套餐对比信息 - 移动端 -->
         <div v-if="currentPlanInfo && pendingPurchase" class="plan-comparison mobile">
-          <h4>套餐对比</h4>
+          <h4>{{ tString('app.plans.planComparison') }}</h4>
           <div class="comparison-container mobile">
             <!-- 当前套餐 -->
             <div class="plan-column current">
               <div class="column-header">
-                <span class="column-title">当前套餐</span>
+                <span class="column-title">{{ tString('app.plans.currentPlan') }}</span>
                 <span class="status-badge current">
                   <svg class="status-icon" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
@@ -411,7 +464,7 @@
                 <div class="plan-name">{{ currentPlanInfo.name }}</div>
                 <div class="plan-specs">
                   <span class="spec-item">{{ formatTraffic(currentPlanInfo.transfer_enable) }}</span>
-                  <span class="spec-item">{{ currentPlanInfo.device_limit || '无限制' }}台</span>
+                  <span class="spec-item">{{ currentPlanInfo.device_limit ? `${currentPlanInfo.device_limit} ${tString('app.common.devicesUnit')}` : tString('app.common.unlimited') }}</span>
                 </div>
               </div>
             </div>
@@ -426,7 +479,7 @@
             <!-- 新套餐 -->
             <div class="plan-column new">
               <div class="column-header">
-                <span class="column-title">新套餐</span>
+                <span class="column-title">{{ tString('app.plans.newPlan') }}</span>
                 <span class="status-badge new">
                   <svg class="status-icon" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
@@ -437,7 +490,7 @@
                 <div class="plan-name">{{ pendingPurchase.plan.name }}</div>
                 <div class="plan-specs">
                   <span class="spec-item">{{ formatTraffic(pendingPurchase.plan.transfer_enable) }}</span>
-                  <span class="spec-item">{{ pendingPurchase.plan.device_limit || '无限制' }}台</span>
+                  <span class="spec-item">{{ pendingPurchase.plan.device_limit ? `${pendingPurchase.plan.device_limit} ${tString('app.common.devicesUnit')}` : tString('app.common.unlimited') }}</span>
                   <span class="spec-item price">¥{{ formatMoney(pendingPurchase.originalPrice) }}</span>
                 </div>
               </div>
@@ -446,12 +499,12 @@
         </div>
 
         <div class="mobile-actions">
-          <button class="btn-base btn-large btn-danger btn-block" @click="cancelPurchaseWarning">
-            取消购买
-          </button>
-          <button class="btn-base btn-large btn-primary btn-block" @click="confirmPurchaseWarning">
-            确认购买
-          </button>
+          <AppButton variant="secondary" size="md" block @click="cancelPurchaseWarning">
+            {{ tString('app.plans.cancelPurchase') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" block @click="confirmPurchaseWarning">
+            {{ tString('app.plans.confirmPurchase') }}
+          </AppButton>
         </div>
           </div>
         </div>
@@ -462,18 +515,20 @@
     <DesktopModal
       v-if="showPaymentModal && !shouldUseMobileLayout()"
       :show="true"
-      title="扫码支付"
-      max-width="400px"
+      :title="tString('app.payment.scanPayTitle')"
+      :show-close-button="true"
+      width="440px"
+      max-width="calc(100vw - 32px)"
       @update:show="showPaymentModal = false"
       @close="showPaymentModal = false"
     >
       <div class="payment-info">
         <div class="payment-amount">
-          <span class="amount-label">支付金额</span>
+          <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
           <span class="amount-value">¥{{ formatPrice(paymentAmount) }}</span>
         </div>
         <div class="payment-order">
-          <span class="order-label">订单号</span>
+          <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
           <span class="order-value">{{ paymentTradeNo }}</span>
         </div>
       </div>
@@ -482,27 +537,27 @@
           <img
             v-if="qrCodeImageUrl"
             :src="qrCodeImageUrl"
-            alt="支付二维码"
+            :alt="tString('app.payment.qrAlt')"
             class="qrcode-image"
             @error="handleQrCodeError"
           />
           <div v-if="!paymentQrCode" class="qrcode-error">
-            二维码URL为空
+            {{ tString('app.payment.qrEmpty') }}
           </div>
           <div v-if="qrCodeError" class="qrcode-error">
-            二维码生成失败
-            <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+            {{ tString('app.payment.qrFailed') }}
+            <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
           </div>
           <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" class="qrcode-loading">
-            正在生成二维码...
+            {{ tString('app.payment.qrGenerating') }}
           </div>
         </div>
-        <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+        <p class="qrcode-tip">{{ tString('app.payment.qrScanTip') }}</p>
         <div class="qrcode-fallback">
-          <p class="fallback-text">如果二维码无法显示，请点击下方链接：</p>
-          <button @click="openPaymentUrl" class="btn-base btn-medium btn-primary">
-            打开支付链接
-          </button>
+          <p class="fallback-text">{{ tString('app.payment.qrFallbackTip') }}</p>
+          <AppButton variant="soft" size="sm" @click="openPaymentUrl">
+            {{ tString('app.payment.openPayLink') }}
+          </AppButton>
         </div>
       </div>
       <div class="payment-status">
@@ -513,18 +568,18 @@
               <animate attributeName="stroke-dashoffset" dur="2s" values="0;-15.708;-31.416" repeatCount="indefinite"/>
             </circle>
           </svg>
-          <span>等待支付中...</span>
+          <span>{{ tString('app.payment.waitingPay') }}</span>
         </div>
       </div>
 
       <template #footer>
         <div class="modal-actions">
-          <button class="btn-base btn-large btn-danger" @click="showPaymentModal = false">
-            取消支付
-          </button>
-          <button class="btn-base btn-large btn-primary" @click="checkPaymentStatus">
-            检查支付状态
-          </button>
+          <AppButton variant="secondary" size="md" @click="showPaymentModal = false">
+            {{ tString('app.payment.cancelPay') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" @click="checkPaymentStatus">
+            {{ tString('app.payment.checkStatus') }}
+          </AppButton>
         </div>
       </template>
     </DesktopModal>
@@ -533,18 +588,18 @@
     <MobileSheet
       v-if="showPaymentModal && shouldUseMobileLayout()"
       :show="true"
-      title="扫码支付"
+      :title="tString('app.payment.scanPayTitle')"
       @update:show="showPaymentModal = false"
       @close="showPaymentModal = false"
     >
       <div class="mobile-qrcode-content">
         <div class="payment-info">
           <div class="payment-amount">
-            <span class="amount-label">支付金额</span>
+            <span class="amount-label">{{ tString('app.payment.payAmount') }}</span>
             <span class="amount-value">¥{{ formatPrice(paymentAmount) }}</span>
           </div>
           <div class="payment-order">
-            <span class="order-label">订单号</span>
+            <span class="order-label">{{ tString('app.payment.orderNo') }}</span>
             <span class="order-value">{{ paymentTradeNo }}</span>
           </div>
         </div>
@@ -553,35 +608,35 @@
             <img
               v-if="qrCodeImageUrl"
               :src="qrCodeImageUrl"
-              alt="支付二维码"
+              :alt="tString('app.payment.qrAlt')"
               class="qrcode-image"
               @error="handleQrCodeError"
             />
             <div v-if="!paymentQrCode" class="qrcode-error">
-              二维码URL为空
+              {{ tString('app.payment.qrEmpty') }}
             </div>
             <div v-if="qrCodeError" class="qrcode-error">
-              二维码生成失败
-              <button @click="retryQrCode" class="btn-base btn-small btn-warning">重试</button>
+              {{ tString('app.payment.qrFailed') }}
+              <AppButton variant="warning" size="sm" @click="retryQrCode">{{ tString('app.common.retry') }}</AppButton>
             </div>
             <div v-if="paymentQrCode && !qrCodeImageUrl && !qrCodeError" class="qrcode-loading">
-              正在生成二维码...
+              {{ tString('app.payment.qrGenerating') }}
             </div>
           </div>
-          <p class="qrcode-tip">请使用支付宝扫描上方二维码完成支付</p>
+          <p class="qrcode-tip">{{ tString('app.payment.qrScanTip') }}</p>
           <div class="qrcode-fallback">
-            <button @click="openPaymentUrl" class="btn-base btn-large btn-primary btn-block">
-              打开支付宝APP
-            </button>
+            <AppButton variant="soft" size="md" block @click="openPaymentUrl">
+              {{ tString('app.payment.openAlipayApp') }}
+            </AppButton>
           </div>
         </div>
         <div class="mobile-actions">
-          <button class="btn-base btn-large btn-danger btn-block" @click="showPaymentModal = false">
-            取消支付
-          </button>
-          <button class="btn-base btn-large btn-primary btn-block" @click="checkPaymentStatus">
-            检查支付状态
-          </button>
+          <AppButton variant="secondary" size="md" block @click="showPaymentModal = false">
+            {{ tString('app.payment.cancelPay') }}
+          </AppButton>
+          <AppButton variant="primary" size="md" block @click="checkPaymentStatus">
+            {{ tString('app.payment.checkStatus') }}
+          </AppButton>
         </div>
       </div>
     </MobileSheet>
@@ -594,21 +649,30 @@ import { useRouter } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import PlanNotice from '@/components/PlanNotice.vue'
+import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
+import PlanPurchaseModal, { type PlanPurchaseSubmitPayload } from '@/components/PlanPurchaseModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
 import { apiClient, type Plan } from '@/api/client'
 import QRCode from 'qrcode'
+
+const { tString } = useGlobalI18n()
 
 const router = useRouter()
 const message = useMessage()
 const authStore = useAuthStore()
 
 // 状态
-const loading = ref(false)
+const loading = ref(true)
 const allPlans = ref<Plan[]>([])
-const planType = ref<'regular' | 'onetime'>('regular')
+const planType = ref<'all' | 'regular' | 'onetime'>('all')
 const showPurchaseWarningModal = ref(false)
 const pendingPurchase = ref<any>(null)
+const showPurchaseModal = ref(false)
+const activePurchasePlan = ref<Plan | null>(null)
+const creatingOrder = ref(false)
 
 // 套餐购买状态
 const planPurchaseStatus = ref<Record<number, {
@@ -652,12 +716,16 @@ const checkingPurchaseStatus = ref(false)
 
 
 // 计算属性 - 筛选不同类型的套餐（完全按照V2Board原版逻辑）
+const isRegularPlan = (plan: Plan) =>
+  plan.month_price !== null ||
+  plan.quarter_price !== null ||
+  plan.half_year_price !== null ||
+  plan.year_price !== null ||
+  plan.two_year_price !== null ||
+  plan.three_year_price !== null
+
 const regularPlans = computed(() => {
-  return allPlans.value.filter(plan => {
-    // 按周期套餐：有任何周期性价格字段不为null的套餐（包括0值）
-    return plan.month_price !== null || plan.quarter_price !== null || plan.half_year_price !== null ||
-           plan.year_price !== null || plan.two_year_price !== null || plan.three_year_price !== null
-  })
+  return allPlans.value.filter(isRegularPlan)
 })
 
 const onetimePlans = computed(() => {
@@ -668,6 +736,10 @@ const onetimePlans = computed(() => {
 })
 
 const plans = computed(() => {
+  if (planType.value === 'all') {
+    // 全部套餐视图下常规套餐优先排在左侧，不限时套餐排在后面，组内保持后端原顺序
+    return [...allPlans.value].sort((a, b) => Number(isRegularPlan(b)) - Number(isRegularPlan(a)))
+  }
   return planType.value === 'regular' ? regularPlans.value : onetimePlans.value
 })
 
@@ -777,6 +849,10 @@ const currentPlanInfo = computed(() => {
 const showPaymentMethodModal = ref(false) // 支付方式选择模态框
 const showPaymentModal = ref(false) // 二维码支付模态框
 const paymentMethods = ref<any[]>([]) // 可用支付方式
+const failedPaymentIcons = ref<Record<number, boolean>>({})
+const handlePaymentIconError = (id: number) => {
+  failedPaymentIcons.value = { ...failedPaymentIcons.value, [id]: true }
+}
 const selectedPaymentMethod = ref<any>(null) // 选择的支付方式
 const paymentQrCode = ref('')
 const paymentTradeNo = ref('')
@@ -896,19 +972,20 @@ const checkPlansPurchaseStatus = async () => {
   try {
     checkingPurchaseStatus.value = true
 
-    // 只检查有购买限制的套餐（通过后端API判断）
-    for (const plan of allPlans.value) {
-      try {
-        const status = await apiClient.checkPlanPurchaseStatus(plan.id)
-        // 只有当不能购买时才记录状态，避免显示不必要的信息
-        if (!status.canPurchase) {
-          planPurchaseStatus.value[plan.id] = status
+    // 并行检查各套餐的购买状态，避免串行等待拖慢首屏
+    await Promise.all(
+      allPlans.value.map(async plan => {
+        try {
+          const status = await apiClient.checkPlanPurchaseStatus(plan.id)
+          if (!status.canPurchase) {
+            planPurchaseStatus.value[plan.id] = status
+          }
+        } catch (error) {
+          // 忽略单个套餐的检查错误，不影响其他套餐
+          console.warn(`检查套餐 ${plan.id} 购买状态失败:`, error)
         }
-      } catch (error) {
-        // 忽略单个套餐的检查错误，不影响其他套餐
-        console.warn(`检查套餐 ${plan.id} 购买状态失败:`, error)
-      }
-    }
+      })
+    )
   } catch (error) {
     console.error('检查套餐购买状态失败:', error)
   } finally {
@@ -1393,40 +1470,14 @@ const formatSpeed = (mbps: number) => {
   return `${mbps >= 10 ? mbps.toFixed(0) : mbps.toFixed(1)} Mbps`
 }
 
-// 获取设备数量颜色等级
-const getDeviceColorClass = (deviceLimit: number | null) => {
-  if (!deviceLimit) return 'unlimited' // 金色 - 无限制 (最高级)
-  if (deviceLimit >= 10) return 'high' // 绿色 - 10台+
-  if (deviceLimit >= 5) return 'medium' // 黄色 - 5-9台
-  if (deviceLimit >= 3) return 'low' // 橙色 - 3-4台
-  return 'very-low' // 红色 - 1-2台
-}
-
-// 获取速度颜色等级
-const getSpeedColorClass = (speedLimit: number | null) => {
-  if (!speedLimit) return 'unlimited' // 金色 - 无限速 (最高级)
-  if (speedLimit >= 1000) return 'high' // 绿色 - 1000Mbps+
-  if (speedLimit >= 100) return 'medium' // 黄色 - 100-999Mbps
-  if (speedLimit >= 10) return 'low' // 橙色 - 10-99Mbps
-  return 'very-low' // 红色 - <10Mbps
-}
-
-// 获取流量颜色等级
-const getTrafficColorClass = (transferEnable: number) => {
-  if (transferEnable >= 1000) return 'high'
-  if (transferEnable >= 500) return 'medium'
-  if (transferEnable >= 100) return 'low'
-  return 'very-low'
-}
-
 // 获取主要价格标签
 const getMainPriceLabel = (plan: Plan) => {
-  if (plan.month_price !== null) return '月付'
-  if (plan.quarter_price !== null) return '季付'
-  if (plan.half_year_price !== null) return '半年付'
-  if (plan.year_price !== null) return '年付'
-  if (plan.onetime_price !== null) return '一次性'
-  return '价格'
+  if (plan.month_price !== null) return tString('app.period.month_price')
+  if (plan.quarter_price !== null) return tString('app.period.quarter_price')
+  if (plan.half_year_price !== null) return tString('app.period.half_year_price')
+  if (plan.year_price !== null) return tString('app.period.year_price')
+  if (plan.onetime_price !== null) return tString('app.period.onetime_price')
+  return tString('app.plans.price')
 }
 
 // 获取主要价格值
@@ -1449,24 +1500,27 @@ const getMainPriceValue = (plan: Plan) => {
   return '请联系客服'
 }
 
+// 打开页内套餐购买弹窗
+const openPurchaseModal = (plan: Plan) => {
+  activePurchasePlan.value = plan
+  showPurchaseModal.value = true
+}
+
 // 处理购买按钮点击
 const goToPurchasePage = (plan: Plan) => {
   // 检查是否是购买其他套餐（不是当前套餐）
-  const isCurrentPlan = authStore.user?.plan_id === plan.id
+  const isCurrent = authStore.user?.plan_id === plan.id
   const hasCurrentPlan = authStore.user?.plan_id && authStore.user?.plan_id > 0
 
-  // 如果用户有当前套餐且购买的不是当前套餐，显示提醒
-  if (hasCurrentPlan && !isCurrentPlan) {
-
-    // 获取套餐的基础价格（不考虑优惠券，因为用户还没有输入）
+  // 如果用户有当前套餐且购买的不是当前套餐，先显示切换提醒弹窗
+  if (hasCurrentPlan && !isCurrent) {
     const basePrice = plan.month_price || plan.quarter_price || plan.year_price || plan.onetime_price || 0
 
-    // 设置待购买的套餐信息
     pendingPurchase.value = {
       plan: plan,
-      period: 'month', // 默认显示，用户在购买页面可以选择
+      period: 'month',
       originalPrice: basePrice,
-      finalPrice: basePrice, // 在提醒阶段，原价和最终价格相同
+      finalPrice: basePrice,
       couponCode: '',
       couponDiscount: 0
     }
@@ -1475,13 +1529,13 @@ const goToPurchasePage = (plan: Plan) => {
     return
   }
 
-  // 如果是当前套餐或没有当前套餐，正常跳转到购买页面
-  router.push(`/plans/purchase/${plan.id}`)
+  // 直接在当前页弹出购买窗口
+  openPurchaseModal(plan)
 }
 
 
 // 切换套餐类型
-const setPlanType = (type: 'regular' | 'onetime') => {
+const setPlanType = (type: 'all' | 'regular' | 'onetime') => {
   planType.value = type
 }
 
@@ -1498,18 +1552,99 @@ const cancelPurchaseWarning = () => {
   pendingPurchase.value = null
 }
 
-// 确认购买提醒
+// 确认购买提醒 -> 直接打开页内购买弹窗
 const confirmPurchaseWarning = () => {
   if (!pendingPurchase.value) return
 
-  // 关闭提醒模态框
+  const targetPlan = pendingPurchase.value.plan
   showPurchaseWarningModal.value = false
-
-  // 跳转到购买页面
-  router.push(`/plans/purchase/${pendingPurchase.value.plan.id}`)
-
-  // 清空待购买信息
   pendingPurchase.value = null
+  openPurchaseModal(targetPlan)
+}
+
+// 处理购买弹窗提交：创建订单并衔接免费激活 / 余额全额支付 / 第三方支付方式弹窗
+const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
+  if (creatingOrder.value) return
+  creatingOrder.value = true
+
+  try {
+    const orderPayload: { plan_id: number; period: string; coupon_code?: string } = {
+      plan_id: payload.plan.id,
+      period: payload.cycle
+    }
+    if (payload.couponCode) {
+      orderPayload.coupon_code = payload.couponCode
+    }
+
+    const tradeNo = await apiClient.createOrder(orderPayload)
+
+    // 免费订单（0元套餐或优惠券全额抵扣）
+    if (payload.finalPrice === 0) {
+      try {
+        await apiClient.checkoutOrder(tradeNo, 0)
+        showPurchaseModal.value = false
+        message.success(payload.couponCode ? '优惠券订单已激活！' : '免费套餐已激活！')
+        await authStore.fetchUserInfo()
+        return
+      } catch {
+        const methods = await apiClient.getPaymentMethods()
+        if (methods && methods.length > 0) {
+          await apiClient.checkoutOrder(tradeNo, methods[0].id)
+          showPurchaseModal.value = false
+          message.success(payload.couponCode ? '优惠券订单已激活！' : '免费套餐已激活！')
+          await authStore.fetchUserInfo()
+          return
+        }
+        showPurchaseModal.value = false
+        message.warning('订单已创建，请联系管理员或前往订单页处理')
+        return
+      }
+    }
+
+    // 付费订单：查询后端订单详情以确认余额抵扣与实际应付金额
+    const orderDetail = await apiClient.getOrderDetail(tradeNo)
+    const balanceUsed = orderDetail.balance_amount || 0
+    const payableAmount = orderDetail.total_amount ?? payload.finalPrice
+
+    if (balanceUsed > 0 && payableAmount === 0) {
+      await apiClient.checkoutOrder(tradeNo, 0)
+      showPurchaseModal.value = false
+      message.success(`余额支付成功！已使用余额 ¥${formatMoney(balanceUsed)}`)
+      await authStore.fetchUserInfo()
+      return
+    }
+
+    if (balanceUsed > 0 && payableAmount > 0) {
+      message.info(`已使用余额抵扣 ¥${formatMoney(balanceUsed)}，剩余需支付 ¥${formatMoney(payableAmount)}`)
+    }
+
+    // 获取支付方式并无缝切换到支付方式选择弹窗
+    const methods = await apiClient.getPaymentMethods()
+    if (!methods || methods.length === 0) {
+      showPurchaseModal.value = false
+      message.error(tString('app.payment.noMethods'))
+      return
+    }
+
+    paymentAmount.value = payableAmount
+    paymentTradeNo.value = tradeNo
+    paymentMethods.value = methods
+    pendingOrderData.value = {
+      plan: payload.plan,
+      period: payload.period,
+      originalPrice: payload.originalPrice,
+      finalPrice: payableAmount,
+      couponCode: payload.couponCode
+    }
+
+    showPurchaseModal.value = false
+    showPaymentMethodModal.value = true
+  } catch (error: any) {
+    const errorMsg = error?.response?.data?.message || error?.message || '创建订单失败，请重试'
+    message.error(errorMsg)
+  } finally {
+    creatingOrder.value = false
+  }
 }
 
 // 格式化金额
@@ -1732,19 +1867,27 @@ const formatMoney = (amount?: number) => {
   box-sizing: border-box;
 }
 .plans-container {
-  min-height: 100vh;
-  background-color: #f5f5f5;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
   position: relative;
-  overflow-x: hidden;
+  overflow: visible;
 }
 
 .content {
-  padding: 20px;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  min-height: 100vh;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: transparent;
 }
 
 .content-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   max-width: 100%;
   margin: 0 auto;
   width: 100%;
@@ -2130,68 +2273,59 @@ const formatMoney = (amount?: number) => {
 }
 
 .plans-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 380px));
-  gap: 30px;
-  width: 100%;
-  margin: 0;
-  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  align-items: stretch;
+  gap: 24px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.plan-card-wrapper {
+  position: relative;
+  flex: 0 1 372px;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
 }
 
 /* 响应式布局 */
 @media (max-width: 768px) {
   .plans-grid {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 320px));
-    gap: 20px;
-    justify-content: center;
+    gap: 16px;
   }
 
-  .content {
-    padding: 20px;
+  .plan-card-wrapper {
+    flex: 1 1 100%;
+    max-width: 100%;
   }
 }
 
 @media (min-width: 769px) and (max-width: 1024px) {
   .plans-grid {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 350px));
-    gap: 25px;
-    justify-content: center;
+    gap: 20px;
   }
-}
 
-@media (min-width: 1025px) and (max-width: 1400px) {
-  .plans-grid {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 380px));
-    gap: 30px;
-    justify-content: center;
+  .plan-card-wrapper {
+    flex: 0 1 320px;
+    max-width: 350px;
   }
-}
-
-@media (min-width: 1401px) {
-  .plans-grid {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 380px));
-    gap: 35px;
-    justify-content: center;
-  }
-}
-
-.plan-card-wrapper {
-  position: relative;
 }
 
 .plan-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(30px);
-  border-radius: 24px;
-  border: 0.5px solid rgba(255, 255, 255, 0.4);
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   padding: 0;
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
   position: relative;
   box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
   overflow: hidden;
   min-height: 420px;
   display: flex;
@@ -2199,83 +2333,17 @@ const formatMoney = (amount?: number) => {
 }
 
 .plan-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
+  border-color: rgba(41, 135, 115, 0.22);
   box-shadow:
-    0 8px 40px rgba(0, 0, 0, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.98);
-}
-
-.plan-card.current-plan {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(52, 199, 89, 0.3);
-  box-shadow:
-    0 4px 20px rgba(52, 199, 89, 0.15),
-    0 1px 3px rgba(52, 199, 89, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  position: relative;
-}
-
-.plan-card.current-plan::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, rgba(52, 199, 89, 0.06) 0%, rgba(52, 199, 89, 0.02) 100%);
-  border-radius: 24px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.plan-card.current-plan > *:not(.current-plan-corner) {
-  position: relative;
-  z-index: 1;
-}
-
-/* 当前套餐角标设计 */
-.current-plan-corner {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 40px;
-  height: 40px;
-  background: #34C759;
-  z-index: 100;
-  clip-path: polygon(100% 0%, 0% 0%, 100% 100%);
-  box-shadow: 0 2px 8px rgba(52, 199, 89, 0.4);
-}
-
-.corner-triangle {
-  display: none;
-}
-
-.corner-icon {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 12px;
-  height: 12px;
-  color: white;
-  z-index: 101;
-}
-
-.corner-icon svg {
-  width: 100%;
-  height: 100%;
+    0 4px 12px rgba(15, 23, 42, 0.06),
+    0 12px 28px rgba(15, 23, 42, 0.06);
 }
 
 /* 套餐头部区域 */
 .plan-header {
   padding: 24px 24px 20px;
   border-bottom: 0.5px solid rgba(0, 0, 0, 0.05);
-}
-
-.plan-header.has-badge {
-  padding-top: 32px; /* 为角标留出空间 */
-  padding-right: 32px; /* 避免内容与角标重叠 */
 }
 
 .plan-title-section {
@@ -2295,19 +2363,24 @@ const formatMoney = (amount?: number) => {
 }
 
 .plan-traffic-badge {
-  padding: 6px 12px;
-  background: rgba(0, 122, 255, 0.1);
-  border: 0.5px solid rgba(0, 122, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  background: #f0f7f5;
+  border: 1px solid rgba(41, 135, 115, 0.18);
   border-radius: 8px;
-  color: #007AFF;
+  color: #1f6b5b;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 /* 价格展示区域 */
 .plan-pricing {
-  padding: 20px 24px;
+  padding: 20px 24px 18px;
   text-align: center;
 }
 
@@ -2321,139 +2394,84 @@ const formatMoney = (amount?: number) => {
 .price-value {
   font-size: 32px;
   font-weight: 700;
-  color: #1D1D1F;
+  color: #0f172a;
   letter-spacing: -0.02em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .price-period {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
-  color: #8E8E93;
-  margin-left: 4px;
+  color: #64748b;
+  margin-left: 2px;
 }
 
-/* 特性展示区域 */
+/* 规格参数条（一体化双栏设计） */
 .plan-features {
-  padding: 0 24px 20px;
+  padding: 0 24px 18px;
 }
 
-.feature-row {
+.plan-specs-strip {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
+  padding: 12px 0;
 }
 
-.feature-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.02);
-  border-radius: 16px;
-  border: 0.5px solid rgba(0, 0, 0, 0.04);
-  transition: all 0.2s ease;
-}
-
-.feature-item:hover {
-  background: rgba(0, 0, 0, 0.04);
-  transform: translateY(-1px);
-}
-
-.feature-icon-wrapper {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.device-icon {
-  background: linear-gradient(135deg, #007AFF 0%, #5AC8FA 100%);
-}
-
-.speed-icon {
-  background: linear-gradient(135deg, #FF9500 0%, #FFCC02 100%);
-}
-
-.feature-icon {
-  width: 18px;
-  height: 18px;
-  color: white;
-}
-
-.feature-info {
+.plan-spec-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
   align-items: center;
-  text-align: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 12px;
+  min-width: 0;
 }
 
-.feature-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1D1D1F;
+.plan-spec-cell + .plan-spec-cell {
+  border-left: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.plan-spec-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.2;
-  margin-bottom: 2px;
 }
 
-.feature-value {
+.plan-spec-icon {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.plan-spec-label {
+  white-space: nowrap;
+}
+
+.plan-spec-value {
   font-size: 15px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
 }
 
-/* 设备数量颜色等级 */
-.device-very-low { color: #FF3B30; }  /* 红色 - 1-2台 */
-.device-low { color: #FF9500; }       /* 橙色 - 3-4台 */
-.device-medium { color: #FFCC02; }    /* 黄色 - 5-9台 */
-.device-high { color: #34C759; }      /* 绿色 - 10台+ */
-.device-unlimited {
-  background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 800;
-} /* 金色渐变 - 无限制 */
-
-/* 网络速度颜色等级 */
-.speed-very-low { color: #FF3B30; }   /* 红色 - <10Mbps */
-.speed-low { color: #FF9500; }        /* 橙色 - 10-99Mbps */
-.speed-medium { color: #FFCC02; }     /* 黄色 - 100-999Mbps */
-.speed-high { color: #34C759; }       /* 绿色 - 1000Mbps+ */
-.speed-unlimited {
-  background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 800;
-} /* 金色渐变 - 无限速 */
-
-/* 流量颜色等级 */
-.traffic-very-low {
-  background: linear-gradient(135deg, #FF3B30 0%, #FF6B6B 100%);
-  color: white;
-}
-.traffic-low {
-  background: linear-gradient(135deg, #FF9500 0%, #FFAD33 100%);
-  color: white;
-}
-.traffic-medium {
-  background: linear-gradient(135deg, #FFCC02 0%, #FFD700 100%);
-  color: #1D1D1F;
-}
-.traffic-high {
-  background: linear-gradient(135deg, #34C759 0%, #30D158 100%);
-  color: white;
+.plan-spec-value.is-accent {
+  color: #1f6b5b;
 }
 
 .indicator-dot {
@@ -2480,19 +2498,21 @@ const formatMoney = (amount?: number) => {
 
 
 
-/* 套餐介绍区域 */
+/* 套餐介绍区域（由 PlanContentRenderer 按内容类型决定是否带浅玉外框，避免富文本卡片双层套壳） */
 .plan-description {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   margin: 0 24px 20px;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.02);
-  border-radius: 12px;
-  border: 0.5px solid rgba(0, 0, 0, 0.04);
+  padding: 0;
+  background: transparent;
+  border: none;
 }
 
 .description-content {
-  font-size: 14px;
-  line-height: 1.5;
-  color: #666;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #475569;
   text-align: left;
 }
 
@@ -3132,46 +3152,22 @@ const formatMoney = (amount?: number) => {
     right: 16px;
   }
 
-  /* 移动端套餐卡片特性信息优化 */
-  .feature-info {
-    flex-direction: column !important;
-    gap: 4px !important;
-    align-items: center !important;
-    text-align: center !important;
+  /* 移动端规格参数条适配 */
+  .plan-specs-strip {
+    padding: 10px 0;
   }
 
-  .feature-label {
-    font-size: 11px !important;
-    margin-bottom: 0 !important;
-    color: #8E8E93 !important;
-    font-weight: 500 !important;
+  .plan-spec-cell {
+    padding: 2px 8px;
+    gap: 4px;
   }
 
-  .feature-value {
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    white-space: normal !important;
-    word-break: break-word !important;
-    overflow: visible !important;
-    text-overflow: unset !important;
+  .plan-spec-meta {
+    font-size: 11.5px;
   }
 
-  /* 移动端特性项目容器优化 */
-  .feature-item {
-    padding: 12px !important;
-    min-height: 60px !important;
-    align-items: flex-start !important;
-  }
-
-  .feature-icon-wrapper {
-    width: 32px !important;
-    height: 32px !important;
-    margin-top: 2px !important;
-  }
-
-  .feature-icon {
-    width: 16px !important;
-    height: 16px !important;
+  .plan-spec-value {
+    font-size: 14px;
   }
 }
 
@@ -3263,15 +3259,41 @@ const formatMoney = (amount?: number) => {
 
 .loading-state,
 .empty-state {
+  flex: 1;
+  width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 400px;
+  min-height: 280px;
 }
 
 /* 支付方式列表样式 */
+.payment-amount-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 20px 14px;
+  padding: 12px 16px;
+  background: #f0f7f5;
+  border: 1px solid rgba(41, 135, 115, 0.16);
+  border-radius: 10px;
+}
+
+.payment-amount-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.payment-amount-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
+}
+
 .payment-methods-list {
-  padding: 20px;
+  padding: 0 20px 16px;
 }
 
 .payment-method-item {
@@ -3301,6 +3323,14 @@ const formatMoney = (amount?: number) => {
   align-items: center;
   justify-content: center;
   background: rgba(142, 142, 147, 0.1);
+  overflow: hidden;
+}
+
+.method-icon-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
 }
 
 .method-info {
@@ -3570,6 +3600,14 @@ const formatMoney = (amount?: number) => {
   align-items: center;
   justify-content: center;
   background: rgba(142, 142, 147, 0.1);
+  overflow: hidden;
+}
+
+.mobile-method-icon-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  display: block;
 }
 
 .mobile-method-info {
@@ -3600,108 +3638,110 @@ const formatMoney = (amount?: number) => {
   padding: 0 24px 24px;
 }
 
-/* 套餐类型筛选器样式 - 统一命名 */
+/* 套餐类型筛选器样式 - 紧凑分段胶囊控件 */
 .plan-type-filter {
-  margin-bottom: 40px;
-  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+  padding: 0;
 }
 
 .plan-type-tabs {
-  display: flex;
-  gap: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: #edf2f0;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
   position: relative;
-  width: 100%;
 }
 
-button.plan-type-button.plan-type-button {
-  /* 使用最高优先级重置所有默认样式 */
-  all: unset !important;
-
-  /* 自定义样式 - 使用!important确保优先级 */
-  flex: 1 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  padding: 20px 16px 16px !important;
-  border: none !important;
-  background: rgba(255, 255, 255, 0.8) !important;
-  color: #999 !important;
-  cursor: pointer !important;
-  transition: all 0.3s ease !important;
-  font-size: 16px !important;
-  font-weight: 500 !important;
-  position: relative !important;
-  border-bottom: 2px solid transparent !important;
-  box-sizing: border-box !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  border-radius: 12px !important;
-  outline: none !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  letter-spacing: normal !important;
-  line-height: normal !important;
-  height: auto !important;
-  width: auto !important;
-  min-height: auto !important;
-  min-width: auto !important;
-  max-height: none !important;
-  max-width: none !important;
-  margin: 0 !important;
-  text-decoration: none !important;
-  text-transform: none !important;
-  vertical-align: baseline !important;
-  white-space: normal !important;
-  word-spacing: normal !important;
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
+.plan-type-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #5b6d68;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  outline: none;
+  box-shadow: none;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
-button.plan-type-button.plan-type-button:hover {
-  color: #66c9b3 !important;
-  background: rgba(102, 201, 179, 0.05) !important;
+.plan-type-button:hover:not(.plan-type-active) {
+  color: #1f2937;
+  background: rgba(255, 255, 255, 0.55);
 }
 
-button.plan-type-button.plan-type-button.plan-type-active {
-  color: #10b981 !important;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.08) 100%) !important;
-  border: 1px solid rgba(16, 185, 129, 0.3) !important;
-  border-bottom-color: transparent !important;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2) !important;
-  transform: translateY(-1px) !important;
+.plan-type-button.plan-type-active {
+  color: #1f6b5b;
+  font-weight: 600;
+  background: #ffffff;
+  border-color: rgba(41, 135, 115, 0.16);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(41, 135, 115, 0.06);
 }
 
 .plan-type-label {
-  font-weight: 500;
+  font-weight: inherit;
   line-height: 1.2;
 }
 
 .plan-type-badge {
-  background: rgba(153, 153, 153, 0.1);
-  color: #999;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #64748b;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
   font-weight: 600;
   min-width: 20px;
-  height: 20px;
-  display: flex;
+  height: 19px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  transition: all 0.3s ease;
-  line-height: 1.2;
+  line-height: 1;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.plan-type-button:hover:not(.plan-type-active) .plan-type-badge {
+  background: rgba(15, 23, 42, 0.08);
+  color: #334155;
 }
 
 .plan-type-button.plan-type-active .plan-type-badge {
-  background: rgba(102, 201, 179, 0.1);
-  color: #66c9b3;
+  background: rgba(41, 135, 115, 0.12);
+  color: #1f6b5b;
 }
 
-.plan-type-button:hover .plan-type-badge {
-  background: rgba(102, 201, 179, 0.1);
-  color: #66c9b3;
+@media (max-width: 768px) {
+  .plan-type-filter {
+    margin-bottom: 18px;
+  }
+
+  .plan-type-tabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .plan-type-button {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
 }
 
 /* 禁用状态的购买按钮 */

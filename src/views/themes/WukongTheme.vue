@@ -638,7 +638,7 @@
 <script setup lang="ts">
 // {{ AURA-X: Modify - 添加marked库和computed支持. Confirmed via zhi___(ID:1737102700). }}
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 import { normalizeTelegramLink, formatTelegramDisplay } from '@/utils/telegram'
 import { getContactConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
 import { useAuthStore } from '@/stores/auth'

@@ -7,7 +7,7 @@
     :title="dialogTitle"
     :subtitle="dialogSubtitle"
     :positive-text="positiveText"
-    negative-text="取消"
+    :negative-text="tString('app.common.cancel')"
     :loading="loading"
     @update:show="$emit('update:show', $event)"
     @positive="handleConfirm"
@@ -18,15 +18,15 @@
         <!-- 订单摘要 -->
         <div class="order-summary">
           <div class="summary-item">
-            <span class="summary-label">套餐名称</span>
+            <span class="summary-label">{{ tString('app.purchase.planName') }}</span>
             <span class="summary-value">{{ plan?.name }}</span>
           </div>
           <div class="summary-item">
-            <span class="summary-label">订阅周期</span>
+            <span class="summary-label">{{ tString('app.purchase.subscriptionPeriod') }}</span>
             <span class="summary-value">{{ periodText }}</span>
           </div>
           <div class="summary-item">
-            <span class="summary-label">流量配额</span>
+            <span class="summary-label">{{ tString('app.purchase.trafficQuota') }}</span>
             <span class="summary-value">{{ trafficText }}</span>
           </div>
         </div>
@@ -34,16 +34,16 @@
         <!-- 价格信息 -->
         <div class="price-summary">
           <div v-if="couponCode" class="price-item">
-            <span class="price-label">原价</span>
+            <span class="price-label">{{ tString('app.purchase.originalPrice') }}</span>
             <span class="price-value">¥{{ formatPrice(originalPrice) }}</span>
           </div>
           <div v-if="couponCode" class="price-item discount">
-            <span class="price-label">优惠券 ({{ couponCode }})</span>
+            <span class="price-label">{{ tString('app.purchase.couponLabel', { code: couponCode }) }}</span>
             <span class="price-value">-¥{{ formatPrice(couponDiscount) }}</span>
           </div>
           <div class="price-divider" v-if="couponCode"></div>
           <div class="price-item total" :class="{ 'free': finalPrice === 0 }">
-            <span class="price-label">{{ couponCode ? '实付金额' : '套餐价格' }}</span>
+            <span class="price-label">{{ couponCode ? tString('app.purchase.actualAmount') : tString('app.purchase.planPrice') }}</span>
             <span class="price-value">¥{{ formatPrice(finalPrice) }}</span>
           </div>
         </div>
@@ -54,7 +54,7 @@
             <path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
           </svg>
-          <span>使用优惠券后，此订单完全免费！</span>
+          <span>{{ tString('app.purchase.freeOrderTip') }}</span>
         </div>
       </div>
     </template>
@@ -74,15 +74,15 @@
         <div class="mobile-section">
           <div class="mobile-specs">
             <div class="mobile-spec-item">
-              <span class="mobile-spec-label">套餐名称</span>
+              <span class="mobile-spec-label">{{ tString('app.purchase.planName') }}</span>
               <span class="mobile-spec-value">{{ plan?.name }}</span>
             </div>
             <div class="mobile-spec-item">
-              <span class="mobile-spec-label">订阅周期</span>
+              <span class="mobile-spec-label">{{ tString('app.purchase.subscriptionPeriod') }}</span>
               <span class="mobile-spec-value">{{ periodText }}</span>
             </div>
             <div class="mobile-spec-item">
-              <span class="mobile-spec-label">流量配额</span>
+              <span class="mobile-spec-label">{{ tString('app.purchase.trafficQuota') }}</span>
               <span class="mobile-spec-value">{{ trafficText }}</span>
             </div>
           </div>
@@ -91,15 +91,15 @@
         <!-- 价格信息 -->
         <div class="mobile-price-display">
           <div v-if="couponCode" class="mobile-price-row">
-            <span>原价</span>
+            <span>{{ tString('app.purchase.originalPrice') }}</span>
             <span>¥{{ formatPrice(originalPrice) }}</span>
           </div>
           <div v-if="couponCode" class="mobile-price-row discount">
-            <span>优惠券 ({{ couponCode }})</span>
+            <span>{{ tString('app.purchase.couponLabel', { code: couponCode }) }}</span>
             <span>-¥{{ formatPrice(couponDiscount) }}</span>
           </div>
           <div class="mobile-price-row total" :class="{ 'free': finalPrice === 0 }">
-            <span>{{ couponCode ? '实付金额' : '套餐价格' }}</span>
+            <span>{{ couponCode ? tString('app.purchase.actualAmount') : tString('app.purchase.planPrice') }}</span>
             <span>¥{{ formatPrice(finalPrice) }}</span>
           </div>
         </div>
@@ -109,22 +109,23 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
             <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>此订单为免费订单，确认后将立即激活</span>
+          <span>{{ tString('app.purchase.freeOrderMobileTip') }}</span>
         </div>
 
         <!-- 操作按钮 -->
         <div class="mobile-button-group">
-          <button class="mobile-btn secondary" @click="handleCancel" :disabled="loading">
-            取消
-          </button>
-          <button
-            class="mobile-btn primary"
+          <AppButton variant="secondary" size="md" block @click="handleCancel" :disabled="loading">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="md"
+            block
             @click="handleConfirm"
-            :disabled="loading"
-            :class="{ 'loading': loading }"
+            :loading="loading"
           >
-            {{ loading ? '处理中...' : positiveText }}
-          </button>
+            {{ loading ? tString('app.common.processing') : positiveText }}
+          </AppButton>
         </div>
         </div>
       </div>
@@ -135,9 +136,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import IOSDialog from './IOSDialog.vue'
-import MobileSheet from './MobileSheet.vue'
+import AppButton from './ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
 import { shouldUseMobileLayout } from '@/utils/deviceDetection'
 import type { Plan } from '@/api/client'
+
+const { tString } = useGlobalI18n()
 
 // Props定义
 interface Props {
@@ -170,32 +174,32 @@ const dialogType = computed(() => {
 })
 
 const dialogTitle = computed(() => {
-  return props.finalPrice === 0 ? '免费订阅' : '确认购买'
+  return props.finalPrice === 0 ? tString('app.purchase.freeSubscriptionTitle') : tString('app.purchase.confirmPurchase')
 })
 
 const dialogSubtitle = computed(() => {
-  return props.finalPrice === 0 ? '恭喜！此套餐完全免费' : '请确认您的订单信息'
+  return props.finalPrice === 0 ? tString('app.purchase.freeSubscriptionSubtitle') : tString('app.purchase.confirmOrderSubtitle')
 })
 
 const positiveText = computed(() => {
-  return props.finalPrice === 0 ? '确认订阅' : '确认购买'
+  return props.finalPrice === 0 ? tString('app.purchase.confirmSubscription') : tString('app.purchase.confirmPurchase')
 })
 
 const periodText = computed(() => {
   const periodMap: Record<string, string> = {
-    'month': '月付',
-    'quarter': '季付',
-    'half_year': '半年付',
-    'year': '年付',
-    'two_year': '两年付',
-    'three_year': '三年付',
-    'onetime': '一次性'
+    'month': tString('app.period.month_price'),
+    'quarter': tString('app.period.quarter_price'),
+    'half_year': tString('app.period.half_year_price'),
+    'year': tString('app.period.year_price'),
+    'two_year': tString('app.period.two_year_price'),
+    'three_year': tString('app.period.three_year_price'),
+    'onetime': tString('app.period.onetime_price')
   }
   return periodMap[props.period] || props.period
 })
 
 const trafficText = computed(() => {
-  if (!props.plan?.transfer_enable) return '无限制'
+  if (!props.plan?.transfer_enable) return tString('app.common.unlimited')
 
   // 根据V2Board API，transfer_enable直接就是GB数值
   const gb = props.plan.transfer_enable

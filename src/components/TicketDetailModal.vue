@@ -1,10 +1,10 @@
 <template>
   <DesktopModal
     v-model:show="visible"
-    title="工单详情"
+    :title="tString('app.tickets.detailTitle')"
     width="800px"
     max-height="80vh"
-    :show-close-button="false"
+    :show-close-button="true"
     @close="visible = false"
   >
     <div v-if="ticket" class="ticket-detail">
@@ -45,9 +45,9 @@
             </n-space>
           </div>
           <n-space>
-            <n-button size="small" @click="refreshDetail" :loading="loading">
-              {{ loading ? '加载中...' : '刷新' }}
-            </n-button>
+            <AppButton variant="secondary" size="sm" :loading="loading" @click="refreshDetail">
+              {{ loading ? tString('app.common.loading') : tString('app.common.refresh') }}
+            </AppButton>
           </n-space>
         </n-space>
       </div>
@@ -58,10 +58,10 @@
       <div class="messages-container" ref="messagesContainer">
         <div v-if="loading" class="loading-container">
           <n-spin size="medium" />
-          <p class="loading-text">工单内容加载中...</p>
+          <p class="loading-text">{{ tString('app.tickets.loadingContent') }}</p>
         </div>
         <div v-else-if="messages.length === 0" class="empty-messages">
-          <n-empty description="暂无消息" />
+          <n-empty :description="tString('app.tickets.emptyMessages')" />
         </div>
         <div v-else class="messages-list">
           <div 
@@ -88,24 +88,26 @@
               v-model:value="replyForm.message"
               type="textarea"
               :rows="4"
-              placeholder="请输入回复内容..."
+              :placeholder="tString('app.tickets.replyPlaceholder')"
               :disabled="replying"
             />
           </n-form-item>
           <n-space justify="end">
-            <n-button @click="visible = false">关闭</n-button>
-            <n-button type="primary" @click="sendReply" :loading="replying">
-              发送回复
-            </n-button>
+            <AppButton variant="secondary" size="md" :disabled="replying" @click="visible = false">
+              {{ tString('app.common.close') }}
+            </AppButton>
+            <AppButton variant="primary" size="md" :loading="replying" @click="sendReply">
+              {{ tString('app.tickets.sendReply') }}
+            </AppButton>
           </n-space>
         </n-form>
       </div>
       <div v-else class="closed-notice">
-        <n-alert type="info" title="工单已关闭" show-icon>
-          此工单已关闭，无法继续回复。
+        <n-alert type="info" :title="tString('app.tickets.closedTitle')" show-icon>
+          {{ tString('app.tickets.closedDesc') }}
         </n-alert>
         <n-space justify="end" style="margin-top: 16px;">
-          <n-button @click="visible = false">关闭</n-button>
+          <AppButton variant="secondary" size="md" @click="visible = false">{{ tString('app.common.close') }}</AppButton>
         </n-space>
       </div>
     </div>
@@ -119,6 +121,10 @@ import type { FormInst, FormRules } from 'naive-ui'
 import { apiClient } from '@/api/client'
 import type { Ticket, TicketMessage } from '@/api/client'
 import DesktopModal from '@/components/DesktopModal.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 interface Props {
   show: boolean
@@ -176,8 +182,12 @@ const getLevelType = (level: number) => {
 
 // 获取级别文本
 const getLevelText = (level: number) => {
-  const texts = { 0: '低', 1: '中', 2: '高' }
-  return texts[level as keyof typeof texts] || '未知'
+  const texts = {
+    0: tString('app.tickets.levelLow'),
+    1: tString('app.tickets.levelMedium'),
+    2: tString('app.tickets.levelHigh')
+  }
+  return texts[level as keyof typeof texts] || tString('app.tickets.unknown')
 }
 
 // 获取状态类型
@@ -194,12 +204,12 @@ const getStatusType = (status: number, replyStatus?: number) => {
 // 获取状态文本
 const getStatusText = (status: number, replyStatus?: number) => {
   if (status === 1) {
-    return '已关闭'
+    return tString('app.tickets.statusClosed')
   } else if (status === 0) {
     const reply = replyStatus ?? 0
-    return reply === 0 ? '待回复' : '已回复'
+    return reply === 0 ? tString('app.tickets.statusWaiting') : tString('app.tickets.statusReplied')
   }
-  return '未知'
+  return tString('app.tickets.unknown')
 }
 
 // 加载工单详情

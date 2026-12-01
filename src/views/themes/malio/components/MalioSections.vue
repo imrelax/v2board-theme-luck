@@ -99,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { useGlobalI18n } from '@/locales'
+import { useGlobalI18n } from '@/i18n'
 
 // {{ AURA-X: Add - 导入多语言支持. Confirmed via zhi___(ID:1737036000). }}
 const { tString } = useGlobalI18n()

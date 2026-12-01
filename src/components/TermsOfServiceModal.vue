@@ -18,7 +18,7 @@
           @click="closeModal"
           class="terms-close-button"
         >
-          我已阅读并同意
+          {{ tString('app.common.agreeTerms') }}
         </n-button>
       </div>
     </template>
@@ -26,7 +26,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
+import { useGlobalI18n } from '@/i18n'
+
+const { tString } = useGlobalI18n()
 
 // Props
 interface Props {
@@ -45,8 +48,8 @@ const termsConfig = computed(() => {
   const globalCfg = (window as any).V2BOARD_CONFIG
   const config = globalCfg?.TERMS_OF_SERVICE || globalCfg?.LOGIN_LOGO?.TERMS_OF_SERVICE
   return {
-    title: config?.TITLE || '服务条款',
-    content: config?.CONTENT || '<p>服务条款内容</p>'
+    title: config?.TITLE || tString('app.common.termsTitle'),
+    content: config?.CONTENT || `<p>${tString('app.common.termsTitle')}</p>`
   }
 })
 
