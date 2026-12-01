@@ -210,16 +210,26 @@ app.use((req, res, next) => {
 });
 
 // 配置文件路径（优先级：根目录 config.local.json > server/config.json > 根目录 config.json）
-// config.local.json 仅供本地开发调试，已加入 .gitignore，不会被推送到远程仓库
+// config.local.json / clients.local.json 仅供本地开发调试，已加入 .gitignore，不会被推送到远程仓库
 const LOCAL_CONFIG_PATH = path.join(__dirname, '..', 'config.local.json');
 const SERVER_CONFIG_PATH = path.join(__dirname, 'config.json');
 const ROOT_CONFIG_PATH = path.join(__dirname, '..', 'config.json');
-const CLIENTS_PATH = path.join(__dirname, 'clients.json');
+
+// 客户端配置文件路径（优先级：根目录 clients.local.json > 根目录 clients.json > server/clients.json）
+const LOCAL_CLIENTS_PATH = path.join(__dirname, '..', 'clients.local.json');
+const ROOT_CLIENTS_PATH = path.join(__dirname, '..', 'clients.json');
+const SERVER_CLIENTS_PATH = path.join(__dirname, 'clients.json');
 
 function getConfigPath() {
   if (fs.existsSync(LOCAL_CONFIG_PATH)) return LOCAL_CONFIG_PATH;
   if (fs.existsSync(SERVER_CONFIG_PATH)) return SERVER_CONFIG_PATH;
   return ROOT_CONFIG_PATH;
+}
+
+function getClientsPath() {
+  if (fs.existsSync(LOCAL_CLIENTS_PATH)) return LOCAL_CLIENTS_PATH;
+  if (fs.existsSync(ROOT_CLIENTS_PATH)) return ROOT_CLIENTS_PATH;
+  return SERVER_CLIENTS_PATH;
 }
 
 // 读取配置文件（支持注释）
@@ -242,8 +252,9 @@ function readConfig() {
 // 读取客户端配置（支持注释）
 function readClients() {
   try {
-    if (fs.existsSync(CLIENTS_PATH)) {
-      const clientsData = fs.readFileSync(CLIENTS_PATH, 'utf8');
+    const clientsPath = getClientsPath();
+    if (fs.existsSync(clientsPath)) {
+      const clientsData = fs.readFileSync(clientsPath, 'utf8');
       // 移除JSON注释后解析
       const cleanedData = stripJsonComments(clientsData);
       return JSON.parse(cleanedData);
@@ -1065,7 +1076,7 @@ app.get('/api/health', (req, res) => {
       },
       checks: {
         config: fs.existsSync(getConfigPath()),
-        clients: fs.existsSync(CLIENTS_PATH),
+        clients: fs.existsSync(getClientsPath()),
         axios: !!axios
       },
       cache: {
@@ -1228,6 +1239,7 @@ const server = app.listen(PORT, '127.0.0.1', () => {
 
   console.log(`🚀 V2Board代理服务器已启动`);
   console.log(`📄 当前配置: ${path.relative(path.join(__dirname, '..'), getConfigPath())}`);
+  console.log(`📱 客户端配置: ${path.relative(path.join(__dirname, '..'), getClientsPath())}`);
   console.log(`📡 监听端口: ${PORT}`);
   console.log(`🌐 外部访问: ${baseUrl}`);
   console.log(`🏠 本地访问: ${localUrl}`);
