@@ -1414,7 +1414,8 @@ import { apiClient, type Notice } from '@/api/client'
 import { isXboardBackend, getNoticePopupConfig } from '@/utils/configLoader'
 import {
   type NoticeWithPopup,
-  parseNoticePopupDirective,
+  normalizeNoticeData,
+  shouldShowNoticeToUser,
   markNoticeViewed,
   pickAutoPopupNotice
 } from '@/utils/noticePopup'
@@ -2633,39 +2634,8 @@ const handleImportToClient = (client: any, url: string) => {
 
 
 
-// 解析公告数据，兼容 Xboard 返回的 JSON 格式公告与 <popup> 控制标签
-const normalizeNoticeItem = (notice: Notice): NoticeWithPopup => {
-  let mergedNotice: NoticeWithPopup = { ...notice }
-  let jsonShouldPopup: boolean | undefined
-
-  if (mergedNotice.content && typeof mergedNotice.content === 'string') {
-    const trimmed = mergedNotice.content.trim()
-    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-      try {
-        const parsed = JSON.parse(trimmed)
-        if (parsed && typeof parsed === 'object' && ('content' in parsed || 'cardComponent' in parsed)) {
-          if (typeof parsed.popup === 'boolean') {
-            jsonShouldPopup = parsed.popup
-          }
-          mergedNotice = {
-            ...mergedNotice,
-            ...parsed,
-            content: typeof parsed.content === 'string' ? parsed.content : ''
-          }
-        }
-      } catch {
-        // 普通文本/Markdown/HTML 公告，保持原样
-      }
-    }
-  }
-
-  const parsedDirective = parseNoticePopupDirective(mergedNotice.content || '')
-  return {
-    ...mergedNotice,
-    content: parsedDirective.content,
-    shouldPopup: parsedDirective.shouldPopup ?? jsonShouldPopup
-  }
-}
+// 解析公告数据，统一复用 normalizeNoticeData（兼容 Xboard JSON 活动公告与 <popup> 指令）
+const normalizeNoticeItem = (notice: Notice): NoticeWithPopup => normalizeNoticeData(notice)
 
 // 获取当前用户的本地记录隔离标识
 const getNoticeUserScope = () => authStore.user?.id ?? authStore.user?.email ?? null
@@ -2745,8 +2715,12 @@ const handleNoticeModalClose = () => {
 const loadNotices = async () => {
   try {
     noticesLoading.value = true
-    const response = await apiClient.getNotices(1, 3) // 获取最新3条通知
-    notices.value = (response.data || []).map(normalizeNoticeItem)
+    const response = await apiClient.getNotices(1, 5) // 获取最新通知并按 toUser 过滤
+    const hasPlan = Boolean(authStore.hasValidPlan)
+    notices.value = (response.data || [])
+      .map(normalizeNoticeItem)
+      .filter((item) => shouldShowNoticeToUser(item, hasPlan))
+      .slice(0, 3)
 
     // 预加载通知详情到缓存
     if (notices.value.length > 0) {

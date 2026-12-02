@@ -492,7 +492,13 @@ export default {
     sendReply: '답변 보내기',
     closedTitle: '종료된 티켓',
     closedDesc: '이 티켓은 종료되어 더 이상 답변할 수 없습니다.',
-    unknown: '알 수 없음'
+    unknown: '알 수 없음',
+    totalTickets: '전체 티켓',
+    statusOpen: '처리 중',
+    searchPlaceholder: '제목 또는 ID로 검색...',
+    empty: '티켓이 없습니다',
+    emptyDesc: '도움이 필요하시면 언제든 새 티켓을 생성해 주세요',
+    emptyFilteredDesc: '현재 필터 조건과 일치하는 티켓이 없습니다'
   },
   docs: {
     title: '사용 가이드',

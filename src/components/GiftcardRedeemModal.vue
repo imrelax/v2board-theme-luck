@@ -3,29 +3,47 @@
     v-model:show="showModal"
     :title="tString('app.giftcard.title')"
     :show-close-button="true"
-    :width="480"
+    :width="460"
     @close="handleClose"
   >
     <div class="giftcard-redeem-content">
-      <!-- 礼品卡输入 -->
+      <!-- 礼品卡输入区（无套娃，直出清爽表单） -->
       <div class="input-section">
-        <div class="input-label">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon">
+        <label class="input-label" for="clover-giftcard-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon" aria-hidden="true">
             <rect x="3" y="8" width="18" height="4" rx="1"/>
             <path d="M12 8v13"/>
             <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
             <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
           </svg>
-          {{ tString('app.giftcard.codeLabel') }}
+          <span>{{ tString('app.giftcard.codeLabel') }}</span>
+        </label>
+
+        <div class="giftcard-input-wrap">
+          <input
+            id="clover-giftcard-input"
+            v-model="giftcardCode"
+            type="text"
+            :placeholder="tString('app.giftcard.codePlaceholder')"
+            class="giftcard-input"
+            :disabled="redeeming"
+            autocomplete="off"
+            @keyup.enter="handleRedeem"
+          />
+          <button
+            v-if="giftcardCode && !redeeming"
+            type="button"
+            class="giftcard-clear-btn"
+            :aria-label="tString('app.common.close')"
+            @click="giftcardCode = ''; previewInfo = null"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
         </div>
-        <input
-          v-model="giftcardCode"
-          type="text"
-          :placeholder="tString('app.giftcard.codePlaceholder')"
-          class="giftcard-input"
-          :disabled="redeeming"
-          @keyup.enter="handleRedeem"
-        />
+
         <div class="input-hint">
           {{ isXboard ? tString('app.giftcard.hintXboard') : tString('app.giftcard.hintV2board') }}
         </div>
@@ -44,35 +62,36 @@
         </div>
       </div>
 
-      <!-- 兑换说明 -->
+      <!-- 兑换类型说明（单层轻浅纸感卡片，柔语义徽标，紧凑防换行） -->
       <div class="info-section">
         <div class="info-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="info-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="info-icon" aria-hidden="true">
             <circle cx="12" cy="12" r="10"/>
             <path d="M12 16v-4"/>
             <path d="M12 8h.01"/>
           </svg>
-          {{ tString('app.giftcard.typesTitle') }}
+          <span>{{ tString('app.giftcard.typesTitle') }}</span>
         </div>
+
         <div class="info-list">
           <div class="info-item">
-            <span class="type-badge balance">{{ tString('app.giftcard.typeBalance') }}</span>
+            <span class="type-badge is-balance">{{ tString('app.giftcard.typeBalance') }}</span>
             <span class="type-desc">{{ tString('app.giftcard.typeBalanceDesc') }}</span>
           </div>
           <div class="info-item">
-            <span class="type-badge duration">{{ tString('app.giftcard.typeDuration') }}</span>
+            <span class="type-badge is-duration">{{ tString('app.giftcard.typeDuration') }}</span>
             <span class="type-desc">{{ tString('app.giftcard.typeDurationDesc') }}</span>
           </div>
           <div class="info-item">
-            <span class="type-badge traffic">{{ tString('app.giftcard.typeTraffic') }}</span>
+            <span class="type-badge is-traffic">{{ tString('app.giftcard.typeTraffic') }}</span>
             <span class="type-desc">{{ tString('app.giftcard.typeTrafficDesc') }}</span>
           </div>
           <div class="info-item">
-            <span class="type-badge reset">{{ tString('app.giftcard.typeReset') }}</span>
+            <span class="type-badge is-reset">{{ tString('app.giftcard.typeReset') }}</span>
             <span class="type-desc">{{ tString('app.giftcard.typeResetDesc') }}</span>
           </div>
-          <div class="info-item">
-            <span class="type-badge plan">{{ tString('app.giftcard.typePlan') }}</span>
+          <div class="info-item is-full">
+            <span class="type-badge is-plan">{{ tString('app.giftcard.typePlan') }}</span>
             <span class="type-desc">{{ tString('app.giftcard.typePlanDesc') }}</span>
           </div>
         </div>
@@ -80,7 +99,7 @@
     </div>
 
     <template #footer>
-      <div class="modal-footer">
+      <div class="giftcard-footer-actions">
         <AppButton
           variant="secondary"
           size="md"
@@ -294,67 +313,69 @@ const handleRedeem = async () => {
 
 <style scoped>
 .giftcard-redeem-content {
-  padding: 24px;
-  background: linear-gradient(135deg,
-    rgba(240, 253, 250, 0.4) 0%,
-    rgba(255, 255, 255, 0.9) 100%);
-  border-radius: 16px;
-  border: 1px solid rgba(102, 201, 179, 0.1);
-  margin: -8px -24px 16px -24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
+/* ==================== 输入区 ==================== */
 .input-section {
-  margin-bottom: 24px;
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.8);
-  border-radius: 12px;
-  border: 1px solid rgba(102, 201, 179, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .input-label {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 7px;
+  font-size: 13px;
   font-weight: 600;
-  color: #374151;
-  margin-bottom: 12px;
+  color: #334155;
 }
 
 .input-icon {
-  color: #66c9b3;
+  color: #298773;
+  flex-shrink: 0;
+}
+
+.giftcard-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .giftcard-input {
   width: 100%;
-  padding: 16px 20px;
-  border: 2px solid rgba(102, 201, 179, 0.2);
-  border-radius: 12px;
-  font-size: 18px;
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
-  letter-spacing: 2px;
+  height: 44px;
+  padding: 0 36px 0 14px;
+  border: 1px solid #dbe4e1;
+  border-radius: 11px;
+  background: #f8fbfa;
+  color: #0f172a;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
-  text-align: center;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  background: linear-gradient(135deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(248, 250, 252, 0.9) 100%);
-  box-shadow:
-    inset 0 2px 4px rgba(102, 201, 179, 0.05),
-    0 1px 3px rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.giftcard-input::placeholder {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #94a3b8;
 }
 
 .giftcard-input:focus {
   outline: none;
-  border-color: #66c9b3;
-  background: linear-gradient(135deg,
-    rgba(255, 255, 255, 1) 0%,
-    rgba(240, 253, 250, 0.8) 100%);
-  box-shadow:
-    0 0 0 4px rgba(102, 201, 179, 0.15),
-    inset 0 2px 4px rgba(102, 201, 179, 0.08),
-    0 4px 12px rgba(102, 201, 179, 0.1);
-  transform: translateY(-1px);
+  background: #ffffff;
+  border-color: #298773;
+  box-shadow: 0 0 0 3px rgba(41, 135, 115, 0.12);
 }
 
 .giftcard-input:disabled {
@@ -362,23 +383,46 @@ const handleRedeem = async () => {
   cursor: not-allowed;
 }
 
-.input-hint {
-  font-size: 12px;
-  color: #9ca3af;
-  margin-top: 8px;
+.giftcard-clear-btn {
+  position: absolute;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.08);
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.giftcard-clear-btn:hover {
+  background: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+.input-hint {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+/* Xboard 预览信息卡片 */
 .preview-card {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(102, 201, 179, 0.08);
-  border: 1px solid rgba(102, 201, 179, 0.28);
+  margin-top: 4px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: rgba(41, 135, 115, 0.08);
+  border: 1px solid rgba(41, 135, 115, 0.22);
 }
 
 .preview-card.is-unavailable {
   background: rgba(239, 68, 68, 0.06);
-  border-color: rgba(239, 68, 68, 0.24);
+  border-color: rgba(239, 68, 68, 0.22);
 }
 
 .preview-header {
@@ -389,21 +433,21 @@ const handleRedeem = async () => {
 }
 
 .preview-name {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: #0f172a;
 }
 
 .preview-status {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 600;
   padding: 2px 8px;
-  border-radius: 9999px;
+  border-radius: 999px;
 }
 
 .preview-status.ok {
-  background: rgba(102, 201, 179, 0.2);
-  color: #2c8f7a;
+  background: rgba(41, 135, 115, 0.15);
+  color: #1f6b5b;
 }
 
 .preview-status.disabled {
@@ -412,174 +456,191 @@ const handleRedeem = async () => {
 }
 
 .preview-rewards {
-  margin-top: 6px;
-  font-size: 12.5px;
+  margin-top: 5px;
+  font-size: 12px;
   color: #475569;
   line-height: 1.5;
 }
 
-.btn-preview {
-  background: rgba(102, 201, 179, 0.14);
-  color: #2c8f7a;
-  border: 1px solid rgba(102, 201, 179, 0.35);
-}
-
-.btn-preview:hover:not(:disabled) {
-  background: rgba(102, 201, 179, 0.22);
-}
-
+/* ==================== 礼品卡类型说明（单层轻浅纸感卡片） ==================== */
 .info-section {
-  background: linear-gradient(135deg,
-    rgba(102, 201, 179, 0.08) 0%,
-    rgba(240, 253, 250, 0.9) 50%,
-    rgba(255, 255, 255, 0.95) 100%);
+  padding: 13px 14px;
   border-radius: 12px;
-  padding: 24px;
-  border: 2px solid rgba(102, 201, 179, 0.15);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 2px 8px rgba(102, 201, 179, 0.08);
+  background: #f6f9f8;
+  border: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 .info-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #374151;
-  margin-bottom: 12px;
+  color: #475569;
+  margin-bottom: 10px;
 }
 
 .info-icon {
-  color: #66c9b3;
+  color: #298773;
+  flex-shrink: 0;
 }
 
 .info-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
 }
 
 .info-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.7);
-  border-radius: 8px;
-  border: 1px solid rgba(102, 201, 179, 0.1);
-  transition: all 0.2s ease;
+  gap: 8px;
+  min-width: 0;
 }
 
-.info-item:hover {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(102, 201, 179, 0.2);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(102, 201, 179, 0.1);
+.info-item.is-full {
+  grid-column: 1 / -1;
 }
 
 .type-badge {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  min-width: 48px;
-  text-align: center;
-  color: white;
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
 }
 
-.type-badge.balance {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+.type-badge.is-balance {
+  background: #fef3c7;
+  color: #b45309;
 }
 
-.type-badge.duration {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+.type-badge.is-duration {
+  background: #e0f2fe;
+  color: #0369a1;
 }
 
-.type-badge.traffic {
-  background: linear-gradient(135deg, #10b981, #059669);
+.type-badge.is-traffic {
+  background: #e8f6f2;
+  color: #1f6b5b;
 }
 
-.type-badge.reset {
-  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+.type-badge.is-reset {
+  background: #f3e8ff;
+  color: #7e22ce;
 }
 
-.type-badge.plan {
-  background: linear-gradient(135deg, #ef4444, #dc2626);
+.type-badge.is-plan {
+  background: #ffe4e6;
+  color: #be123c;
 }
 
 .type-desc {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: #374151;
-  flex: 1;
+  color: #475569;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.modal-footer {
+/* ==================== 干净底栏操作组（与 DesktopModal 底栏无缝融合） ==================== */
+.giftcard-footer-actions {
   display: flex;
-  gap: 16px;
-  justify-content: center;
-  padding: 24px;
-  border-top: 2px solid rgba(102, 201, 179, 0.15);
-  background: linear-gradient(135deg,
-    rgba(240, 253, 250, 0.6) 0%,
-    rgba(255, 255, 255, 0.9) 50%,
-    rgba(248, 250, 252, 0.8) 100%);
-  margin: 24px -24px -24px -24px;
-  border-radius: 0 0 16px 16px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 -2px 8px rgba(102, 201, 179, 0.05);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
 }
 
-/* 取消按钮样式已移除，使用通用按钮样式 */
-
-/* 取消按钮相关样式已移除 */
-
-/* 兑换按钮样式已移除，使用通用按钮样式 */
-
-/* 兑换按钮相关样式已移除 */
-
-.loading-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2.5px solid rgba(255, 255, 255, 0.25);
-  border-top: 2.5px solid rgba(255, 255, 255, 0.9);
-  border-right: 2.5px solid rgba(255, 255, 255, 0.7);
-  border-radius: 50%;
-  animation: spin 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+/* ==================== 深色模式适配 ==================== */
+:global(html.dark) .input-label,
+:global(html.dark) .info-title {
+  color: #cbd5e1;
 }
 
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-    border-top-color: rgba(255, 255, 255, 0.9);
-    border-right-color: rgba(255, 255, 255, 0.7);
+:global(html.dark) .input-icon,
+:global(html.dark) .info-icon {
+  color: #5eead4;
+}
+
+:global(html.dark) .giftcard-input {
+  background: rgba(15, 23, 33, 0.78);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #f1f5f9;
+}
+
+:global(html.dark) .giftcard-input:focus {
+  background: rgba(15, 23, 33, 0.96);
+  border-color: #5eead4;
+  box-shadow: 0 0 0 3px rgba(67, 179, 156, 0.18);
+}
+
+:global(html.dark) .giftcard-clear-btn {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .input-hint,
+:global(html.dark) .type-desc,
+:global(html.dark) .preview-rewards {
+  color: #94a3b8;
+}
+
+:global(html.dark) .preview-name {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .preview-card {
+  background: rgba(41, 135, 115, 0.16);
+  border-color: rgba(94, 234, 212, 0.26);
+}
+
+:global(html.dark) .preview-status.ok {
+  background: rgba(67, 179, 156, 0.22);
+  color: #5eead4;
+}
+
+:global(html.dark) .info-section {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+:global(html.dark) .type-badge.is-balance {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+:global(html.dark) .type-badge.is-duration {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+}
+
+:global(html.dark) .type-badge.is-traffic {
+  background: rgba(67, 179, 156, 0.2);
+  color: #5eead4;
+}
+
+:global(html.dark) .type-badge.is-reset {
+  background: rgba(168, 85, 247, 0.22);
+  color: #d8b4fe;
+}
+
+:global(html.dark) .type-badge.is-plan {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+}
+
+@media (max-width: 480px) {
+  .info-list {
+    grid-template-columns: 1fr;
   }
-  25% {
-    border-top-color: rgba(255, 255, 255, 0.7);
-    border-right-color: rgba(255, 255, 255, 0.9);
-  }
-  50% {
-    border-top-color: rgba(255, 255, 255, 0.5);
-    border-right-color: rgba(255, 255, 255, 0.7);
-  }
-  75% {
-    border-top-color: rgba(255, 255, 255, 0.7);
-    border-right-color: rgba(255, 255, 255, 0.5);
-  }
-  100% {
-    transform: rotate(360deg);
-    border-top-color: rgba(255, 255, 255, 0.9);
-    border-right-color: rgba(255, 255, 255, 0.7);
+
+  .info-item.is-full {
+    grid-column: auto;
   }
 }
 </style>

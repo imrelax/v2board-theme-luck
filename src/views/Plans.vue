@@ -52,7 +52,7 @@
           </div>
 
           <!-- 套餐列表 -->
-          <div v-if="plans.length > 0" class="plans-grid">
+          <div v-if="plans.length > 0" class="plans-grid" :class="plansGridClass">
           <div v-for="plan in plans" :key="plan.id" class="plan-card-wrapper">
             <div class="plan-card">
               <!-- 套餐头部 -->
@@ -741,6 +741,16 @@ const plans = computed(() => {
     return [...allPlans.value].sort((a, b) => Number(isRegularPlan(b)) - Number(isRegularPlan(a)))
   }
   return planType.value === 'regular' ? regularPlans.value : onetimePlans.value
+})
+
+// 根据当前展示的套餐数量动态决定网格列数，避免 4 张套餐出现 3+1 落单排版
+const plansGridClass = computed(() => {
+  const count = plans.value.length
+  if (count === 1) return 'is-count-1'
+  if (count === 2) return 'is-count-2'
+  if (count === 3) return 'is-count-3'
+  if (count === 4 || count === 8) return 'is-cols-4'
+  return 'is-count-many'
 })
 
 // 添加CSS样式
@@ -2273,9 +2283,8 @@ const formatMoney = (amount?: number) => {
 }
 
 .plans-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 24px;
   width: 100%;
@@ -2283,34 +2292,127 @@ const formatMoney = (amount?: number) => {
   padding: 0;
 }
 
+.plans-grid.is-count-1 {
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+}
+
+.plans-grid.is-count-2 {
+  grid-template-columns: repeat(2, minmax(0, 400px));
+  justify-content: center;
+}
+
+.plans-grid.is-count-3 {
+  grid-template-columns: repeat(3, minmax(0, 420px));
+  justify-content: center;
+}
+
+/* 4 个（或 8 个）套餐在桌面宽屏下 4 列一字排开，避免 3+1 孤立折行 */
+.plans-grid.is-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (min-width: 1200px) {
+  .plans-grid.is-cols-4 .plan-card {
+    min-height: 390px;
+  }
+
+  .plans-grid.is-cols-4 .plan-header {
+    padding: 20px 20px 16px;
+  }
+
+  .plans-grid.is-cols-4 .plan-title-section {
+    gap: 10px;
+  }
+
+  .plans-grid.is-cols-4 .plan-name {
+    font-size: 19px;
+    min-width: 0;
+  }
+
+  .plans-grid.is-cols-4 .plan-badges {
+    flex-shrink: 0;
+  }
+
+  .plans-grid.is-cols-4 .plan-pricing {
+    padding: 18px 20px 16px;
+  }
+
+  .plans-grid.is-cols-4 .price-value {
+    font-size: 28px;
+  }
+
+  .plans-grid.is-cols-4 .plan-features {
+    padding: 0 20px 16px;
+  }
+
+  .plans-grid.is-cols-4 .plan-spec-cell {
+    padding: 2px 8px;
+  }
+
+  .plans-grid.is-cols-4 .plan-spec-value {
+    font-size: 14px;
+  }
+
+  .plans-grid.is-cols-4 .plan-description {
+    margin: 0 20px 18px;
+  }
+
+  .plans-grid.is-cols-4 .plan-action {
+    padding: 0 20px 20px;
+  }
+}
+
 .plan-card-wrapper {
   position: relative;
-  flex: 0 1 372px;
   width: 100%;
-  max-width: 380px;
+  min-width: 0;
   display: flex;
 }
 
-/* 响应式布局 */
-@media (max-width: 768px) {
-  .plans-grid {
-    gap: 16px;
-  }
-
-  .plan-card-wrapper {
-    flex: 1 1 100%;
-    max-width: 100%;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .plans-grid {
+/* 中等屏幕自适应：4 个套餐切为 2x2 对称方阵，其余 5+ 套餐切为 2 列 */
+@media (min-width: 769px) and (max-width: 1199px) {
+  .plans-grid,
+  .plans-grid.is-cols-4,
+  .plans-grid.is-count-many {
+    grid-template-columns: repeat(2, minmax(0, 420px));
+    justify-content: center;
     gap: 20px;
   }
 
-  .plan-card-wrapper {
-    flex: 0 1 320px;
-    max-width: 350px;
+  .plans-grid.is-count-1 {
+    grid-template-columns: minmax(0, 420px);
+  }
+
+  .plans-grid.is-count-2 {
+    grid-template-columns: repeat(2, minmax(0, 400px));
+  }
+
+  .plans-grid.is-count-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 960px) {
+  .plans-grid.is-count-3 {
+    grid-template-columns: repeat(2, minmax(0, 400px));
+    justify-content: center;
+  }
+}
+
+/* 移动端统一单列满宽 */
+@media (max-width: 768px) {
+  .plans-grid,
+  .plans-grid.is-count-1,
+  .plans-grid.is-count-2,
+  .plans-grid.is-count-3,
+  .plans-grid.is-cols-4,
+  .plans-grid.is-count-many {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 16px;
   }
 }
 

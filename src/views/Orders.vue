@@ -363,7 +363,7 @@
             <div class="detail-section">
               <h4>{{ tString('app.orders.basicInfo') }}</h4>
               <div class="detail-grid">
-                <div class="detail-item">
+                <div class="detail-item detail-item--row">
                   <span class="label">{{ tString('app.orders.orderNo') }}</span>
                   <span class="value mono">{{ selectedOrder.trade_no }}</span>
                 </div>
@@ -375,12 +375,12 @@
                   </span>
                 </div>
                 <div class="detail-item">
-                  <span class="label">{{ tString('app.orders.colTime') }}</span>
-                  <span class="value mono">{{ formatDateTime(selectedOrder.created_at) }}</span>
-                </div>
-                <div class="detail-item">
                   <span class="label">{{ isDepositOrder(selectedOrder) ? tString('app.orders.depositType') : tString('app.orders.periodLabel') }}</span>
                   <span class="value">{{ isDepositOrder(selectedOrder) ? tString('app.orders.depositTitle') : getPeriodText(selectedOrder.period) }}</span>
+                </div>
+                <div class="detail-item detail-item--row">
+                  <span class="label">{{ tString('app.orders.colTime') }}</span>
+                  <span class="value mono">{{ formatDateTime(selectedOrder.created_at) }}</span>
                 </div>
               </div>
             </div>
@@ -2020,7 +2020,7 @@ onMounted(async () => {
 }
 
 .detail-section {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .detail-section:last-child {
@@ -2028,8 +2028,8 @@ onMounted(async () => {
 }
 
 .detail-section h4 {
-  margin: 0 0 10px;
-  font-size: 13px;
+  margin: 0 0 8px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #64748b;
 }
@@ -2037,18 +2037,36 @@ onMounted(async () => {
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .detail-item {
   background: #f8faf9;
   border: 1px solid #edf2f0;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detail-item--row {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.detail-item--row .label {
+  flex-shrink: 0;
+}
+
+.detail-item--row .value {
+  text-align: right;
+  font-size: 12.5px;
 }
 
 .detail-item .label {
@@ -2071,20 +2089,20 @@ onMounted(async () => {
   background: #f8faf9;
   border: 1px solid #edf2f0;
   border-radius: 10px;
-  padding: 14px;
+  padding: 11px 13px;
 }
 
 .plan-title {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
   color: #0f172a;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .plan-specs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px 12px;
 }
 
 .spec-item {
@@ -2522,9 +2540,35 @@ onMounted(async () => {
     font-size: 20px;
   }
 
+  .modal-header {
+    padding: 13px 16px;
+  }
+
+  .modal-body {
+    padding: 14px 16px;
+  }
+
+  .modal-footer {
+    padding: 12px 16px;
+  }
+
+  /* 订单详情在移动端保持 2 列紧凑并排，不强制拍成单列长条 */
   .detail-grid,
   .plan-specs {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-item {
+    padding: 8px 10px;
+  }
+
+  .detail-item--row .value {
+    font-size: 12px;
+  }
+
+  .cost-breakdown {
+    padding: 10px 12px;
+    gap: 6px;
   }
 }
 </style>

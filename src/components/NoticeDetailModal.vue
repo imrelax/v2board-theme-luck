@@ -32,40 +32,50 @@
           </div>
 
           <!-- 模态框内容 -->
-          <div v-if="notice" class="notice-modal-body">
-            <!-- 通知封面图 -->
-            <div v-if="notice.img_url" class="notice-detail-image">
-              <img
-                :src="notice.img_url"
-                :alt="notice.title"
-                class="notice-detail-img"
-                @error="handleImageError"
-                @load="handleImageLoad"
-              />
-            </div>
+          <div v-if="resolvedNotice" class="notice-modal-body">
+            <!-- Xboard / BagDrawer 营销活动卡片公告 -->
+            <PromoNoticeCard
+              v-if="isPromoNotice"
+              :notice="resolvedNotice"
+              @close="handleClose"
+            />
 
-            <!-- 通知主标题与元信息 -->
-            <div class="notice-detail-hero">
-              <h2 class="notice-detail-heading">{{ notice.title }}</h2>
+            <!-- 常规富文本 / Markdown 公告 -->
+            <template v-else>
+              <!-- 通知封面图 -->
+              <div v-if="resolvedNotice.img_url" class="notice-detail-image">
+                <img
+                  :src="resolvedNotice.img_url"
+                  :alt="resolvedNotice.title"
+                  class="notice-detail-img"
+                  @error="handleImageError"
+                  @load="handleImageLoad"
+                />
+              </div>
 
-              <div class="notice-meta-row">
-                <span class="notice-detail-time">
-                  <Calendar class="notice-meta-icon" :size="13.5" :stroke-width="1.85" aria-hidden="true" />
-                  {{ formatNoticeTime(notice.created_at) }}
-                </span>
+              <!-- 通知主标题与元信息 -->
+              <div class="notice-detail-hero">
+                <h2 class="notice-detail-heading">{{ resolvedNotice.title }}</h2>
 
-                <div v-if="notice.tags && notice.tags.length > 0" class="notice-detail-tags">
-                  <span v-for="tag in notice.tags" :key="tag" class="notice-detail-tag">
-                    {{ tag }}
+                <div class="notice-meta-row">
+                  <span v-if="resolvedNotice.created_at" class="notice-detail-time">
+                    <Calendar class="notice-meta-icon" :size="13.5" :stroke-width="1.85" aria-hidden="true" />
+                    {{ formatNoticeTime(resolvedNotice.created_at) }}
                   </span>
+
+                  <div v-if="resolvedNotice.tags && resolvedNotice.tags.length > 0" class="notice-detail-tags">
+                    <span v-for="tag in resolvedNotice.tags" :key="tag" class="notice-detail-tag">
+                      {{ tag }}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- 通知正文 -->
-            <div class="notice-detail-content">
-              <div class="notice-content-text" v-html="formatNoticeContent(notice.content)"></div>
-            </div>
+              <!-- 通知正文 -->
+              <div v-if="resolvedNotice.content" class="notice-detail-content">
+                <div class="notice-content-text" v-html="formatNoticeContent(resolvedNotice.content)"></div>
+              </div>
+            </template>
           </div>
 
           <!-- 底部操作栏（接入公共按钮组件） -->
@@ -95,11 +105,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { Megaphone, Calendar, X } from 'lucide-vue-next'
 import { type Notice } from '@/api/client'
 import { parseMarkdown } from '@/utils/markdown'
+import { normalizeNoticeData, isPromoCardNotice } from '@/utils/noticePopup'
 import AppButton from '@/components/ui/AppButton.vue'
+import PromoNoticeCard from '@/components/PromoNoticeCard.vue'
 import { useGlobalI18n } from '@/i18n'
 
 const { tString } = useGlobalI18n()
@@ -116,6 +128,10 @@ const props = withDefaults(defineProps<Props>(), {
   notice: null,
   allowDismissAutoPopup: false
 })
+
+// 兜底规范化公告对象（即便是未预处理的原始 JSON 公告也能正确渲染）
+const resolvedNotice = computed(() => (props.notice ? normalizeNoticeData(props.notice) : null))
+const isPromoNotice = computed(() => isPromoCardNotice(resolvedNotice.value))
 
 // Events
 const emit = defineEmits<{

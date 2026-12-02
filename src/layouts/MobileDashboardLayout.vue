@@ -18,14 +18,12 @@
             @error="logoImgBroken = true"
           />
           <template v-else>
-            <span class="brand-logo-mark" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 12c-2.8-2.8-2.8-7.2 0-9 2.8 1.8 2.8 6.2 0 9Z"/>
-                <path d="M12 12c2.8-2.8 7.2-2.8 9 0-1.8 2.8-6.2 2.8-9 0Z"/>
-                <path d="M12 12c-2.8 2.8-7.2 2.8-9 0 1.8-2.8 6.2-2.8 9 0Z"/>
-                <path d="M12 12v9"/>
-              </svg>
-            </span>
+            <img
+              src="/favicon.svg"
+              :alt="logoInfo.text"
+              class="brand-logo-mark"
+              aria-hidden="true"
+            />
             <span class="brand-logo-text">{{ logoInfo.text }}</span>
           </template>
         </button>
@@ -161,27 +159,31 @@
               </div>
 
               <div v-else class="mobile-notice-list">
-                <article
-                  v-for="notice in notices"
-                  :key="notice.id"
-                  class="mobile-notice-item"
-                >
-                  <div class="mobile-notice-item-head">
-                    <span class="mobile-notice-item-title">{{ notice.title }}</span>
-                    <span class="mobile-notice-item-time">{{ formatNoticeTime(notice.created_at) }}</span>
-                  </div>
-                  <div v-if="notice.tags && notice.tags.length > 0" class="mobile-notice-item-tags">
-                    <span v-for="tag in notice.tags" :key="tag" class="mobile-notice-item-tag">{{ tag }}</span>
-                  </div>
-                  <div v-if="notice.img_url" class="mobile-notice-item-cover">
-                    <img :src="notice.img_url" :alt="notice.title" @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')" />
-                  </div>
-                  <div
-                    v-if="notice.content"
-                    class="mobile-notice-item-content"
-                    v-html="formatNoticeHtml(notice.content)"
-                  ></div>
-                </article>
+                <template v-for="notice in notices" :key="notice.id">
+                  <PromoNoticeCard
+                    v-if="isPromoCardNotice(notice)"
+                    :notice="notice"
+                    compact
+                    @close="showNoticeListModal = false"
+                  />
+                  <article v-else class="mobile-notice-item">
+                    <div class="mobile-notice-item-head">
+                      <span class="mobile-notice-item-title">{{ notice.title }}</span>
+                      <span class="mobile-notice-item-time">{{ formatNoticeTime(notice.created_at) }}</span>
+                    </div>
+                    <div v-if="notice.tags && notice.tags.length > 0" class="mobile-notice-item-tags">
+                      <span v-for="tag in notice.tags" :key="tag" class="mobile-notice-item-tag">{{ tag }}</span>
+                    </div>
+                    <div v-if="notice.img_url" class="mobile-notice-item-cover">
+                      <img :src="notice.img_url" :alt="notice.title" @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')" />
+                    </div>
+                    <div
+                      v-if="notice.content"
+                      class="mobile-notice-item-content"
+                      v-html="formatNoticeHtml(notice.content)"
+                    ></div>
+                  </article>
+                </template>
               </div>
             </div>
           </div>
@@ -208,9 +210,14 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Notice } from '@/api/client'
 import { getLogoConfig } from '@/utils/configLoader'
-import { parseNoticePopupDirective } from '@/utils/noticePopup'
+import {
+  normalizeNoticeData,
+  isPromoCardNotice,
+  shouldShowNoticeToUser
+} from '@/utils/noticePopup'
 import { parseMarkdown } from '@/utils/markdown'
 import CheckinButton from '@/components/CheckinButton.vue'
+import PromoNoticeCard from '@/components/PromoNoticeCard.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import { useGlobalI18n } from '@/i18n'
@@ -254,41 +261,16 @@ const handleLogoClick = () => {
   }
 }
 
-// 规范化公告正文（去除控制指令前缀与兼容 JSON 包裹格式）
-const normalizeNotice = (raw: Notice): Notice => {
-  let merged: Notice = { ...raw }
-  if (typeof raw?.content === 'string') {
-    const trimmed = raw.content.trim()
-    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-      try {
-        const parsed = JSON.parse(trimmed)
-        if (parsed && typeof parsed === 'object' && typeof parsed.content === 'string') {
-          merged = {
-            ...merged,
-            content: parsed.content,
-            tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : merged.tags,
-            img_url: typeof parsed.img_url === 'string' && parsed.img_url ? parsed.img_url : merged.img_url
-          }
-        }
-      } catch {
-        // 普通文本或 Markdown 保持原样
-      }
-    }
-  }
-  const parsedDirective = parseNoticePopupDirective(merged.content || '')
-  return {
-    ...merged,
-    content: parsedDirective.content
-  }
-}
-
-// 加载最新公告列表
+// 加载最新公告列表（统一支持普通 Markdown 公告与 Xboard 活动 JSON 公告）
 const loadMobileNotices = async () => {
   if (noticesLoading.value) return
   noticesLoading.value = true
   try {
     const response = await apiClient.getNotices(1, 10)
-    notices.value = (response?.data || []).map(normalizeNotice)
+    const hasPlan = Boolean(authStore.hasValidPlan)
+    notices.value = (response?.data || [])
+      .map(normalizeNoticeData)
+      .filter((item) => shouldShowNoticeToUser(item, hasPlan))
     noticesLoaded.value = true
   } catch {
     notices.value = []
@@ -550,21 +532,16 @@ const handleNavClick = (key: string) => {
 .brand-logo-mark {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: 8px;
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #298773 0%, #43b39c 100%);
-  color: #ffffff;
-  box-shadow: 0 3px 10px rgba(41, 135, 115, 0.24);
-  transition: width 0.26s ease, height 0.26s ease, border-radius 0.26s ease;
+  display: block;
+  object-fit: contain;
+  transition: width 0.26s ease, height 0.26s ease;
 }
 
 .mobile-header.is-compact .brand-logo-mark {
   width: 26px;
   height: 26px;
-  border-radius: 999px;
 }
 
 .brand-logo-text {

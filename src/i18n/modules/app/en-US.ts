@@ -492,7 +492,13 @@ export default {
     sendReply: 'Send Reply',
     closedTitle: 'Ticket Closed',
     closedDesc: 'This ticket is closed and cannot receive new replies.',
-    unknown: 'Unknown'
+    unknown: 'Unknown',
+    totalTickets: 'Total Tickets',
+    statusOpen: 'Open',
+    searchPlaceholder: 'Search by subject or ID...',
+    empty: 'No Tickets',
+    emptyDesc: 'Create a new ticket whenever you need assistance',
+    emptyFilteredDesc: 'No tickets match your current filter'
   },
   docs: {
     title: 'Documentation',

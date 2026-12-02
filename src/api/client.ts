@@ -278,6 +278,11 @@ export interface OrderResponse {
 }
 
 // 通知类型
+export interface NoticeCountdown {
+  startTime: number
+  effectiveTime: number
+}
+
 export interface Notice {
   id: number
   title: string
@@ -287,6 +292,18 @@ export interface Notice {
   show: number
   created_at: number
   updated_at: number
+  // 兼容 Xboard / BagDrawer 营销活动 JSON 公告扩展字段
+  toUser?: string
+  cardComponent?: string
+  theme?: string
+  code?: string
+  btnText?: string
+  btnRoute?: string
+  planName?: string
+  planId?: number
+  period?: string
+  countdown?: NoticeCountdown
+  popup?: boolean
 }
 
 // 服务器类型
@@ -728,10 +745,19 @@ class ApiClient {
     }
   }
 
-  // 获取通知详情
+  // 获取通知详情（兼容 Xboard 等后端返回数组的情况）
   async getNoticeDetail(id: number): Promise<Notice> {
-    const response = await this.instance.get<ApiResponse<Notice>>(`/api/v1/user/notice/fetch?id=${id}`)
-    return response.data.data!
+    const response = await this.instance.get<ApiResponse<Notice | Notice[]>>(`/api/v1/user/notice/fetch?id=${id}`)
+    const payload = response.data?.data
+    if (Array.isArray(payload)) {
+      const matched = payload.find((item) => item && Number(item.id) === Number(id)) || payload[0]
+      if (matched) return matched
+      throw new Error('通知不存在')
+    }
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('通知数据格式异常')
+    }
+    return payload
   }
 
   // 获取服务器列表

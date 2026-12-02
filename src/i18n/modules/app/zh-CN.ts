@@ -492,7 +492,13 @@ export default {
     sendReply: '发送回复',
     closedTitle: '工单已关闭',
     closedDesc: '此工单已关闭，无法继续回复。',
-    unknown: '未知'
+    unknown: '未知',
+    totalTickets: '全部工单',
+    statusOpen: '处理中',
+    searchPlaceholder: '搜索工单主题或编号...',
+    empty: '暂无工单',
+    emptyDesc: '遇到任何问题都可以点击右上角创建新工单',
+    emptyFilteredDesc: '当前筛选条件下没有匹配的工单'
   },
   docs: {
     title: '使用文档',

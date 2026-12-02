@@ -492,7 +492,13 @@ export default {
     sendReply: '發送回覆',
     closedTitle: '工單已關閉',
     closedDesc: '此工單已關閉，無法繼續回覆。',
-    unknown: '未知'
+    unknown: '未知',
+    totalTickets: '全部工單',
+    statusOpen: '處理中',
+    searchPlaceholder: '搜尋工單主題或編號...',
+    empty: '暫無工單',
+    emptyDesc: '遇到任何問題都可以點擊右上角建立新工單',
+    emptyFilteredDesc: '目前篩選條件下沒有符合的工單'
   },
   docs: {
     title: '使用文件',

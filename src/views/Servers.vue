@@ -166,7 +166,7 @@
                         :style="{
                           height: '20px',
                           width: 'auto',
-                          maxWidth: '52px',
+                          maxWidth: '64px',
                           borderRadius: '4px',
                           objectFit: 'contain',
                           border: isUnlockRestricted(parseUnlockTag(tag)) ? '1.5px solid #d97706' : 'none',
@@ -494,7 +494,7 @@ const otherColumns = computed<DataTableColumns<Server>>(() => [
               style: {
                 height: '22px',
                 width: 'auto',
-                maxWidth: '58px',
+                maxWidth: '68px',
                 borderRadius: '4px',
                 objectFit: 'contain',
                 filter: 'none',
@@ -1039,6 +1039,8 @@ const getStreamingIconConfig = (service: string) => {
     'Disney': { url: '/icons/streaming/Disney.svg' },
     'YouTube': { url: '/icons/streaming/youtube.png' },
     'OpenAI': { url: '/icons/streaming/OpenAI.png' },
+    'Gemini': { url: '/icons/streaming/Gemini.svg' },
+    'TikTok': { url: '/icons/streaming/TikTok.svg' },
     'Bahamut': { url: '/icons/streaming/Bahamut.png' },
     'Discovery+': { url: '/icons/streaming/Discovery.svg' },
     'Discovery': { url: '/icons/streaming/Discovery.svg' },
@@ -1056,7 +1058,7 @@ interface ParsedUnlockTag {
   displayLabel: string
 }
 
-// 解析解锁标签（同时兼容 "Netflix:Yes(HK)"、"Netflix解锁(US)"、"Disney+"、"ChatGPT" 等多种格式）
+// 解析解锁标签（同时兼容 "Netflix:Yes(HK)"、"Netflix解锁(US)"、"Gemini (USA)"、"TikTok (US)" 等多种格式）
 const parseUnlockTag = (rawTag: string): ParsedUnlockTag => {
   const tag = rawTag.trim()
   const lower = tag.toLowerCase()
@@ -1068,8 +1070,12 @@ const parseUnlockTag = (rawTag: string): ParsedUnlockTag => {
     service = 'Disney+'
   } else if (lower.includes('youtube') || /\bytb\b/.test(lower)) {
     service = 'YouTube'
-  } else if (lower.includes('openai')) {
+  } else if (lower.includes('openai') || lower.includes('chatgpt') || /\bgpt\b/.test(lower)) {
     service = 'OpenAI'
+  } else if (lower.includes('gemini')) {
+    service = 'Gemini'
+  } else if (lower.includes('tiktok')) {
+    service = 'TikTok'
   } else if (lower.includes('bahamut') || tag.includes('巴哈')) {
     service = 'Bahamut'
   } else if (lower.includes('discovery')) {
@@ -1078,7 +1084,7 @@ const parseUnlockTag = (rawTag: string): ParsedUnlockTag => {
     service = 'Paramount+'
   } else {
     const colonPrefix = tag.includes(':') ? tag.split(':')[0] : tag
-    service = colonPrefix.replace(/解锁.*$/, '').trim() || tag
+    service = colonPrefix.replace(/解锁.*$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim() || tag
   }
 
   const regionMatch = tag.match(/\(([^)]+)\)/)

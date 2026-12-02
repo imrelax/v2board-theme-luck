@@ -492,7 +492,13 @@ export default {
     sendReply: '返信を送信',
     closedTitle: 'クローズ済み',
     closedDesc: 'このチケットはクローズされているため返信できません。',
-    unknown: '不明'
+    unknown: '不明',
+    totalTickets: '全チケット',
+    statusOpen: '対応中',
+    searchPlaceholder: '件名またはIDで検索...',
+    empty: 'チケットがありません',
+    emptyDesc: 'お困りの際はお気軽に新規チケットを作成してください',
+    emptyFilteredDesc: '条件に一致するチケットが見つかりません'
   },
   docs: {
     title: 'ドキュメント',
