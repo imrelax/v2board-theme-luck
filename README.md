@@ -1,248 +1,214 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="V2Board Theme Clover Logo" width="76" height="76" />
+
 # V2Board Theme Clover
 
-<div align="center">
+**现代化的 V2Board / Xboard 开源前端主题（原 Luck）**
 
-![V2Board Theme Clover](https://img.shields.io/badge/V2Board-Theme_Clover-10b981?style=for-the-badge)
-![Open Source](https://img.shields.io/badge/%E5%B7%B2%E5%BC%80%E6%BA%90-Open_Source-22c55e?style=for-the-badge)
-![Vue 3](https://img.shields.io/badge/Vue-3.4+-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Naive UI](https://img.shields.io/badge/Naive_UI-2.38+-18A058?style=for-the-badge)
+基于 Vue 3 + TypeScript + Tailwind CSS + Naive UI 构建，采用清新薄荷绿玻璃拟态设计语言，全面适配桌面端与移动端，开箱支持深浅色切换、多语言国际化与 V2Board / Xboard 双后端。
 
-[![Telegram](https://img.shields.io/badge/Telegram-Theme_Clover-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/fluentboard666)
+[![Open Source](https://img.shields.io/badge/Open_Source-已开源-10b981?style=for-the-badge)](https://github.com/q42602736/v2board-theme-clover)
+[![Vue 3](https://img.shields.io/badge/Vue-3.4+-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)](https://vuejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Naive UI](https://img.shields.io/badge/Naive_UI-2.38+-18A058?style=for-the-badge)](https://www.naiveui.com/)
+[![Telegram](https://img.shields.io/badge/Telegram-交流频道-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/fluentboard666)
 
-> 🍀 **开源声明：本主题现已正式开源！**
-> 完整的前端源码（Vue 3 + TypeScript + Vite）与本地 API 代理服务代码已全部开放至本仓库，欢迎自由下载、部署、学习与二次开发。
-
-# 🎨 V2board NexGen 主题
-
-> 全新前端主题已正式发布！为您的V2board带来现代化的用户体验
-
-## ✨ 主题特色
-
-- 🚀 现代化设计语言
-- 📱 完美响应式布局
-- 🎯 优化用户体验
-- ⚡ 高性能加载
-
-## 🛒 商务咨询
-
-**新主题现已发布，欢迎各位老板咨询！**
-
-📞 **联系方式**
-- 项目地址：[V2board-theme-NexGen](https://github.com/q42602736/V2board-theme-NexGen-)
-- 技术支持：随时为您服务
-
-
-**现代化的 V2Board / Xboard 开源前端主题 - Clover（原 Luck）**
-
-一个基于 Vue 3 + TypeScript + Tailwind CSS + Naive UI 构建的现代化开源主题项目，支持 V2Board 与 Xboard 双后端适配，提供薄荷绿玻璃拟态设计、深浅色切换、多语言支持与完整功能体验。
-
-[在线演示](https://nexgen.afeicloud.de)  · [问题反馈](https://github.com/q42602736/v2board-theme-clover/issues) · [📢 TG频道](https://t.me/fluentboard666)
-
-# 面板魔改服务
-
-🔧 **提供各种老旧面板魔改服务，支持对接各种最新协议：**  
-- **VLESS + Reality**  
-- **HYSTERIA2**
-- **AnyTLS等各种协议**
-
-✨ **同时支持各种后端的魔改，满足您的需求！**  
-💰 **价格好商量，具体请联系我！**
-
-### 联系方式
-- 个人 Telegram: [@alexlilu](https://t.me/alexlilu)
-- Telegram 群: [t.me/fluentboard666](https://t.me/fluentboard666)
-
-欢迎随时联系我，期待与您合作！
-
-
+[在线演示](https://nexgen.afeicloud.de) · [界面预览](#-界面预览) · [快速部署](#-快速开始与部署) · [流媒体脚本](#-流媒体解锁检测脚本) · [问题反馈](https://github.com/q42602736/v2board-theme-clover/issues) · [TG 频道](https://t.me/fluentboard666)
 
 </div>
 
-## ✨ 特性
+> **开源声明**：本主题已正式开放完整前端源码（Vue 3 + TypeScript + Vite）及本地 API 配置代理服务代码，欢迎自由下载、部署、学习与二次开发。
 
-### 🎨 现代化设计
-- **iOS 风格界面** - 采用 Apple 设计语言，精致的视觉效果
-- **响应式布局** - 完美适配桌面端和移动端
-- **暗色模式支持** - 自动适应系统主题
-- **流畅动画** - 精心设计的过渡效果和交互动画
+---
 
-### 📱 移动端优化
-- **原生体验** - 针对移动端深度优化的交互设计
-- **大屏适配** - 支持各种大屏手机（iPhone 14 Pro Max 等）
-- **触摸友好** - 优化的触摸交互和手势支持
-- **PWA 支持** - 可安装为原生应用
+## ✨ 核心特性
 
-### 🛠️ 技术特性
-- **Vue 3 Composition API** - 现代化的 Vue 开发体验
-- **TypeScript** - 完整的类型安全支持
-- **Vite 构建** - 极速的开发和构建体验
-- **Pinia 状态管理** - 轻量级的状态管理方案
+| 维度 | 特性说明 |
+| :--- | :--- |
+| **🎨 薄荷绿玻璃拟态** | 悬浮胶囊顶栏、细腻磨砂层次与柔和阴影体系，提供无缝 **浅色 / 深色** 双主题切换，长时间浏览依旧舒适清晰 |
+| **📱 原生级移动端体验** | 专属移动端布局，内置动态磨砂顶栏、一体化玻璃工具胶囊、**横向滑动底部胶囊 Dock**、精简账户概览弹窗与单列卡片流 |
+| **🔌 V2Board / Xboard 双适配** | 全面兼容 V2Board 与 Xboard 接口，原生支持 Xboard `BagDrawer` JSON 活动促销公告（倒计时、多主题配色、一键复制优惠码） |
+| **🌍 全球节点与流媒体识别** | 可视化全球节点分布地图、实时在线状态与流量倍率标识，自动渲染 Netflix、Disney+、YouTube、OpenAI、Gemini、TikTok 等官方流媒体解锁字标 |
+| **💼 全链路业务闭环** | 涵盖仪表板、自适应多列套餐页、多端一键订阅导入、30 天流量趋势图表、订单中心、全新 KPI 工单系统、邀请返利、每日签到与礼品卡兑换 |
+| **🌐 多语言 & 多落地页** | 内置 5 国语言包（简体中文 / 繁體中文 / English / 日本語 / 한국어），支持 Malio、Zhujike、Cool、Wukong 等多套落地页风格 |
+| **🔒 API 配置安全隐藏** | 通过本地 Node 代理服务动态下发 `server/config.json`，不向前端明文暴露后端 API 地址与敏感配置，支持热改重启生效 |
 
-### 🔧 功能完整
-- **用户管理** - 注册、登录、个人资料管理
-- **订阅管理** - 套餐购买、订单管理、流量统计
-- **节点管理** - 服务器列表、实时状态监控
-- **工单系统** - 完整的客服支持系统
-- **邀请系统** - 推广奖励和佣金管理
-- **支付集成** - 多种支付方式支持
+---
 
-### ⚙️ 配置灵活
-- **功能开关** - 可配置的功能模块开关
-- **主题定制** - 支持多种主题和自定义配色
-- **API 配置** - 灵活的后端 API 配置
-- **部署友好** - 支持静态部署和动态配置
-- **配置安全** - API配置系统，配置文件隐藏保护，安全可靠
+## 📸 界面预览
 
-## 📸 项目截图
+### 🌓 桌面端 · 浅色 / 深色双主题对比
 
-以下是项目的主要功能页面展示，展现了现代化的 iOS 风格设计和完整的功能体验：
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/dashboard.png" alt="桌面端浅色仪表板" />
+      <br />
+      <sub><b>用户仪表板（浅色模式）</b> — 账户余额、流量进度、客户端下载与一键订阅</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/dashboard-dark.png" alt="桌面端深色仪表板" />
+      <br />
+      <sub><b>用户仪表板（深色模式）</b> — 低对比护眼暗夜质感，全站组件深度适配</sub>
+    </td>
+  </tr>
+</table>
+
+### 🖥️ 桌面端 · 核心功能页面
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/plans.png" alt="订阅套餐页面" />
+      <br />
+      <sub><b>订阅套餐</b> — 按数量自适应的多列对称网格 + 常规 / 不限时分组筛选</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/servers.png" alt="全球节点分布" />
+      <br />
+      <sub><b>全球节点分布</b> — 交互式世界地图、地区状态概览与流媒体解锁展示</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/traffic.png" alt="流量统计分析" />
+      <br />
+      <sub><b>流量统计</b> — 今日 / 本月 / 剩余流量指标卡与近 30 天使用趋势图</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/orders.png" alt="订单管理中心" />
+      <br />
+      <sub><b>订单管理</b> — 顶部汇总概览、多状态分段筛选与紧凑订单详情弹窗</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/tickets.png" alt="工单客服系统" />
+      <br />
+      <sub><b>工单系统</b> — KPI 状态统计卡片、关键词检索与清爽极简交互列表</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/invite.png" alt="邀请推广返利" />
+      <br />
+      <sub><b>邀请推广</b> — 返利比例、佣金划转 / 提现与邀请码一站式管理</sub>
+    </td>
+  </tr>
+</table>
+
+### 🎁 Xboard 营销活动公告弹窗
 
 <div align="center">
-
-### 🎯 用户仪表板
-*现代化的用户中心，展示余额信息和客户端下载*
-
-![用户仪表板](screenshots/dashboard.png)
-
-### 🌐 全球节点分布
-*直观的世界地图展示，实时监控全球服务器状态*
-
-![全球节点分布](screenshots/servers.png)
-
-### 📋 订单管理
-*完整的订单管理系统，支持多种套餐和支付方式*
-
-![订单管理](screenshots/orders.png)
-
-### 💰 邀请推广
-*强大的推广系统，实时统计佣金和邀请数据*
-
-![邀请推广](screenshots/invite.png)
-
+  <img src="screenshots/promo-notice.png" alt="Xboard 活动促销公告弹窗" width="88%" />
+  <br />
+  <sub>自动识别 Xboard <code>BagDrawer</code> 结构化 JSON 公告，支持多套主题配色、实时倒计时、优惠码一键复制与携带优惠码直达购买</sub>
 </div>
 
+### 📱 移动端 · 胶囊交互体验
 
+<table>
+  <tr>
+    <td width="33.3%" align="center">
+      <img src="screenshots/mobile-dashboard.png" alt="移动端仪表板" />
+      <br />
+      <sub><b>移动端仪表板</b><br />动态胶囊顶栏 + 一键订阅 + 底部滑动 Dock</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/mobile-plans.png" alt="移动端订阅套餐" />
+      <br />
+      <sub><b>移动端订阅套餐</b><br />分段切换标签 + 饱满单列卡片</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/mobile-servers.png" alt="移动端全球节点" />
+      <br />
+      <sub><b>移动端节点列表</b><br />世界地图概览 + 协议与倍率卡片</sub>
+    </td>
+  </tr>
+</table>
 
-## 🎨 落地页主题定制
+---
 
-项目支持多种落地页主题定制方式：包括移植的sspanel的主题malio、zhujike、cool、wukong
+## 🛠️ 商务合作与定制服务
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>🎨 V2Board NexGen 全新商业主题</h4>
+      <p>全新一代 V2Board 商业前端主题已正式发布，拥有更具表现力的设计语言、极致移动端响应体验与全量定制能力，欢迎各位站长咨询体验！</p>
+      <ul>
+        <li>项目仓库：<a href="https://github.com/q42602736/V2board-theme-NexGen-">V2board-theme-NexGen</a></li>
+        <li>在线预览：<a href="https://nexgen.afeicloud.de">nexgen.afeicloud.de</a></li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h4>🔧 面板魔改与新协议对接服务</h4>
+      <p>承接各类老旧面板与后端深度定制魔改，价格实惠，按需交付：</p>
+      <ul>
+        <li>支持协议：<b>VLESS + Reality</b>、<b>Hysteria2</b>、<b>AnyTLS</b> 等最新主流协议</li>
+        <li>个人 Telegram：<a href="https://t.me/alexlilu">@alexlilu</a></li>
+        <li>Telegram 交流群：<a href="https://t.me/fluentboard666">t.me/fluentboard666</a></li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-### 组件主题
+---
 
-使用 Naive UI 的主题定制功能：
+## 🚀 快速开始与部署
 
-```typescript
-import { darkTheme } from 'naive-ui'
-
-// 在组件中使用
-<n-config-provider :theme="darkTheme">
-  <App />
-</n-config-provider>
-```
-
-## 📱 移动端特性
-
-### 响应式断点
-
-- **Mobile**: < 768px
-- **Tablet**: 768px - 1024px  
-- **Desktop**: > 1024px
-
-### 移动端组件
-
-项目包含专门的移动端组件：
-
-- `MobileDashboardLayout` - 移动端布局
-- `MobileSheet` - 移动端弹出层
-- `MobileActionButtons` - 移动端操作按钮
-
-
-#### 0. 源码开发与构建（开源版）
-
-本主题已开源完整源码，克隆后即可直接本地运行或自行构建：
+### 1. 本地开发与源码构建
 
 ```bash
 git clone https://github.com/q42602736/v2board-theme-clover.git
 cd v2board-theme-clover
 npm install
 
-# 本地开发（同时启动本地代理与 Vite）
+# 本地开发（同时启动本地 API 代理与 Vite 开发服务器）
 npm run dev
 
-# 生产构建（输出到 dist 目录并自动复制 server 文件）
+# 生产构建（输出到 dist 目录并自动打包 server 文件）
 npm run build
 ```
 
-#### 1. 静态部署
+### 2. 生产环境部署（宝塔面板 / Nginx）
 
-##### 宝塔面板部署（推荐）
-
-宝塔面板是最简单的部署方式，适合新手和快速部署：
-
-**步骤 1：创建站点**
-1. 登录宝塔面板
-2. 点击 `网站` → `添加站点`
-3. 填写域名（如：`your-domain.com`）
-4. 选择 `PHP版本`：纯静态（或任意版本）
-5. 点击 `提交` 创建站点
-
-**步骤 2：上传文件**
-1. 在网站列表中找到刚创建的站点
-2. 点击 `根目录` 进入文件管理
-3. 删除默认的 `index.html` 等文件
-4. 将构建后的 `dist` 目录中的所有文件上传到网站根目录
-   ```
+1. 在宝塔面板新建纯静态站点并绑定域名；
+2. 将构建产物 `dist/` 目录内的全部文件上传至站点根目录（例如 `/www/wwwroot/your-domain.com`）：
+   ```text
    网站根目录/
    ├── index.html
-   ├── flags
-   ├── server
-   ├── assets
-   ├── theme
+   ├── assets/
+   ├── flags/
+   ├── icons/
+   ├── server/
    └── ...
    ```
+3. 编辑站点 Nginx 配置文件，添加 API 反向代理、安全目录隔离与 SPA 伪静态规则：
+   ```nginx
+   # API 代理配置
+   location /api/ {
+       proxy_pass http://localhost:3001;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+   }
 
-#### 3. 配置Nginx
-1. 点击网站「设置」→「配置文件」
-2. 在`server`块中添加以下配置：
+   # 安全配置：禁止外部直接访问 server 目录（重要）
+   location ^~ /server/ {
+       return 403;
+   }
 
-```nginx
-# API代理配置
-location /api/ {
-    proxy_pass http://localhost:3001;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-}
+   # Vue Router History 模式伪静态
+   location / {
+       try_files $uri $uri/ /index.html;
+   }
+   ```
+4. 按需在宝塔面板申请 Let's Encrypt 证书并开启强制 HTTPS。
 
-# 安全配置：禁止访问server目录（重要！）
-location ^~ /server/ {
-    return 403;
-}
+### 3. API 代理配置与启动（推荐）
 
-# 伪静态配置（Vue Router支持）
-location / {
-    try_files $uri $uri/ /index.html;
-}
-```
-3. 点击 `保存`
-
-**步骤 4：SSL 配置（可选但推荐）**
-1. 在网站设置中点击 `SSL`
-2. 选择 `Let's Encrypt` 免费证书
-3. 点击 `申请` 并等待证书颁发
-4. 开启 `强制HTTPS`
-
-## ⚙️ 配置说明
-
-### API配置系统（推荐）
-
-项目采用API配置系统，配置文件通过后端API提供，更加安全可靠：
-
-#### 配置文件位置
-编辑 `server/config.json` 文件：
+编辑 `server/config.json` 配置后端地址、站点标题及各业务模块开关：
 
 ```json
 {
@@ -261,231 +227,67 @@ location / {
 }
 ```
 
-#### API配置优势
-- **安全性**: 配置文件不暴露在前端，无法直接访问
-- **动态性**: 支持实时更新配置，无需重新构建
-- **集中管理**: 所有配置集中在服务器端管理
-- **权限控制**: 可配置访问权限和CORS策略
+使用一键启动脚本与 PM2 守护运行代理服务：
 
-
-```javascript
-window.V2BOARD_CONFIG = {
-  // API 地址配置
-  DEFAULT_API_URL: 'https://your-api-domain.com',
-
-  // 应用标题
-  APP_TITLE: 'Your App Name',
-
-  // 功能开关
-  FEATURES: {
-    INVITE_ENABLED: true,           // 邀请功能
-    TICKET_ENABLED: true,           // 工单功能
-    GIFTCARD_ENABLED: true,         // 礼品卡功能
-    RECHARGE_ENABLED: true,         // 充值功能
-    TRAFFIC_DETAILS_ENABLED: true   // 流量明细功能
-  }
-}
-```
-### 🔒 API配置安全隐藏
-
-为了保护配置文件中的敏感信息（如 API 地址、密钥等），项目提供了基于API的配置隐藏功能，将配置文件从前端隐藏，通过后端API接口提供配置数据。
-
-#### 1. API配置部署（推荐）
-
-使用API配置系统可以有效保护配置文件安全，配置通过后端API提供：
-**1. API配置部署**
 ```bash
-# 进入项目目录
 cd /www/wwwroot/your-domain.com
-
-# 给启动脚本执行权限
 chmod +x start.sh
-
-# 启动一键安装脚本
 ./start.sh
 
-📊 管理命令:"
-查看状态: pm2 status"
-
-查看日志: pm2 logs v2board-api"
-
-停止服务: pm2 stop v2board-api"
-
-重启服务: pm2 restart v2board-api"
-
-删除进程: pm2 delete v2board-api"
-```
-**2. 配置管理**
-
-要更改配置，直接编辑项目 `server/config.json` 文件：
-
-```bash
-# 编辑配置文件
-nano /www/wwwroot/your-domain.com/server/config.json
-
-# 配置更改后使用pm2 restart v2board-api进行重启后生效
+# 常用 PM2 管理命令
+pm2 status                # 查看运行状态
+pm2 logs v2board-api      # 查看运行日志
+pm2 restart v2board-api   # 修改 server/config.json 后重启生效
+pm2 stop v2board-api      # 停止服务
+pm2 delete v2board-api    # 删除进程
 ```
 
+---
 
 ## 🎬 流媒体解锁检测脚本
 
-项目内置了强大的流媒体解锁检测脚本 `v2board.sh`，支持自动检测节点的流媒体解锁状态并同步到V2Board面板。
+仓库内置流媒体解锁自动检测脚本 `v2board.sh`，支持为不同平台指定解锁 DNS、定时检测并将结果自动同步到面板节点标签，配合本主题前端即可自动呈现精美的流媒体解锁字标。
 
-### 🌟 脚本特性
+- **支持平台**：Netflix、Disney+、YouTube Premium、Discovery+、Paramount+、Bahamut 动画疯、OpenAI 等（前端同时支持识别展示 Gemini、TikTok 等解锁标签）
+- **一键运行**：
+  ```bash
+  bash <(wget -qO- https://raw.githubusercontent.com/q42602736/v2board-theme-clover/main/v2board.sh)
+  ```
 
-- **多平台支持**: Netflix、Disney+、YouTube Premium、Discovery+、Paramount+、Bahamut动画疯、OpenAI
-- **智能DNS解锁**: 支持为每个流媒体服务配置专用DNS服务器
-- **自动同步**: 检测结果自动同步到V2Board节点标签
-- **定时检测**: 支持设置定时任务，自动定期检测
-- **详细日志**: 完整的检测日志记录，便于问题排查
-- **V2Board集成**: 原生支持V2Board面板，无缝集成
+<details>
+<summary><b>展开查看脚本详细用法、命令行参数与故障排查</b></summary>
 
-### 📋 使用方法
-
-#### 1. 基础使用
+#### 手动下载与运行
 
 ```bash
-# 一键下载并运行脚本（推荐方式）
-bash <(wget -qO- https://raw.githubusercontent.com/q42602736/v2board-theme-clover/main/v2board.sh)
-```
-
-#### 2. 手动下载使用
-
-```bash
-# 下载脚本到服务器
 wget https://raw.githubusercontent.com/q42602736/v2board-theme-clover/main/v2board.sh
 chmod +x v2board.sh
 
-# 首次运行（会引导配置）
+# 首次运行（交互引导配置 DNS、面板信息与定时任务）
 ./v2board.sh
 
-# 跳过配置直接检测（使用已有配置）
+# 跳过交互配置，直接使用已有配置执行检测
 ./v2board.sh -S
 ```
 
-#### 3. 配置流媒体解锁DNS
-
-首次运行脚本时，会提示配置各个流媒体服务的解锁DNS：
+#### 常用命令行参数
 
 ```bash
-流媒体解锁 DNS 配置
-----------------------------------------
-请为每个流媒体服务设置解锁 DNS 服务器地址
-支持以下格式：
-1. IPv4 地址，例如: 1.1.1.1
-2. DNS服务器域名，例如: dns.example.com
-回车使用系统默认 DNS
-----------------------------------------
-
-Netflix 解锁 DNS [回车使用系统默认]: 8.8.8.8
-Disney+ 解锁 DNS [回车使用系统默认]: 1.1.1.1
-YouTube Premium 解锁 DNS [回车使用系统默认]:
-...
+./v2board.sh -I eth0                        # 指定网络接口
+./v2board.sh -M 4                           # 指定 IPv4 / IPv6
+./v2board.sh -E                             # 英文输出模式
+./v2board.sh -P socks5://127.0.0.1:1080     # 指定代理
+./v2board.sh -X 1.2.3.4                     # 指定 X-Forwarded-For IP
+./v2board.sh -S                             # 跳过配置直接检测
+./v2board.sh -C                             # 仅配置不检测
 ```
 
-#### 4. V2Board面板配置
+#### 配置文件与定时任务
 
-脚本会自动引导您配置V2Board面板连接：
-
-```bash
-V2Board 流媒体解锁检测配置
-----------------------------------------
-请输入V2Board面板地址 (例如: https://demo.v2board.com): https://your-panel.com
-请输入管理员邮箱: admin@example.com
-请输入管理员密码: your-password
-
-# 选择节点类型
-可用的节点类型:
-1. vmess
-2. vless
-3. trojan
-4. shadowsocks
-5. hysteria
-6. tuic
-7. anytls
-
-请选择节点类型 (输入数字 1-7): 1
-
-# 选择具体节点
-可用的 vmess 节点:
-ID: 1 - 香港节点01
-ID: 2 - 美国节点01
-ID: 3 - 日本节点01
-
-请输入节点ID: 1
-```
-
-#### 5. 设置定时任务
-
-脚本支持自动设置定时检测任务：
-
-```bash
-设置自动检测任务
-----------------------------------------
-请选择检测频率：
-[1] 每 1 分钟
-[2] 每 1 小时
-[3] 每 2 小时
-[4] 每 3 小时
-[5] 每 4 小时
-[6] 每 6 小时
-[7] 每 8 小时
-[8] 每 12 小时
-[9] 每 24 小时
-[0] 不设置定时任务
-----------------------------------------
-请输入数字 [0-9]: 6
-```
-
-### 🔧 高级参数
-
-脚本支持多种命令行参数：
-
-```bash
-# 指定网络接口
-./v2board.sh -I eth0
-
-# 指定IP版本（4或6）
-./v2board.sh -M 4
-
-# 使用英文输出
-./v2board.sh -E
-
-# 指定代理
-./v2board.sh -P socks5://127.0.0.1:1080
-
-# 指定X-Forwarded-For IP
-./v2board.sh -X 1.2.3.4
-
-# 跳过配置（使用已有配置）
-./v2board.sh -S
-
-# 仅配置不检测
-./v2board.sh -C
-```
-
-### 📊 检测结果
-
-检测完成后，结果会自动同步到V2Board面板的节点标签中：
-
-```
-节点标签示例：
-- Netflix:Yes (Region: US)
-- Disney+:Yes (Region: US)
-- YouTube Premium:Yes (Region: US)
-- OpenAI:Yes (Region: US)
-```
-
-### 📝 配置文件
-
-脚本会在以下位置创建配置文件：
-
-- **DNS配置**: `/root/.unlock_config` - 存储各流媒体服务的DNS配置
-- **面板配置**: `/root/.v2board.config` - 存储V2Board面板连接信息
-- **检测日志**: `/root/media_unlock.log` - 详细的检测日志
-- **检测结果**: `/root/media_test_tpl.json` - JSON格式的检测结果
-
-### 🔄 管理定时任务
+- DNS 配置：`/root/.unlock_config`
+- 面板配置：`/root/.v2board.config`
+- 检测日志：`/root/media_unlock.log`
+- 检测结果：`/root/media_test_tpl.json`
 
 ```bash
 # 查看当前定时任务
@@ -494,67 +296,30 @@ crontab -l
 # 删除解锁检测定时任务
 crontab -l | grep -v v2board.sh | crontab -
 
-# 手动添加定时任务（每6小时检测一次）
+# 手动添加每 6 小时检测一次
 echo "0 */6 * * * /bin/bash /root/v2board.sh -S" >> /var/spool/cron/root
 ```
 
-### 🛠️ 故障排除
+#### 常见排查
 
-#### 常见问题
+1. **`jq` 未安装**：Ubuntu/Debian 执行 `apt update && apt install -y jq`；CentOS/RHEL 执行 `yum install -y epel-release && yum install -y jq`。
+2. **DNS 解析或接口异常**：查看 `/root/media_unlock.log`，核对面板地址、管理员账号权限与 DNS 连通性。
 
-1. **jq工具未安装**
-   ```bash
-   # Ubuntu/Debian
-   apt update && apt install jq
+</details>
 
-   # CentOS/RHEL
-   yum install epel-release && yum install jq
-   ```
+---
 
-2. **DNS解析失败**
-   - 检查DNS服务器是否可用
-   - 尝试使用其他DNS服务器
-   - 检查网络连接
+## 💬 社区与致谢
 
-3. **V2Board API连接失败**
-   - 确认面板地址正确
-   - 检查管理员账户权限
-   - 确认API接口可用
-
-4. **检测结果不准确**
-   - 查看详细日志：`tail -f /root/media_unlock.log`
-   - 尝试手动检测单个服务
-   - 检查代理设置
-
-### 代码规范
-
-- 使用 TypeScript 进行类型检查
-- 遵循 Vue 3 Composition API 最佳实践
-- 保持代码简洁和可读性
-- 添加必要的注释和文档
-
-## 💬 社区与支持
-
-
-
-### 🤝 获取帮助
-- **问题反馈**: 在 [GitHub Issues](https://github.com/q42602736/v2board-theme-clover/issues) 提交 Bug 报告或功能请求
-- **技术讨论**: 加入我们的 Telegram 频道参与技术讨论
-- **文档支持**: 查看项目文档获取详细的使用指南
-
-
-## 🙏 致谢
-
-- [Vue.js](https://vuejs.org/) - 渐进式 JavaScript 框架
-- [Naive UI](https://www.naiveui.com/) - Vue 3 组件库
-- [Vite](https://vitejs.dev/) - 下一代前端构建工具
-- [TypeScript](https://www.typescriptlang.org/) - JavaScript 的超集
+- **问题反馈**：欢迎在 [GitHub Issues](https://github.com/q42602736/v2board-theme-clover/issues) 提交 Bug 或功能建议
+- **技术交流**：加入 [Telegram 频道](https://t.me/fluentboard666) 获取最新动态与讨论支持
+- **致谢开源生态**：[Vue.js](https://vuejs.org/) · [Naive UI](https://www.naiveui.com/) · [Vite](https://vitejs.dev/) · [TypeScript](https://www.typescriptlang.org/)
 
 ---
 
 <div align="center">
 
-**如果这个项目对你有帮助，请给它一个 ⭐️**
+**如果这个项目对你有帮助，欢迎点一颗 ⭐️ Star 支持！**
 
 Made with ❤️ by [q42602736](https://github.com/q42602736)
 
