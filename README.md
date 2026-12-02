@@ -15,7 +15,7 @@
 [![Naive UI](https://img.shields.io/badge/Naive_UI-2.38+-18A058?style=for-the-badge)](https://www.naiveui.com/)
 [![Telegram](https://img.shields.io/badge/Telegram-交流频道-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/fluentboard666)
 
-[在线演示](https://nexgen.afeicloud.de) · [界面预览](#-界面预览) · [快速部署](#-快速开始与部署) · [流媒体脚本](#-流媒体解锁检测脚本) · [问题反馈](https://github.com/q42602736/v2board-theme-clover/issues) · [TG 频道](https://t.me/fluentboard666)
+[界面预览](#-界面预览) · [快速部署](#-快速开始与部署) · [流媒体脚本](#-流媒体解锁检测脚本) · [问题反馈](https://github.com/q42602736/v2board-theme-clover/issues) · [TG 频道](https://t.me/fluentboard666)
 
 </div>
 
