@@ -23,6 +23,8 @@ interface ParticlesProps {
   cameraDistance?: number;
   disableRotation?: boolean;
   className?: string;
+  resolutionScale?: number;
+  maxFps?: number;
 }
 
 const props = withDefaults(defineProps<ParticlesProps>(), {
@@ -37,7 +39,9 @@ const props = withDefaults(defineProps<ParticlesProps>(), {
   sizeRandomness: 1,
   cameraDistance: 20,
   disableRotation: false,
-  className: ''
+  className: '',
+  resolutionScale: 0.75,
+  maxFps: 60
 });
 
 const containerRef = useTemplateRef<HTMLDivElement>('containerRef');
@@ -47,9 +51,7 @@ let renderer: Renderer | null = null;
 let camera: Camera | null = null;
 let particles: Mesh | null = null;
 let program: Program | null = null;
-let animationFrameId: number | null = null;
-let lastTime = 0;
-let elapsed = 0;
+let teardownParticles: (() => void) | null = null;
 
 const defaultColors = ['#ffffff', '#ffffff', '#ffffff'];
 
@@ -98,7 +100,7 @@ const vertex = /* glsl */ `
     mPos.z += sin(t * random.w + 6.28 * random.y) * mix(0.1, 1.5, random.z);
     
     vec4 mvPos = viewMatrix * mPos;
-    gl_PointSize = (uBaseSize * (1.0 + uSizeRandomness * (random.x - 0.5))) / length(mvPos.xyz);
+    gl_PointSize = (uBaseSize * (1.0 + uSizeRandomness * (random.x - 0.5))) / max(length(mvPos.xyz), 0.1);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -113,35 +115,45 @@ const fragment = /* glsl */ `
   
   void main() {
     vec2 uv = gl_PointCoord.xy;
-    float d = length(uv - vec2(0.5));
-    
-    if(uAlphaParticles < 0.5) {
-      if(d > 0.5) {
-        discard;
-      }
-      gl_FragColor = vec4(vColor + 0.2 * sin(uv.yxx + uTime + vRandom.y * 6.28), 1.0);
+    vec2 centered = uv - vec2(0.5);
+    float d2 = dot(centered, centered);
+    // 丢弃粒子圆外 21.5% 的透明角像素，减少无效混合写入带宽
+    if (d2 > 0.25) {
+      discard;
+    }
+
+    vec3 rgb = vColor + 0.2 * sin(uv.yxx + uTime + vRandom.y * 6.28);
+    if (uAlphaParticles < 0.5) {
+      gl_FragColor = vec4(rgb, 1.0);
     } else {
-      float circle = smoothstep(0.5, 0.4, d) * 0.8;
-      gl_FragColor = vec4(vColor + 0.2 * sin(uv.yxx + uTime + vRandom.y * 6.28), circle);
+      float circle = smoothstep(0.5, 0.4, sqrt(d2)) * 0.8;
+      gl_FragColor = vec4(rgb, circle);
     }
   }
 `;
 
-const handleMouseMove = (e: MouseEvent) => {
-  const container = containerRef.value;
-  if (!container) return;
-
-  const rect = container.getBoundingClientRect();
-  const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-  mouseRef.value = { x, y };
+const syncParticleUniforms = () => {
+  if (!program) return;
+  const scale = Math.max(0.4, Math.min(1, props.resolutionScale));
+  program.uniforms.uSpread.value = props.particleSpread;
+  program.uniforms.uBaseSize.value = props.particleBaseSize * scale;
+  program.uniforms.uSizeRandomness.value = props.sizeRandomness;
+  program.uniforms.uAlphaParticles.value = props.alphaParticles ? 1 : 0;
 };
 
 const initParticles = () => {
   const container = containerRef.value;
   if (!container) return;
 
-  renderer = new Renderer({ depth: false, alpha: true });
+  const scale = Math.max(0.4, Math.min(1, props.resolutionScale));
+  renderer = new Renderer({
+    depth: false,
+    stencil: false,
+    alpha: true,
+    antialias: false,
+    dpr: 1,
+    powerPreference: 'low-power'
+  });
   const gl = renderer.gl;
   container.appendChild(gl.canvas);
   gl.clearColor(0, 0, 0, 0);
@@ -156,30 +168,46 @@ const initParticles = () => {
   camera = new Camera(gl, { fov: 15 });
   camera.position.set(0, 0, props.cameraDistance);
 
+  let resizeTimer: number | null = null;
+  let cachedRect = container.getBoundingClientRect();
+
   const resize = () => {
-    if (!container) return;
+    if (!container || !renderer || !camera) return;
 
     const parentWidth = container.parentElement?.offsetWidth || container.offsetWidth || window.innerWidth;
     const parentHeight = container.parentElement?.offsetHeight || container.offsetHeight || window.innerHeight;
 
-    const width = Math.max(parentWidth, 300);
-    const height = Math.max(parentHeight, 300);
+    const cssWidth = Math.max(parentWidth, 300);
+    const cssHeight = Math.max(parentHeight, 300);
+    const width = Math.max(160, Math.round(cssWidth * scale));
+    const height = Math.max(160, Math.round(cssHeight * scale));
 
-    renderer!.setSize(width, height);
-    camera!.perspective({ aspect: width / height });
+    renderer.setSize(width, height);
+    camera.perspective({ aspect: cssWidth / cssHeight });
 
     gl.canvas.style.width = '100%';
     gl.canvas.style.height = '100%';
-    gl.canvas.style.display = 'block';
-    gl.canvas.style.position = 'absolute';
-    gl.canvas.style.top = '0';
-    gl.canvas.style.left = '0';
+    cachedRect = container.getBoundingClientRect();
   };
-  window.addEventListener('resize', resize, false);
+
+  const handleResize = () => {
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(resize, 120);
+  };
+
+  window.addEventListener('resize', handleResize, false);
   resize();
 
+  const handleMouseMove = (e: MouseEvent) => {
+    const rect = cachedRect;
+    if (!rect.width || !rect.height) return;
+    const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    mouseRef.value = { x, y };
+  };
+
   if (props.moveParticlesOnHover) {
-    container.addEventListener('mousemove', handleMouseMove);
+    container.addEventListener('mousemove', handleMouseMove, { passive: true });
   }
 
   const count = props.particleCount;
@@ -215,7 +243,7 @@ const initParticles = () => {
     uniforms: {
       uTime: { value: 0 },
       uSpread: { value: props.particleSpread },
-      uBaseSize: { value: props.particleBaseSize },
+      uBaseSize: { value: props.particleBaseSize * scale },
       uSizeRandomness: { value: props.sizeRandomness },
       uAlphaParticles: { value: props.alphaParticles ? 1 : 0 }
     },
@@ -225,22 +253,24 @@ const initParticles = () => {
 
   particles = new Mesh(gl, { mode: gl.POINTS, geometry, program });
 
-  lastTime = performance.now();
-  elapsed = 0;
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const frameInterval = 1000 / Math.max(15, Math.min(60, props.maxFps));
 
-  const update = (t: number) => {
-    if (!animationFrameId) return;
-    animationFrameId = requestAnimationFrame(update);
-    const delta = t - lastTime;
+  let animationFrameId = 0;
+  let lastTime = performance.now();
+  let lastRenderTime = 0;
+  let elapsed = 0;
+  let isPaused = false;
+
+  const renderFrame = (t: number) => {
+    const delta = Math.min(t - lastTime, 50);
     lastTime = t;
     elapsed += delta * props.speed;
 
     if (program) {
       program.uniforms.uTime.value = elapsed * 0.001;
-      program.uniforms.uSpread.value = props.particleSpread;
-      program.uniforms.uBaseSize.value = props.particleBaseSize;
-      program.uniforms.uSizeRandomness.value = props.sizeRandomness;
-      program.uniforms.uAlphaParticles.value = props.alphaParticles ? 1 : 0;
     }
 
     if (particles) {
@@ -255,7 +285,7 @@ const initParticles = () => {
       if (!props.disableRotation) {
         particles.rotation.x = Math.sin(elapsed * 0.0002) * 0.1;
         particles.rotation.y = Math.cos(elapsed * 0.0005) * 0.15;
-        particles.rotation.z += 0.01 * props.speed;
+        particles.rotation.z = elapsed * 0.0006;
       }
     }
 
@@ -264,40 +294,67 @@ const initParticles = () => {
     }
   };
 
-  animationFrameId = requestAnimationFrame(update);
-
-  return () => {
-    window.removeEventListener('resize', resize);
-    if (props.moveParticlesOnHover) {
-      container.removeEventListener('mousemove', handleMouseMove);
+  const update = (t: number) => {
+    if (isPaused) return;
+    animationFrameId = requestAnimationFrame(update);
+    if (lastRenderTime && t - lastRenderTime < frameInterval - 1.5) {
+      return;
     }
+    lastRenderTime = t;
+    renderFrame(t);
+  };
+
+  if (prefersReducedMotion) {
+    renderFrame(lastTime);
+  } else {
+    animationFrameId = requestAnimationFrame(update);
+  }
+
+  const handleVisibilityChange = () => {
+    if (prefersReducedMotion) return;
+    if (document.hidden) {
+      isPaused = true;
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    } else if (isPaused) {
+      isPaused = false;
+      lastTime = performance.now();
+      lastRenderTime = 0;
+      animationFrameId = requestAnimationFrame(update);
+    }
+  };
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  teardownParticles = () => {
+    isPaused = true;
     if (animationFrameId) {
       cancelAnimationFrame(animationFrameId);
-      animationFrameId = null;
+      animationFrameId = 0;
     }
-    if (container.contains(gl.canvas)) {
+    if (resizeTimer !== null) {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = null;
+    }
+    window.removeEventListener('resize', handleResize);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    container.removeEventListener('mousemove', handleMouseMove);
+    if (gl.canvas.parentNode === container) {
       container.removeChild(gl.canvas);
     }
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    renderer = null;
+    camera = null;
+    particles = null;
+    program = null;
   };
 };
 
 const cleanup = () => {
-  if (animationFrameId) {
-    cancelAnimationFrame(animationFrameId);
-    animationFrameId = null;
-  }
-  if (renderer) {
-    const container = containerRef.value;
-    const gl = renderer.gl;
-    if (container && gl.canvas.parentNode === container) {
-      container.removeChild(gl.canvas);
-    }
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-  }
-  renderer = null;
-  camera = null;
-  particles = null;
-  program = null;
+  teardownParticles?.();
+  teardownParticles = null;
 };
 
 onMounted(() => {
@@ -309,7 +366,7 @@ onUnmounted(() => {
 });
 
 watch(
-  () => [props.particleCount, props.particleColors],
+  () => [props.particleCount, props.particleColors, props.moveParticlesOnHover],
   () => {
     cleanup();
     initParticles();
@@ -320,15 +377,13 @@ watch(
 watch(
   () => [
     props.particleSpread,
-    props.speed,
     props.particleBaseSize,
     props.sizeRandomness,
-    props.alphaParticles,
-    props.moveParticlesOnHover,
-    props.particleHoverFactor,
-    props.disableRotation
+    props.alphaParticles
   ],
-  () => {}
+  () => {
+    syncParticleUniforms();
+  }
 );
 </script>
 

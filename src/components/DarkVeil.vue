@@ -18,6 +18,7 @@ interface DarkVeilProps {
   scanlineFrequency?: number;
   warpAmount?: number;
   resolutionScale?: number;
+  maxFps?: number;
 }
 
 const props = withDefaults(defineProps<DarkVeilProps>(), {
@@ -27,7 +28,8 @@ const props = withDefaults(defineProps<DarkVeilProps>(), {
   speed: 0.5,
   scanlineFrequency: 0,
   warpAmount: 0,
-  resolutionScale: 1
+  resolutionScale: 0.35,
+  maxFps: 60
 });
 
 const canvasRef = useTemplateRef<HTMLCanvasElement>('canvasRef');
@@ -39,17 +41,16 @@ void main(){gl_Position=vec4(position,0.0,1.0);}
 
 const fragment = `
 #ifdef GL_ES
-precision lowp float;
+precision mediump float;
 #endif
 uniform vec2 uResolution;
 uniform float uTime;
+uniform vec3 uTimeInputs;
 uniform float uHueShift;
 uniform float uNoise;
 uniform float uScan;
 uniform float uScanFreq;
 uniform float uWarp;
-#define iTime uTime
-#define iResolution uResolution
 
 vec4 buf[8];
 float rand(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
@@ -90,16 +91,24 @@ vec4 cppn_fn(vec2 coordinate,float in0,float in1,float in2){
 void mainImage(out vec4 fragColor,in vec2 fragCoord){
     vec2 uv=fragCoord/uResolution.xy*2.-1.;
     uv.y*=-1.;
-    uv+=uWarp*vec2(sin(uv.y*6.283+uTime*0.5),cos(uv.x*6.283+uTime*0.5))*0.05;
-    fragColor=cppn_fn(uv,0.1*sin(0.3*uTime),0.1*sin(0.69*uTime),0.1*sin(0.44*uTime));
+    if(abs(uWarp)>0.0001){
+        uv+=uWarp*vec2(sin(uv.y*6.283+uTime*0.5),cos(uv.x*6.283+uTime*0.5))*0.05;
+    }
+    fragColor=cppn_fn(uv,uTimeInputs.x,uTimeInputs.y,uTimeInputs.z);
 }
 
 void main(){
     vec4 col;mainImage(col,gl_FragCoord.xy);
-    col.rgb=hueShiftRGB(col.rgb,uHueShift);
-    float scanline_val=sin(gl_FragCoord.y*uScanFreq)*0.5+0.5;
-    col.rgb*=1.-(scanline_val*scanline_val)*uScan;
-    col.rgb+=(rand(gl_FragCoord.xy+uTime)-0.5)*uNoise;
+    if(abs(uHueShift)>0.001){
+        col.rgb=hueShiftRGB(col.rgb,uHueShift);
+    }
+    if(uScan>0.0001){
+        float scanline_val=sin(gl_FragCoord.y*uScanFreq)*0.5+0.5;
+        col.rgb*=1.-(scanline_val*scanline_val)*uScan;
+    }
+    if(uNoise>0.0001){
+        col.rgb+=(rand(gl_FragCoord.xy+uTime)-0.5)*uNoise;
+    }
     gl_FragColor=vec4(clamp(col.rgb,0.0,1.0),1.0);
 }
 `;
@@ -108,15 +117,12 @@ let renderer: Renderer | null = null;
 let program: Program | null = null;
 let mesh: Mesh | null = null;
 let frame: number | null = null;
+let resizeTimer: number | null = null;
 let start: number = 0;
-
-const cleanup = () => {
-  if (frame) {
-    cancelAnimationFrame(frame);
-    frame = null;
-  }
-  window.removeEventListener('resize', resize);
-};
+let lastRenderTime = 0;
+let isPaused = false;
+let prefersReducedMotion = false;
+let frameInterval = 1000 / 60;
 
 const resize = () => {
   if (!canvasRef.value || !renderer || !program) return;
@@ -124,23 +130,71 @@ const resize = () => {
   const parent = canvasRef.value.parentElement;
   if (!parent) return;
 
-  const w = parent.clientWidth;
-  const h = parent.clientHeight;
-  renderer.setSize(w * props.resolutionScale, h * props.resolutionScale);
-  program.uniforms.uResolution.value.set(w, h);
+  const scale = Math.max(0.2, Math.min(1, props.resolutionScale));
+  const w = Math.max(160, Math.round(parent.clientWidth * scale));
+  const h = Math.max(160, Math.round(parent.clientHeight * scale));
+  renderer.setSize(w, h);
+  canvasRef.value.style.width = '100%';
+  canvasRef.value.style.height = '100%';
+  program.uniforms.uResolution.value.set(renderer.gl.canvas.width, renderer.gl.canvas.height);
 };
 
-const loop = () => {
-  if (!program || !renderer || !mesh) return;
+const handleResize = () => {
+  if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(resize, 120);
+};
 
-  program.uniforms.uTime.value = ((performance.now() - start) / 1000) * props.speed;
-  program.uniforms.uHueShift.value = props.hueShift;
-  program.uniforms.uNoise.value = props.noiseIntensity;
-  program.uniforms.uScan.value = props.scanlineIntensity;
-  program.uniforms.uScanFreq.value = props.scanlineFrequency;
-  program.uniforms.uWarp.value = props.warpAmount;
+const renderFrame = (now: number) => {
+  if (!program || !renderer || !mesh) return;
+  const elapsed = ((now - start) / 1000) * props.speed;
+  program.uniforms.uTime.value = elapsed;
+  program.uniforms.uTimeInputs.value[0] = 0.1 * Math.sin(0.3 * elapsed);
+  program.uniforms.uTimeInputs.value[1] = 0.1 * Math.sin(0.69 * elapsed);
+  program.uniforms.uTimeInputs.value[2] = 0.1 * Math.sin(0.44 * elapsed);
   renderer.render({ scene: mesh });
+};
+
+const loop = (now: number) => {
+  if (isPaused) return;
   frame = requestAnimationFrame(loop);
+  if (lastRenderTime && now - lastRenderTime < frameInterval - 1.5) {
+    return;
+  }
+  lastRenderTime = now;
+  renderFrame(now);
+};
+
+const handleVisibilityChange = () => {
+  if (prefersReducedMotion) return;
+  if (document.hidden) {
+    isPaused = true;
+    if (frame !== null) {
+      cancelAnimationFrame(frame);
+      frame = null;
+    }
+  } else if (isPaused) {
+    isPaused = false;
+    lastRenderTime = 0;
+    frame = requestAnimationFrame(loop);
+  }
+};
+
+const cleanup = () => {
+  isPaused = true;
+  if (frame !== null) {
+    cancelAnimationFrame(frame);
+    frame = null;
+  }
+  if (resizeTimer !== null) {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = null;
+  }
+  window.removeEventListener('resize', handleResize);
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
+  renderer?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  renderer = null;
+  program = null;
+  mesh = null;
 };
 
 onMounted(() => {
@@ -150,8 +204,20 @@ onMounted(() => {
   const parent = canvas.parentElement;
   if (!parent) return;
 
+  prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  frameInterval = 1000 / Math.max(15, Math.min(60, props.maxFps));
+  isPaused = false;
+  lastRenderTime = 0;
+
   renderer = new Renderer({
-    dpr: Math.min(window.devicePixelRatio, 2),
+    dpr: 1,
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: 'low-power',
     canvas
   });
 
@@ -163,6 +229,7 @@ onMounted(() => {
     fragment,
     uniforms: {
       uTime: { value: 0 },
+      uTimeInputs: { value: new Float32Array([0, 0, 0]) },
       uResolution: { value: new Vec2() },
       uHueShift: { value: props.hueShift },
       uNoise: { value: props.noiseIntensity },
@@ -174,11 +241,16 @@ onMounted(() => {
 
   mesh = new Mesh(gl, { geometry, program });
 
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', handleResize);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
   resize();
 
   start = performance.now();
-  loop();
+  if (prefersReducedMotion) {
+    renderFrame(start);
+  } else {
+    frame = requestAnimationFrame(loop);
+  }
 });
 
 onUnmounted(() => {

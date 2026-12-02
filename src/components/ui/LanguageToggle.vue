@@ -449,6 +449,7 @@ onClickOutside(dropdownRef, () => {
         @mouseenter="hoveredItem = language.code"
         @mouseleave="hoveredItem = null"
         class="language-item flex items-center cursor-pointer transition-colors"
+        :class="{ 'is-active': language.code === currentLocale }"
         :style="{
           gap: '10px',
           padding: '8px 12px',
@@ -463,8 +464,8 @@ onClickOutside(dropdownRef, () => {
           :style="{ width: '20px', height: '14px', borderColor: activePalette.flagBorder }"
           preferred-source="flagcdn"
         />
-        <span class="font-medium flex-1 truncate" :style="{ fontSize: '14px', lineHeight: '20px', color: getItemTextColor(language.code) }">{{ language.nativeName }}</span>
-        <span v-if="language.code === currentLocale" class="font-bold flex-shrink-0" :style="{ fontSize: '13px', color: activePalette.checkColor }">✓</span>
+        <span class="language-item-label font-medium flex-1 truncate" :style="{ fontSize: '14px', lineHeight: '20px', color: getItemTextColor(language.code) }">{{ language.nativeName }}</span>
+        <span v-if="language.code === currentLocale" class="language-item-check font-bold flex-shrink-0" :style="{ fontSize: '13px', color: activePalette.checkColor }">✓</span>
       </div>
       </div>
     </Teleport>

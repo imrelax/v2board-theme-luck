@@ -1,0 +1,717 @@
+/* ==========================================================================
+ * 登录组件场景化皮肤系统（自动跟随 LOGIN_PAGE.BACKGROUND_TYPE 动态切换）
+ * - default / custom(video)：完整响应浅色 / 深色双主题切换
+ * - galaxy / aurora / darkveil / hyperspeed(6预设联动) / lightning /
+ *   particles / lightrays：锁定各场景专属暗夜沉浸玻璃卡，
+ *   并通过 body[data-login-skin] 同步驱动所有 Teleport 下拉菜单暗夜换肤
+ * ========================================================================== */
+
+/* 语义化辅助文本基础色（default / custom 生效） */
+.login-form-title {
+  color: #1d1d1f;
+}
+
+.login-form-subtitle {
+  color: #86868b;
+}
+
+.login-checkbox-label {
+  color: #475569;
+}
+
+.login-email-at {
+  background: rgba(241, 245, 249, 0.85);
+  border-color: rgba(226, 232, 240, 0.75);
+  color: #64748b;
+}
+
+html.dark .login-theme .login-form-title {
+  color: #f1f5f9;
+}
+
+html.dark .login-theme .login-form-subtitle {
+  color: #94a3b8;
+}
+
+html.dark .login-theme .login-checkbox-label {
+  color: #cbd5e1;
+}
+
+/* ==========================================================================
+ * 1. custom / video：液态高通透毛玻璃（贴合自定义壁纸/视频，响应浅/深色切换）
+ * ========================================================================== */
+.login-theme.login-skin--custom .login-glass-card {
+  border-radius: 26px !important;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(248, 250, 252, 0.68) 100%
+  ) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.24),
+    0 8px 24px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+.login-theme.login-skin--custom .login-tabs-list {
+  background: rgba(255, 255, 255, 0.46) !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.login-theme.login-skin--custom .login-input,
+.login-theme.login-skin--custom .login-email-combo {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.75) !important;
+}
+
+.login-theme.login-skin--custom .login-input:focus-visible,
+.login-theme.login-skin--custom .login-email-combo:focus-within,
+.login-theme.login-skin--custom .login-email-combo.is-open {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+html.dark .login-theme.login-skin--custom .login-glass-card {
+  background: linear-gradient(
+    150deg,
+    rgba(15, 23, 42, 0.68) 0%,
+    rgba(10, 15, 30, 0.76) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 28px 68px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+html.dark .login-theme.login-skin--custom .login-tabs-list {
+  background: rgba(15, 23, 42, 0.56) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html.dark .login-theme.login-skin--custom .login-input,
+html.dark .login-theme.login-skin--custom .login-email-combo {
+  background-color: rgba(15, 23, 42, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* ==========================================================================
+ * 7 大暗夜特效皮肤统一暗夜沉浸基座（挂在 body[data-login-skin]，卡片与下拉同源）
+ * ========================================================================== */
+body[data-login-skin='galaxy'],
+body[data-login-skin='aurora'],
+body[data-login-skin='darkveil'],
+body[data-login-skin='hyperspeed'],
+body[data-login-skin='lightning'],
+body[data-login-skin='particles'],
+body[data-login-skin='lightrays'] {
+  --skin-radius: 24px;
+  --skin-inner-radius: 12px;
+  --skin-tab-radius: 14px;
+  --skin-top-beam-height: 1.5px;
+  --skin-card-blur: blur(26px) saturate(140%);
+  --skin-text-primary: #f8fafc;
+  --skin-text-secondary: rgba(226, 232, 240, 0.88);
+  --skin-text-muted: rgba(203, 213, 225, 0.70);
+  --skin-tab-bg: rgba(255, 255, 255, 0.06);
+  --skin-tab-border: rgba(255, 255, 255, 0.10);
+  --skin-tab-slider-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
+  --skin-input-bg: rgba(255, 255, 255, 0.06);
+  --skin-input-focus-bg: rgba(255, 255, 255, 0.10);
+  --skin-input-border: rgba(255, 255, 255, 0.13);
+  --skin-input-hover-border: rgba(255, 255, 255, 0.25);
+  --skin-input-placeholder: rgba(148, 163, 184, 0.72);
+  --skin-email-at-bg: rgba(255, 255, 255, 0.05);
+  --skin-ctrl-bg: rgba(255, 255, 255, 0.07);
+  --skin-ctrl-hover-bg: rgba(255, 255, 255, 0.15);
+  --skin-ctrl-border: rgba(255, 255, 255, 0.16);
+  --skin-btn-text: #ffffff;
+  --skin-menu-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);
+  --skin-menu-text: #cbd5e1;
+  --skin-menu-hover-bg: rgba(255, 255, 255, 0.08);
+  --skin-menu-hover-text: #f8fafc;
+}
+
+/* 卡片本体绑定 */
+.login-theme.login-skin--themed .login-glass-card,
+html.dark .login-theme.login-skin--themed .login-glass-card {
+  position: relative;
+  border-radius: var(--skin-radius) !important;
+  background: var(--skin-card-bg) !important;
+  backdrop-filter: var(--skin-card-blur) !important;
+  -webkit-backdrop-filter: var(--skin-card-blur) !important;
+  border: 1px solid var(--skin-card-border) !important;
+  box-shadow: var(--skin-card-shadow) !important;
+  color: var(--skin-text-primary) !important;
+}
+
+.login-theme.login-skin--themed .login-glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--skin-top-beam-height);
+  background: var(--skin-top-beam);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.login-theme.login-skin--themed .login-glass-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--skin-top-glow);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.login-theme.login-skin--themed .login-card-body {
+  position: relative;
+  z-index: 1;
+}
+
+.login-theme.login-skin--themed .login-brand-title,
+html.dark .login-theme.login-skin--themed .login-brand-title {
+  background: var(--skin-title-grad) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+}
+
+.login-theme.login-skin--themed .login-form-title,
+html.dark .login-theme.login-skin--themed .login-form-title {
+  color: var(--skin-text-primary) !important;
+}
+
+.login-theme.login-skin--themed .login-form-subtitle,
+html.dark .login-theme.login-skin--themed .login-form-subtitle {
+  color: var(--skin-text-muted) !important;
+}
+
+.login-theme.login-skin--themed .login-field-label,
+.login-theme.login-skin--themed .login-checkbox-label,
+html.dark .login-theme.login-skin--themed .login-field-label,
+html.dark .login-theme.login-skin--themed .login-checkbox-label {
+  color: var(--skin-text-secondary) !important;
+}
+
+/* 分段 Tab */
+.login-theme.login-skin--themed .login-tabs-list,
+html.dark .login-theme.login-skin--themed .login-tabs-list {
+  border-radius: var(--skin-tab-radius) !important;
+  background: var(--skin-tab-bg) !important;
+  border: 1px solid var(--skin-tab-border) !important;
+}
+
+.login-theme.login-skin--themed .login-tab-slider,
+html.dark .login-theme.login-skin--themed .login-tab-slider {
+  border-radius: calc(var(--skin-tab-radius) - 4px) !important;
+  background: var(--skin-tab-slider-bg) !important;
+  border: 1px solid var(--skin-tab-slider-border);
+  box-shadow: var(--skin-tab-slider-shadow) !important;
+}
+
+.login-theme.login-skin--themed .login-tab-trigger,
+html.dark .login-theme.login-skin--themed .login-tab-trigger {
+  color: var(--skin-text-muted) !important;
+}
+
+.login-theme.login-skin--themed .login-tab-trigger:hover,
+html.dark .login-theme.login-skin--themed .login-tab-trigger:hover {
+  color: rgba(248, 250, 252, 0.92) !important;
+}
+
+.login-theme.login-skin--themed .login-tab-trigger[data-state='active'],
+html.dark .login-theme.login-skin--themed .login-tab-trigger[data-state='active'] {
+  color: #ffffff !important;
+}
+
+/* 输入框 & 邮箱组合框 */
+.login-theme.login-skin--themed .login-input,
+.login-theme.login-skin--themed .login-email-combo,
+html.dark .login-theme.login-skin--themed .login-input,
+html.dark .login-theme.login-skin--themed .login-email-combo {
+  border-radius: var(--skin-inner-radius) !important;
+  background-color: var(--skin-input-bg) !important;
+  border: 1px solid var(--skin-input-border) !important;
+  color: var(--skin-text-primary) !important;
+}
+
+.login-theme.login-skin--themed .login-input::placeholder,
+.login-theme.login-skin--themed .login-combo-input::placeholder {
+  color: var(--skin-input-placeholder) !important;
+}
+
+.login-theme.login-skin--themed .login-input:hover:not(:disabled),
+html.dark .login-theme.login-skin--themed .login-input:hover:not(:disabled) {
+  border-color: var(--skin-input-hover-border) !important;
+}
+
+.login-theme.login-skin--themed .login-input:focus-visible,
+.login-theme.login-skin--themed .login-email-combo:focus-within,
+.login-theme.login-skin--themed .login-email-combo.is-open,
+html.dark .login-theme.login-skin--themed .login-input:focus-visible,
+html.dark .login-theme.login-skin--themed .login-email-combo:focus-within,
+html.dark .login-theme.login-skin--themed .login-email-combo.is-open {
+  background-color: var(--skin-input-focus-bg) !important;
+  border-color: var(--skin-accent-border) !important;
+  box-shadow: 0 0 0 3px var(--skin-accent-ring) !important;
+}
+
+.login-theme.login-skin--themed .login-combo-input,
+html.dark .login-theme.login-skin--themed .login-combo-input {
+  color: var(--skin-text-primary) !important;
+}
+
+.login-theme.login-skin--themed .login-email-at,
+html.dark .login-theme.login-skin--themed .login-email-at {
+  background: var(--skin-email-at-bg) !important;
+  border-color: var(--skin-input-border) !important;
+  color: var(--skin-text-muted) !important;
+}
+
+.login-theme.login-skin--themed .login-suffix-trigger,
+html.dark .login-theme.login-skin--themed .login-suffix-trigger {
+  color: var(--skin-text-secondary) !important;
+}
+
+.login-theme.login-skin--themed .login-suffix-trigger:hover:not(:disabled) {
+  background-color: var(--skin-accent-soft) !important;
+  color: #ffffff !important;
+}
+
+.login-theme.login-skin--themed .login-input-icon,
+.login-theme.login-skin--themed .login-password-toggle,
+html.dark .login-theme.login-skin--themed .login-input-icon,
+html.dark .login-theme.login-skin--themed .login-password-toggle {
+  color: rgba(148, 163, 184, 0.85) !important;
+}
+
+.login-theme.login-skin--themed .login-input-wrap:focus-within .login-input-icon,
+.login-theme.login-skin--themed .login-password-toggle:hover,
+html.dark .login-theme.login-skin--themed .login-input-wrap:focus-within .login-input-icon,
+html.dark .login-theme.login-skin--themed .login-password-toggle:hover {
+  color: var(--skin-accent) !important;
+}
+
+.login-theme.login-skin--themed .login-password-toggle:hover {
+  background-color: var(--skin-accent-soft) !important;
+}
+
+/* 链接、按钮、复选框、右上角控制钮 */
+.login-theme.login-skin--themed .login-link {
+  color: var(--skin-accent) !important;
+}
+
+.login-theme.login-skin--themed .login-link:hover {
+  filter: brightness(1.16);
+}
+
+.login-theme.login-skin--themed .login-outline-btn,
+html.dark .login-theme.login-skin--themed .login-outline-btn {
+  border-radius: var(--skin-inner-radius) !important;
+  background: var(--skin-accent-soft) !important;
+  border-color: var(--skin-accent-border) !important;
+  color: var(--skin-accent) !important;
+}
+
+.login-theme.login-skin--themed .login-primary-btn {
+  border-radius: var(--skin-inner-radius) !important;
+  background: var(--skin-btn-bg) !important;
+  color: var(--skin-btn-text) !important;
+  box-shadow: var(--skin-btn-shadow) !important;
+}
+
+.login-theme.login-skin--themed .login-primary-btn:hover:not(:disabled) {
+  background: var(--skin-btn-hover) !important;
+  box-shadow: var(--skin-btn-hover-shadow) !important;
+}
+
+.login-theme.login-skin--themed [role='checkbox'] {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.login-theme.login-skin--themed [role='checkbox'][data-state='checked'] {
+  background: var(--skin-btn-bg) !important;
+  border-color: var(--skin-accent-border) !important;
+  color: var(--skin-btn-text) !important;
+}
+
+.login-theme.login-skin--themed .login-card-controls .language-trigger,
+.login-theme.login-skin--themed .login-card-controls .theme-toggle-trigger {
+  background: var(--skin-ctrl-bg) !important;
+  border-color: var(--skin-ctrl-border) !important;
+  color: var(--skin-accent) !important;
+  box-shadow: none !important;
+}
+
+.login-theme.login-skin--themed .login-card-controls .language-trigger:hover,
+.login-theme.login-skin--themed .login-card-controls .theme-toggle-trigger:hover,
+.login-theme.login-skin--themed .login-card-controls .theme-toggle-trigger.is-open {
+  background: var(--skin-ctrl-hover-bg) !important;
+  border-color: var(--skin-accent-border) !important;
+  box-shadow: 0 4px 14px var(--skin-accent-ring) !important;
+}
+
+.login-theme.login-skin--themed .login-input:-webkit-autofill,
+.login-theme.login-skin--themed .login-input:-webkit-autofill:hover,
+.login-theme.login-skin--themed .login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f8fafc !important;
+  box-shadow: 0 0 0 1000px rgba(15, 20, 34, 0.94) inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* ==========================================================================
+ * Teleport 下拉菜单随当前暗夜特效皮肤实时同色换肤
+ * ========================================================================== */
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown,
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .theme-toggle-menu,
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .login-suffix-menu {
+  background: var(--skin-menu-bg) !important;
+  border-color: var(--skin-menu-border) !important;
+  border-radius: var(--skin-tab-radius) !important;
+  box-shadow: var(--skin-menu-shadow) !important;
+  backdrop-filter: blur(24px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown .language-item {
+  background: transparent !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown .language-item:hover {
+  background: var(--skin-menu-hover-bg) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown .language-item .language-item-label {
+  color: var(--skin-menu-text) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown .language-item:hover .language-item-label {
+  color: var(--skin-menu-hover-text) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown .language-item.is-active {
+  background: var(--skin-accent-soft) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown .language-item.is-active .language-item-label,
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .language-dropdown .language-item .language-item-check {
+  color: var(--skin-accent) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .theme-toggle-menu .theme-toggle-item {
+  color: var(--skin-menu-text) !important;
+  background: transparent !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .theme-toggle-menu .theme-toggle-item:hover {
+  background: var(--skin-menu-hover-bg) !important;
+  color: var(--skin-menu-hover-text) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .theme-toggle-menu .theme-toggle-item.is-active {
+  background: var(--skin-accent-soft) !important;
+  color: var(--skin-accent) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .theme-toggle-menu .theme-toggle-item.is-active .theme-item-icon,
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .theme-toggle-menu .theme-toggle-item.is-active .theme-item-check {
+  color: var(--skin-accent) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .login-suffix-menu .login-suffix-option {
+  color: var(--skin-menu-text) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .login-suffix-menu .login-suffix-option:hover {
+  background: var(--skin-menu-hover-bg) !important;
+  color: var(--skin-menu-hover-text) !important;
+}
+
+body[data-login-skin]:not([data-login-skin='default']):not([data-login-skin='custom']) .login-suffix-menu .login-suffix-option.is-selected {
+  background: var(--skin-accent-soft) !important;
+  color: var(--skin-accent) !important;
+}
+
+/* ==========================================================================
+ * 2. galaxy：星云黑曜石玻璃
+ * ========================================================================== */
+body[data-login-skin='galaxy'] {
+  --skin-radius: 26px;
+  --skin-inner-radius: 13px;
+  --skin-tab-radius: 14px;
+  --skin-card-bg: linear-gradient(155deg, rgba(14, 19, 42, 0.74) 0%, rgba(7, 10, 24, 0.86) 100%);
+  --skin-card-border: rgba(165, 180, 252, 0.26);
+  --skin-card-shadow: 0 28px 72px rgba(2, 6, 23, 0.72), 0 0 40px rgba(99, 102, 241, 0.16), inset 0 1px 0 rgba(199, 210, 254, 0.24);
+  --skin-top-beam: linear-gradient(90deg, transparent 6%, #818cf8 38%, #38bdf8 64%, transparent 94%);
+  --skin-top-glow: radial-gradient(ellipse 75% 45% at 50% 0%, rgba(129, 140, 248, 0.16), transparent 72%);
+  --skin-title-grad: linear-gradient(135deg, #ffffff 0%, #c7d2fe 58%, #93c5fd 100%);
+  --skin-accent: #a5b4fc;
+  --skin-accent-soft: rgba(129, 140, 248, 0.18);
+  --skin-accent-border: rgba(129, 140, 248, 0.56);
+  --skin-accent-ring: rgba(129, 140, 248, 0.25);
+  --skin-btn-bg: linear-gradient(135deg, #4f46e5 0%, #6366f1 52%, #38bdf8 100%);
+  --skin-btn-hover: linear-gradient(135deg, #4338ca 0%, #5b5ef0 52%, #0ea5e9 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(99, 102, 241, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --skin-btn-hover-shadow: 0 14px 34px rgba(99, 102, 241, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --skin-tab-slider-bg: rgba(129, 140, 248, 0.24);
+  --skin-tab-slider-border: rgba(165, 180, 252, 0.34);
+  --skin-menu-bg: rgba(13, 18, 38, 0.94);
+  --skin-menu-border: rgba(165, 180, 252, 0.24);
+}
+
+/* ==========================================================================
+ * 3. aurora：北境极光松林暗玻
+ * ========================================================================== */
+body[data-login-skin='aurora'] {
+  --skin-radius: 26px;
+  --skin-inner-radius: 13px;
+  --skin-tab-radius: 14px;
+  --skin-card-bg: linear-gradient(155deg, rgba(10, 28, 28, 0.72) 0%, rgba(7, 16, 20, 0.85) 100%);
+  --skin-card-border: rgba(124, 255, 103, 0.26);
+  --skin-card-shadow: 0 28px 72px rgba(0, 0, 0, 0.66), 0 0 42px rgba(74, 222, 128, 0.14), inset 0 1px 0 rgba(167, 243, 208, 0.26);
+  --skin-top-beam: linear-gradient(90deg, transparent 8%, #7cff67 42%, #2dd4bf 66%, transparent 92%);
+  --skin-top-glow: radial-gradient(ellipse 75% 46% at 50% 0%, rgba(124, 255, 103, 0.14), transparent 72%);
+  --skin-title-grad: linear-gradient(135deg, #f0fdf4 0%, #86efac 55%, #5eead4 100%);
+  --skin-accent: #6ee7b7;
+  --skin-accent-soft: rgba(74, 222, 128, 0.16);
+  --skin-accent-border: rgba(110, 231, 183, 0.54);
+  --skin-accent-ring: rgba(74, 222, 128, 0.24);
+  --skin-btn-bg: linear-gradient(135deg, #16a34a 0%, #10b981 55%, #14b8a6 100%);
+  --skin-btn-hover: linear-gradient(135deg, #15803d 0%, #059669 55%, #0d9488 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(16, 185, 129, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --skin-btn-hover-shadow: 0 14px 34px rgba(16, 185, 129, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --skin-tab-slider-bg: rgba(52, 211, 153, 0.20);
+  --skin-tab-slider-border: rgba(110, 231, 183, 0.32);
+  --skin-menu-bg: rgba(9, 24, 24, 0.94);
+  --skin-menu-border: rgba(110, 231, 183, 0.24);
+}
+
+/* ==========================================================================
+ * 4. darkveil：丝绒幻紫暗夜玻璃
+ * ========================================================================== */
+body[data-login-skin='darkveil'] {
+  --skin-radius: 28px;
+  --skin-inner-radius: 14px;
+  --skin-tab-radius: 16px;
+  --skin-card-bg: linear-gradient(160deg, rgba(22, 13, 40, 0.74) 0%, rgba(10, 8, 22, 0.86) 100%);
+  --skin-card-border: rgba(192, 132, 252, 0.26);
+  --skin-card-shadow: 0 28px 72px rgba(5, 2, 15, 0.74), 0 0 46px rgba(147, 51, 234, 0.18), inset 0 1px 0 rgba(233, 213, 255, 0.22);
+  --skin-top-beam: linear-gradient(90deg, transparent 8%, #a855f7 38%, #e879f9 64%, transparent 92%);
+  --skin-top-glow: radial-gradient(ellipse 74% 46% at 50% 0%, rgba(192, 132, 252, 0.17), transparent 72%);
+  --skin-title-grad: linear-gradient(135deg, #faf5ff 0%, #e9d5ff 52%, #c084fc 100%);
+  --skin-accent: #d8b4fe;
+  --skin-accent-soft: rgba(168, 85, 247, 0.18);
+  --skin-accent-border: rgba(192, 132, 252, 0.56);
+  --skin-accent-ring: rgba(168, 85, 247, 0.26);
+  --skin-btn-bg: linear-gradient(135deg, #7c3aed 0%, #9333ea 52%, #c084fc 100%);
+  --skin-btn-hover: linear-gradient(135deg, #6d28d9 0%, #7e22ce 52%, #a855f7 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(147, 51, 234, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --skin-btn-hover-shadow: 0 14px 36px rgba(147, 51, 234, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --skin-tab-slider-bg: rgba(168, 85, 247, 0.24);
+  --skin-tab-slider-border: rgba(216, 180, 254, 0.32);
+  --skin-menu-bg: rgba(20, 12, 36, 0.95);
+  --skin-menu-border: rgba(192, 132, 252, 0.26);
+}
+
+/* ==========================================================================
+ * 5. hyperspeed：赛博 HUD 霓虹机甲玻璃（6 套预设联动）
+ * ========================================================================== */
+body[data-login-skin='hyperspeed'] {
+  --skin-radius: 16px;
+  --skin-inner-radius: 10px;
+  --skin-tab-radius: 11px;
+  --skin-top-beam-height: 2px;
+  --skin-card-bg: linear-gradient(160deg, rgba(10, 12, 22, 0.78) 0%, rgba(6, 7, 14, 0.88) 100%);
+  --skin-card-blur: blur(22px) saturate(150%);
+  --skin-card-border: rgba(216, 86, 191, 0.34);
+  --skin-card-shadow: 0 28px 72px rgba(0, 0, 0, 0.78), 0 0 36px rgba(3, 179, 195, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --skin-top-beam: linear-gradient(90deg, transparent 4%, #d856bf 34%, #03b3c3 68%, transparent 96%);
+  --skin-top-glow: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(3, 179, 195, 0.15), transparent 70%);
+  --skin-title-grad: linear-gradient(135deg, #ffffff 0%, #f5d0fe 48%, #67e8f9 100%);
+  --skin-accent: #67e8f9;
+  --skin-accent-soft: rgba(3, 179, 195, 0.17);
+  --skin-accent-border: rgba(34, 211, 238, 0.56);
+  --skin-accent-ring: rgba(3, 179, 195, 0.28);
+  --skin-btn-bg: linear-gradient(135deg, #c026d3 0%, #a855f7 48%, #06b6d4 100%);
+  --skin-btn-hover: linear-gradient(135deg, #a21caf 0%, #9333ea 48%, #0891b2 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(192, 38, 211, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --skin-btn-hover-shadow: 0 14px 34px rgba(6, 182, 212, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --skin-tab-slider-bg: rgba(3, 179, 195, 0.20);
+  --skin-tab-slider-border: rgba(103, 232, 249, 0.34);
+  --skin-menu-bg: rgba(10, 12, 22, 0.95);
+  --skin-menu-border: rgba(103, 232, 249, 0.26);
+}
+
+body[data-login-skin='hyperspeed'][data-hyperspeed-preset='two'] {
+  --skin-card-border: rgba(248, 113, 113, 0.34);
+  --skin-top-beam: linear-gradient(90deg, transparent 4%, #ff102a 35%, #c4b5fd 70%, transparent 96%);
+  --skin-top-glow: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(239, 68, 68, 0.16), transparent 70%);
+  --skin-title-grad: linear-gradient(135deg, #ffffff 0%, #fecaca 50%, #ddd6fe 100%);
+  --skin-accent: #fca5a5;
+  --skin-accent-soft: rgba(239, 68, 68, 0.18);
+  --skin-accent-border: rgba(248, 113, 113, 0.56);
+  --skin-accent-ring: rgba(239, 68, 68, 0.26);
+  --skin-btn-bg: linear-gradient(135deg, #dc2626 0%, #ef4444 55%, #8b5cf6 100%);
+  --skin-btn-hover: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #7c3aed 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(239, 68, 68, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --skin-tab-slider-bg: rgba(239, 68, 68, 0.22);
+  --skin-tab-slider-border: rgba(252, 165, 165, 0.34);
+  --skin-menu-border: rgba(248, 113, 113, 0.28);
+}
+
+body[data-login-skin='hyperspeed'][data-hyperspeed-preset='three'] {
+  --skin-card-border: rgba(245, 158, 11, 0.34);
+  --skin-top-beam: linear-gradient(90deg, transparent 4%, #dc2626 32%, #f59e0b 68%, transparent 96%);
+  --skin-top-glow: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(245, 158, 11, 0.16), transparent 70%);
+  --skin-title-grad: linear-gradient(135deg, #fffbeb 0%, #fde68a 52%, #f59e0b 100%);
+  --skin-accent: #fcd34d;
+  --skin-accent-soft: rgba(245, 158, 11, 0.18);
+  --skin-accent-border: rgba(251, 191, 36, 0.56);
+  --skin-accent-ring: rgba(245, 158, 11, 0.26);
+  --skin-btn-bg: linear-gradient(135deg, #b91c1c 0%, #d97706 58%, #f59e0b 100%);
+  --skin-btn-hover: linear-gradient(135deg, #991b1b 0%, #b45309 58%, #d97706 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(217, 119, 6, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --skin-tab-slider-bg: rgba(245, 158, 11, 0.22);
+  --skin-tab-slider-border: rgba(252, 211, 77, 0.34);
+  --skin-menu-border: rgba(251, 191, 36, 0.28);
+}
+
+body[data-login-skin='hyperspeed'][data-hyperspeed-preset='four'] {
+  --skin-card-border: rgba(125, 211, 252, 0.34);
+  --skin-top-beam: linear-gradient(90deg, transparent 4%, #fb7185 35%, #67e8f9 68%, transparent 96%);
+  --skin-top-glow: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(103, 232, 249, 0.15), transparent 70%);
+  --skin-title-grad: linear-gradient(135deg, #ffffff 0%, #fecdd3 48%, #a5f3fc 100%);
+  --skin-accent: #7dd3fc;
+  --skin-accent-soft: rgba(56, 189, 248, 0.17);
+  --skin-accent-border: rgba(125, 211, 252, 0.56);
+  --skin-accent-ring: rgba(56, 189, 248, 0.26);
+  --skin-btn-bg: linear-gradient(135deg, #f43f5e 0%, #fb7185 45%, #06b6d4 100%);
+  --skin-btn-hover: linear-gradient(135deg, #e11d48 0%, #f43f5e 45%, #0891b2 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(244, 63, 94, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --skin-tab-slider-bg: rgba(56, 189, 248, 0.20);
+  --skin-tab-slider-border: rgba(125, 211, 252, 0.34);
+  --skin-menu-border: rgba(125, 211, 252, 0.28);
+}
+
+body[data-login-skin='hyperspeed'][data-hyperspeed-preset='five'] {
+  --skin-card-border: rgba(96, 165, 250, 0.34);
+  --skin-top-beam: linear-gradient(90deg, transparent 4%, #f97316 35%, #3b82f6 68%, transparent 96%);
+  --skin-top-glow: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(59, 130, 246, 0.16), transparent 70%);
+  --skin-title-grad: linear-gradient(135deg, #ffffff 0%, #fed7aa 48%, #93c5fd 100%);
+  --skin-accent: #93c5fd;
+  --skin-accent-soft: rgba(59, 130, 246, 0.18);
+  --skin-accent-border: rgba(96, 165, 250, 0.56);
+  --skin-accent-ring: rgba(59, 130, 246, 0.26);
+  --skin-btn-bg: linear-gradient(135deg, #ea580c 0%, #f97316 42%, #2563eb 100%);
+  --skin-btn-hover: linear-gradient(135deg, #c2410c 0%, #ea580c 42%, #1d4ed8 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(37, 99, 235, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --skin-tab-slider-bg: rgba(59, 130, 246, 0.22);
+  --skin-tab-slider-border: rgba(147, 197, 253, 0.34);
+  --skin-menu-border: rgba(96, 165, 250, 0.28);
+}
+
+body[data-login-skin='hyperspeed'][data-hyperspeed-preset='six'] {
+  --skin-card-border: rgba(248, 113, 113, 0.34);
+  --skin-top-beam: linear-gradient(90deg, transparent 4%, #ef4444 35%, #fbbf24 68%, transparent 96%);
+  --skin-top-glow: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(239, 68, 68, 0.16), transparent 70%);
+  --skin-title-grad: linear-gradient(135deg, #fffbeb 0%, #fde68a 52%, #fca5a5 100%);
+  --skin-accent: #fca5a5;
+  --skin-accent-soft: rgba(239, 68, 68, 0.18);
+  --skin-accent-border: rgba(248, 113, 113, 0.56);
+  --skin-accent-ring: rgba(239, 68, 68, 0.26);
+  --skin-btn-bg: linear-gradient(135deg, #b91c1c 0%, #ef4444 55%, #f59e0b 100%);
+  --skin-btn-hover: linear-gradient(135deg, #991b1b 0%, #dc2626 55%, #d97706 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(239, 68, 68, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --skin-tab-slider-bg: rgba(239, 68, 68, 0.22);
+  --skin-tab-slider-border: rgba(252, 165, 165, 0.34);
+  --skin-menu-border: rgba(248, 113, 113, 0.28);
+}
+
+/* ==========================================================================
+ * 6. lightning：高压电弧冷青暗玻
+ * ========================================================================== */
+body[data-login-skin='lightning'] {
+  --skin-radius: 18px;
+  --skin-inner-radius: 10px;
+  --skin-tab-radius: 12px;
+  --skin-card-bg: linear-gradient(155deg, rgba(6, 22, 30, 0.76) 0%, rgba(4, 12, 18, 0.88) 100%);
+  --skin-card-blur: blur(22px) saturate(145%);
+  --skin-card-border: rgba(45, 212, 191, 0.36);
+  --skin-card-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 38px rgba(20, 184, 166, 0.18), inset 0 1px 0 rgba(153, 246, 228, 0.32);
+  --skin-top-beam: linear-gradient(90deg, transparent 5%, #2dd4bf 38%, #38bdf8 64%, transparent 95%);
+  --skin-top-glow: radial-gradient(ellipse 72% 44% at 50% 0%, rgba(45, 212, 191, 0.18), transparent 72%);
+  --skin-title-grad: linear-gradient(135deg, #f0fdfa 0%, #99f6e4 52%, #5eead4 100%);
+  --skin-accent: #5eead4;
+  --skin-accent-soft: rgba(45, 212, 191, 0.16);
+  --skin-accent-border: rgba(45, 212, 191, 0.62);
+  --skin-accent-ring: rgba(45, 212, 191, 0.28);
+  --skin-btn-bg: linear-gradient(135deg, #0f766e 0%, #14b8a6 52%, #06b6d4 100%);
+  --skin-btn-hover: linear-gradient(135deg, #115e59 0%, #0d9488 52%, #0891b2 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(20, 184, 166, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --skin-btn-hover-shadow: 0 14px 36px rgba(6, 182, 212, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --skin-tab-slider-bg: rgba(45, 212, 191, 0.22);
+  --skin-tab-slider-border: rgba(94, 234, 212, 0.38);
+  --skin-menu-bg: rgba(6, 20, 28, 0.95);
+  --skin-menu-border: rgba(45, 212, 191, 0.30);
+}
+
+/* ==========================================================================
+ * 7. particles：极简宇宙微尘黑玻
+ * ========================================================================== */
+body[data-login-skin='particles'] {
+  --skin-radius: 22px;
+  --skin-inner-radius: 12px;
+  --skin-tab-radius: 13px;
+  --skin-card-bg: linear-gradient(155deg, rgba(20, 22, 28, 0.74) 0%, rgba(10, 11, 16, 0.86) 100%);
+  --skin-card-border: rgba(255, 255, 255, 0.16);
+  --skin-card-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --skin-top-beam: linear-gradient(90deg, transparent 10%, rgba(255, 255, 255, 0.65) 50%, transparent 90%);
+  --skin-top-glow: radial-gradient(ellipse 68% 40% at 50% 0%, rgba(255, 255, 255, 0.09), transparent 70%);
+  --skin-title-grad: linear-gradient(135deg, #ffffff 0%, #e2e8f0 55%, #94a3b8 100%);
+  --skin-accent: #e2e8f0;
+  --skin-accent-soft: rgba(255, 255, 255, 0.11);
+  --skin-accent-border: rgba(255, 255, 255, 0.42);
+  --skin-accent-ring: rgba(255, 255, 255, 0.18);
+  --skin-btn-bg: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
+  --skin-btn-hover: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+  --skin-btn-text: #0f172a;
+  --skin-btn-shadow: 0 10px 26px rgba(255, 255, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --skin-btn-hover-shadow: 0 14px 32px rgba(255, 255, 255, 0.24), inset 0 1px 0 #ffffff;
+  --skin-tab-slider-bg: rgba(255, 255, 255, 0.16);
+  --skin-tab-slider-border: rgba(255, 255, 255, 0.22);
+  --skin-menu-bg: rgba(18, 20, 26, 0.95);
+  --skin-menu-border: rgba(255, 255, 255, 0.16);
+}
+
+/* ==========================================================================
+ * 8. lightrays：丁达尔顶光透亮暗玻
+ * ========================================================================== */
+body[data-login-skin='lightrays'] {
+  --skin-radius: 26px;
+  --skin-inner-radius: 13px;
+  --skin-tab-radius: 14px;
+  --skin-card-bg: linear-gradient(180deg, rgba(16, 36, 36, 0.66) 0%, rgba(7, 16, 20, 0.84) 100%);
+  --skin-card-blur: blur(28px) saturate(145%);
+  --skin-card-border: rgba(158, 245, 222, 0.28);
+  --skin-card-shadow: 0 28px 72px rgba(0, 0, 0, 0.66), 0 -8px 34px rgba(158, 245, 222, 0.12), inset 0 1.5px 0 rgba(158, 245, 222, 0.58);
+  --skin-top-beam: linear-gradient(90deg, transparent 6%, #9ef5de 50%, transparent 94%);
+  --skin-top-glow: radial-gradient(ellipse 78% 48% at 50% 0%, rgba(158, 245, 222, 0.20), transparent 74%);
+  --skin-title-grad: linear-gradient(135deg, #ffffff 0%, #ccfbf1 52%, #6ee7b7 100%);
+  --skin-accent: #9ef5de;
+  --skin-accent-soft: rgba(158, 245, 222, 0.16);
+  --skin-accent-border: rgba(158, 245, 222, 0.56);
+  --skin-accent-ring: rgba(158, 245, 222, 0.24);
+  --skin-btn-bg: linear-gradient(135deg, #059669 0%, #10b981 48%, #2dd4bf 100%);
+  --skin-btn-hover: linear-gradient(135deg, #047857 0%, #059669 48%, #14b8a6 100%);
+  --skin-btn-shadow: 0 10px 28px rgba(16, 185, 129, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --skin-btn-hover-shadow: 0 14px 34px rgba(45, 212, 191, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  --skin-tab-slider-bg: rgba(158, 245, 222, 0.20);
+  --skin-tab-slider-border: rgba(158, 245, 222, 0.34);
+  --skin-menu-bg: rgba(10, 26, 28, 0.95);
+  --skin-menu-border: rgba(158, 245, 222, 0.26);
+}

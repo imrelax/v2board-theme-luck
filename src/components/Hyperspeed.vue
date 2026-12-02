@@ -9,7 +9,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch, useTemplateRef } from 'vue';
 import * as THREE from 'three';
-import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset } from 'postprocessing';
+import { BloomEffect, EffectComposer, EffectPass, RenderPass } from 'postprocessing';
 
 interface Distortion {
   uniforms: Record<string, { value: unknown }>;
@@ -64,10 +64,14 @@ interface HyperspeedOptions {
 
 interface HyperspeedProps {
   effectOptions?: Partial<HyperspeedOptions>;
+  resolutionScale?: number;
+  maxFps?: number;
 }
 
 const props = withDefaults(defineProps<HyperspeedProps>(), {
-  effectOptions: () => ({})
+  effectOptions: () => ({}),
+  resolutionScale: 1,
+  maxFps: 60
 });
 
 const hyperspeedContainer = useTemplateRef<HTMLDivElement>('hyperspeedContainer');
@@ -929,23 +933,6 @@ const roadVertex = `
   }
 `;
 
-function resizeRendererToDisplaySize(
-  renderer: THREE.WebGLRenderer,
-  setSize: (width: number, height: number, updateStyle: boolean) => void
-) {
-  const canvas = renderer.domElement;
-  const container = canvas.parentElement;
-  if (!container) return false;
-
-  const width = container.clientWidth;
-  const height = container.clientHeight;
-  const needResize = canvas.width !== width || canvas.height !== height;
-  if (needResize) {
-    setSize(width, height, false);
-  }
-  return needResize;
-}
-
 class App {
   container: HTMLElement;
   options: HyperspeedOptions;
@@ -968,8 +955,16 @@ class App {
   speedUp: number;
   timeOffset: number;
   resizeObserver?: ResizeObserver;
+  resolutionScale: number;
+  frameInterval: number;
+  animateId: number;
+  lastRenderTime: number;
+  resizeTimer: number | null;
+  isPaused: boolean;
+  prefersReducedMotion: boolean;
+  lookAtTarget: THREE.Vector3;
 
-  constructor(container: HTMLElement, options: HyperspeedOptions) {
+  constructor(container: HTMLElement, options: HyperspeedOptions, resolutionScale = 1, maxFps = 60) {
     this.options = options;
     if (!this.options.distortion) {
       this.options.distortion = {
@@ -978,27 +973,49 @@ class App {
       };
     }
     this.container = container;
+    this.resolutionScale = Math.max(0.5, Math.min(1, resolutionScale));
+    this.frameInterval = 1000 / Math.max(15, Math.min(60, maxFps));
+    this.animateId = 0;
+    this.lastRenderTime = 0;
+    this.resizeTimer = null;
+    this.isPaused = false;
+    this.prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    this.lookAtTarget = new THREE.Vector3();
+
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const initWidth = Math.max(1, Math.round(container.offsetWidth * this.resolutionScale));
+    const initHeight = Math.max(1, Math.round(container.offsetHeight * this.resolutionScale));
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
-      alpha: true
+      alpha: false,
+      stencil: false,
+      powerPreference: 'low-power'
     });
-    this.renderer.setSize(container.offsetWidth, container.offsetHeight, false);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(pixelRatio);
+    this.renderer.setSize(initWidth, initHeight, false);
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
 
-    this.composer = new EffectComposer(this.renderer);
+    // WebGL2 原生 4x 硬件 MSAA：比 3-Pass 软件 SMAA 更轻量且对 3D 细光轨与透视车道线抗锯齿更锐利
+    const maxSamples = this.renderer.capabilities.isWebGL2
+      ? Math.min(4, this.renderer.capabilities.maxSamples || 0)
+      : 0;
+    this.composer = new EffectComposer(this.renderer, { multisampling: maxSamples });
+    this.composer.setSize(initWidth, initHeight, false);
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(options.fov, container.offsetWidth / container.offsetHeight, 0.1, 10000);
+    const aspect = container.offsetHeight > 0 ? container.offsetWidth / container.offsetHeight : 16 / 9;
+    this.camera = new THREE.PerspectiveCamera(options.fov, aspect, 0.1, 10000);
     this.camera.position.z = -5;
     this.camera.position.y = 8;
     this.camera.position.x = 0;
 
     this.scene = new THREE.Scene();
-    this.scene.background = null;
+    this.scene.background = new THREE.Color(options.colors.background);
 
     const fog = new THREE.Fog(options.colors.background, options.length * 0.2, options.length * 500);
     this.scene.fog = fog;
@@ -1041,27 +1058,43 @@ class App {
     this.onMouseDown = this.onMouseDown.bind(this);
     this.onMouseUp = this.onMouseUp.bind(this);
     this.onWindowResize = this.onWindowResize.bind(this);
+    this.scheduleResize = this.scheduleResize.bind(this);
+    this.onVisibilityChange = this.onVisibilityChange.bind(this);
 
     if (typeof ResizeObserver !== 'undefined') {
       const resizeObserver = new ResizeObserver(() => {
-        this.onWindowResize();
+        this.scheduleResize();
       });
       resizeObserver.observe(container);
 
       this.resizeObserver = resizeObserver;
     } else {
-      window.addEventListener('resize', this.onWindowResize);
+      window.addEventListener('resize', this.scheduleResize);
     }
+
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  scheduleResize() {
+    if (this.disposed) return;
+    if (this.resizeTimer !== null) window.clearTimeout(this.resizeTimer);
+    this.resizeTimer = window.setTimeout(this.onWindowResize, 120);
   }
 
   onWindowResize() {
-    const width = this.container.offsetWidth;
-    const height = this.container.offsetHeight;
+    if (this.disposed || !this.container) return;
+    const cssWidth = this.container.offsetWidth;
+    const cssHeight = this.container.offsetHeight;
+    if (cssWidth <= 0 || cssHeight <= 0) return;
 
+    const width = Math.max(1, Math.round(cssWidth * this.resolutionScale));
+    const height = Math.max(1, Math.round(cssHeight * this.resolutionScale));
+
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+    this.camera.aspect = cssWidth / cssHeight;
     this.camera.updateProjectionMatrix();
-    this.composer.setSize(width, height);
+    this.composer.setSize(width, height, false);
   }
 
   initPasses() {
@@ -1070,51 +1103,22 @@ class App {
       this.camera,
       new BloomEffect({
         luminanceThreshold: 0.2,
-        luminanceSmoothing: 0,
-        resolutionScale: 1
+        luminanceSmoothing: 0.08,
+        mipmapBlur: true,
+        intensity: 0.9,
+        resolutionScale: 0.5
       })
     );
 
-    const smaaPass = new EffectPass(
-      this.camera,
-      new SMAAEffect({
-        preset: SMAAPreset.MEDIUM
-      })
-    );
     this.renderPass.renderToScreen = false;
-    this.bloomPass.renderToScreen = false;
-    smaaPass.renderToScreen = true;
+    this.bloomPass.renderToScreen = true;
 
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloomPass);
-    this.composer.addPass(smaaPass);
   }
 
   loadAssets(): Promise<void> {
-    const assets = this.assets as { smaa: { search?: HTMLImageElement; area?: HTMLImageElement } };
-    return new Promise(resolve => {
-      const manager = new THREE.LoadingManager(resolve);
-
-      const searchImage = new Image();
-      const areaImage = new Image();
-      assets.smaa = {};
-
-      searchImage.addEventListener('load', function () {
-        assets.smaa.search = this;
-        manager.itemEnd('smaa-search');
-      });
-
-      areaImage.addEventListener('load', function () {
-        assets.smaa.area = this;
-        manager.itemEnd('smaa-area');
-      });
-
-      manager.itemStart('smaa-search');
-      manager.itemStart('smaa-area');
-
-      searchImage.src = SMAAEffect.searchImageDataURL;
-      areaImage.src = SMAAEffect.areaImageDataURL;
-    });
+    return Promise.resolve();
   }
 
   init() {
@@ -1134,7 +1138,29 @@ class App {
     this.container.addEventListener('mouseup', this.onMouseUp);
     this.container.addEventListener('mouseout', this.onMouseUp);
 
-    this.tick();
+    if (this.prefersReducedMotion) {
+      this.update(0.016);
+      this.render(0.016);
+    } else {
+      this.animateId = requestAnimationFrame(this.tick);
+    }
+  }
+
+  onVisibilityChange() {
+    if (this.disposed || this.prefersReducedMotion) return;
+    if (document.hidden) {
+      this.isPaused = true;
+      if (this.animateId) {
+        cancelAnimationFrame(this.animateId);
+        this.animateId = 0;
+      }
+      this.clock.stop();
+    } else if (this.isPaused) {
+      this.isPaused = false;
+      this.lastRenderTime = 0;
+      this.clock.start();
+      this.animateId = requestAnimationFrame(this.tick);
+    }
   }
 
   onMouseDown(ev: MouseEvent) {
@@ -1150,9 +1176,10 @@ class App {
   }
 
   update(delta: number) {
-    const lerpPercentage = Math.exp(-(-60 * Math.log2(1 - 0.1)) * delta);
+    const clampedDelta = Math.min(delta, 0.05);
+    const lerpPercentage = Math.exp(-(-60 * Math.log2(1 - 0.1)) * clampedDelta);
     this.speedUp += lerp(this.speedUp, this.speedUpTarget, lerpPercentage, 0.00001);
-    this.timeOffset += this.speedUp * delta;
+    this.timeOffset += this.speedUp * clampedDelta;
     const time = this.clock.elapsedTime + this.timeOffset;
 
     this.rightCarLights.update(time);
@@ -1163,19 +1190,18 @@ class App {
     let updateCamera = false;
     const fovChange = lerp(this.camera.fov, this.fovTarget, lerpPercentage);
     if (fovChange !== 0) {
-      this.camera.fov += fovChange * delta * 6;
+      this.camera.fov += fovChange * clampedDelta * 6;
       updateCamera = true;
     }
 
     if (typeof this.options.distortion === 'object' && this.options.distortion.getJS) {
       const distortion = this.options.distortion.getJS(0.025, time);
-      this.camera.lookAt(
-        new THREE.Vector3(
-          this.camera.position.x + distortion.x,
-          this.camera.position.y + distortion.y,
-          this.camera.position.z + distortion.z
-        )
+      this.lookAtTarget.set(
+        this.camera.position.x + distortion.x,
+        this.camera.position.y + distortion.y,
+        this.camera.position.z + distortion.z
       );
+      this.camera.lookAt(this.lookAtTarget);
       updateCamera = true;
     }
 
@@ -1190,21 +1216,45 @@ class App {
 
   dispose() {
     this.disposed = true;
+    this.isPaused = true;
+
+    if (this.animateId) {
+      cancelAnimationFrame(this.animateId);
+      this.animateId = 0;
+    }
+    if (this.resizeTimer !== null) {
+      window.clearTimeout(this.resizeTimer);
+      this.resizeTimer = null;
+    }
 
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     } else {
-      window.removeEventListener('resize', this.onWindowResize);
+      window.removeEventListener('resize', this.scheduleResize);
+    }
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+
+    if (this.scene) {
+      this.scene.traverse((obj: THREE.Object3D) => {
+        const meshObj = obj as THREE.Mesh;
+        if (meshObj.geometry) meshObj.geometry.dispose();
+        if (meshObj.material) {
+          if (Array.isArray(meshObj.material)) {
+            meshObj.material.forEach(m => m.dispose());
+          } else {
+            meshObj.material.dispose();
+          }
+        }
+      });
+      this.scene.clear();
     }
 
-    if (this.renderer) {
-      this.renderer.dispose();
-    }
     if (this.composer) {
       this.composer.dispose();
     }
-    if (this.scene) {
-      this.scene.clear();
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
     }
 
     if (this.container) {
@@ -1218,21 +1268,18 @@ class App {
     this.composer.setSize(width, height, updateStyles);
   }
 
-  tick() {
-    if (this.disposed || !this) return;
+  tick(now = performance.now()) {
+    if (this.disposed || this.isPaused) return;
+    this.animateId = requestAnimationFrame(this.tick);
 
-    const containerWidth = this.container.offsetWidth;
-    const containerHeight = this.container.offsetHeight;
-
-    if (resizeRendererToDisplaySize(this.renderer, this.setSize)) {
-      this.camera.aspect = containerWidth / containerHeight;
-      this.camera.updateProjectionMatrix();
+    if (this.lastRenderTime && now - this.lastRenderTime < this.frameInterval - 1.5) {
+      return;
     }
+    this.lastRenderTime = now;
 
     const delta = this.clock.getDelta();
-    this.render(delta);
     this.update(delta);
-    requestAnimationFrame(this.tick);
+    this.render(delta);
   }
 }
 
@@ -1260,9 +1307,10 @@ const initHyperspeed = async () => {
     options.distortion = distortions[options.distortion];
   }
 
-  const myApp = new App(container, options);
+  const myApp = new App(container, options, props.resolutionScale, props.maxFps);
   appRef = myApp;
   await myApp.loadAssets();
+  if (myApp.disposed) return;
   myApp.init();
 };
 

@@ -3,7 +3,7 @@
 -->
 
 <template>
-  <canvas ref="canvasRef" class="w-full h-full block mix-blend-screen relative"></canvas>
+  <canvas ref="canvasRef" class="w-full h-full block relative"></canvas>
 </template>
 
 <script setup lang="ts">
@@ -15,6 +15,8 @@ interface LightningProps {
   speed?: number;
   intensity?: number;
   size?: number;
+  resolutionScale?: number;
+  maxFps?: number;
 }
 
 const props = withDefaults(defineProps<LightningProps>(), {
@@ -22,14 +24,12 @@ const props = withDefaults(defineProps<LightningProps>(), {
   xOffset: 0,
   speed: 1,
   intensity: 1,
-  size: 1
+  size: 1,
+  resolutionScale: 0.6,
+  maxFps: 60
 });
 
 const canvasRef = useTemplateRef<HTMLCanvasElement>('canvasRef');
-let animationId = 0;
-let gl: WebGLRenderingContext | null = null;
-let program: WebGLProgram | null = null;
-let startTime = 0;
 
 const vertexShaderSource = `
 attribute vec2 aPosition;
@@ -41,37 +41,21 @@ void main() {
 const fragmentShaderSource = `
 precision mediump float;
 uniform vec2 iResolution;
-uniform float iTime;
-uniform float uHue;
+uniform float uTimeScaled;
 uniform float uXOffset;
-uniform float uSpeed;
-uniform float uIntensity;
 uniform float uSize;
+uniform vec3 uBaseColor;
+uniform float uBoltBrightness;
 
-#define OCTAVE_COUNT 10
+#define OCTAVE_COUNT 6
 
-vec3 hsv2rgb(vec3 c) {
-    vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0,4.0,2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-    return c.z * mix(vec3(1.0), rgb, c.y);
-}
-
-float hash11(float p) {
-    p = fract(p * .1031);
-    p *= p + 33.33;
-    p *= p + p;
-    return fract(p);
-}
+// 预计算 rotate2d(0.45) * 2.0，避免在 6 层噪声循环中重复计算 cos/sin
+const mat2 FBM_ROT = mat2(1.800894, -0.869931, 0.869931, 1.800894);
 
 float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * .1031);
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     return fract((p3.x + p3.y) * p3.z);
-}
-
-mat2 rotate2d(float theta) {
-    float c = cos(theta);
-    float s = sin(theta);
-    return mat2(c, -s, s, c);
 }
 
 float noise(vec2 p) {
@@ -81,8 +65,8 @@ float noise(vec2 p) {
     float b = hash12(ip + vec2(1.0, 0.0));
     float c = hash12(ip + vec2(0.0, 1.0));
     float d = hash12(ip + vec2(1.0, 1.0));
-    
-    vec2 t = smoothstep(0.0, 1.0, fp);
+
+    vec2 t = fp * fp * (3.0 - 2.0 * fp);
     return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
 }
 
@@ -91,101 +75,83 @@ float fbm(vec2 p) {
     float amplitude = 0.5;
     for (int i = 0; i < OCTAVE_COUNT; ++i) {
         value += amplitude * noise(p);
-        p *= rotate2d(0.45);
-        p *= 2.0;
+        p = FBM_ROT * p;
         amplitude *= 0.5;
     }
     return value;
 }
 
-void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
-    vec2 uv = fragCoord / iResolution.xy;
+void main() {
+    vec2 uv = gl_FragCoord.xy / iResolution.xy;
     uv = 2.0 * uv - 1.0;
     uv.x *= iResolution.x / iResolution.y;
     uv.x += uXOffset;
-    
-    uv += 2.0 * fbm(uv * uSize + 0.8 * iTime * uSpeed) - 1.0;
-    
-    float dist = abs(uv.x);
-    vec3 baseColor = hsv2rgb(vec3(uHue / 360.0, 0.7, 0.8));
-    vec3 col = baseColor * pow(mix(0.0, 0.07, hash11(iTime * uSpeed)) / dist, 1.0) * uIntensity;
-    col = pow(col, vec3(1.0));
-    fragColor = vec4(col, 1.0);
-}
 
-void main() {
-    mainImage(gl_FragColor, gl_FragCoord.xy);
+    uv += 2.0 * fbm(uv * uSize + 0.8 * uTimeScaled) - 1.0;
+
+    float dist = max(abs(uv.x), 0.002);
+    vec3 col = uBaseColor * (uBoltBrightness / dist);
+    gl_FragColor = vec4(col, 1.0);
 }
 `;
 
-const compileShader = (source: string, type: number): WebGLShader | null => {
-  if (!gl) return null;
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error('Shader compile error:', gl.getShaderInfoLog(shader));
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
+const fractJs = (n: number) => n - Math.floor(n);
+
+const hash11Js = (p: number) => {
+  let x = fractJs(p * 0.1031);
+  x *= x + 33.33;
+  x *= x + x;
+  return fractJs(x);
 };
+
+const hsv2rgbJs = (hDeg: number, s: number, v: number): [number, number, number] => {
+  const h = ((hDeg % 360) + 360) % 360 / 360;
+  const calc = (offset: number) => {
+    const k = (h * 6 + offset) % 6;
+    const c = Math.max(0, Math.min(1, Math.abs(k - 3) - 1));
+    return v * (1 - s + s * c);
+  };
+  return [calc(0), calc(4), calc(2)];
+};
+
+let teardownLightning: (() => void) | null = null;
+let updateStaticUniforms: (() => void) | null = null;
 
 const initWebGL = () => {
   const canvas = canvasRef.value;
   if (!canvas) return;
 
-  const resizeCanvas = () => {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-
-    let width = rect.width;
-    let height = rect.height;
-
-    let parent = canvas.parentElement;
-    while (parent && (!width || !height)) {
-      if (parent.offsetWidth && parent.offsetHeight) {
-        width = parent.offsetWidth;
-        height = parent.offsetHeight;
-        break;
-      }
-      parent = parent.parentElement;
-    }
-
-    if (!width || !height) {
-      width = window.innerWidth;
-      height = window.innerHeight;
-    }
-
-    width = Math.max(width, 300);
-    height = Math.max(height, 300);
-
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.display = 'block';
-    canvas.style.position = 'absolute';
-    canvas.style.top = '0';
-    canvas.style.left = '0';
-  };
-
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
-
-  gl = canvas.getContext('webgl');
+  const gl = canvas.getContext('webgl', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+    powerPreference: 'low-power'
+  });
   if (!gl) {
     console.error('WebGL not supported');
     return;
   }
 
+  const compileShader = (source: string, type: number): WebGLShader | null => {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  };
+
   const vertexShader = compileShader(vertexShaderSource, gl.VERTEX_SHADER);
   const fragmentShader = compileShader(fragmentShaderSource, gl.FRAGMENT_SHADER);
   if (!vertexShader || !fragmentShader) return;
 
-  program = gl.createProgram();
+  const program = gl.createProgram();
   if (!program) return;
   gl.attachShader(program, vertexShader);
   gl.attachShader(program, fragmentShader);
@@ -205,48 +171,108 @@ const initWebGL = () => {
   gl.enableVertexAttribArray(aPosition);
   gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
 
-  startTime = performance.now();
-  render();
+  // 初始化时一次性缓存全部 uniform 位置，避免每帧字符串查询
+  const iResolutionLoc = gl.getUniformLocation(program, 'iResolution');
+  const uTimeScaledLoc = gl.getUniformLocation(program, 'uTimeScaled');
+  const uXOffsetLoc = gl.getUniformLocation(program, 'uXOffset');
+  const uSizeLoc = gl.getUniformLocation(program, 'uSize');
+  const uBaseColorLoc = gl.getUniformLocation(program, 'uBaseColor');
+  const uBoltBrightnessLoc = gl.getUniformLocation(program, 'uBoltBrightness');
 
-  return () => {
-    window.removeEventListener('resize', resizeCanvas);
+  const syncStaticUniforms = () => {
+    const [r, g, b] = hsv2rgbJs(props.hue, 0.7, 0.8);
+    gl.uniform3f(uBaseColorLoc, r, g, b);
+    gl.uniform1f(uXOffsetLoc, props.xOffset);
+    gl.uniform1f(uSizeLoc, props.size);
   };
-};
+  updateStaticUniforms = syncStaticUniforms;
+  syncStaticUniforms();
 
-const render = () => {
-  if (!gl || !program || !canvasRef.value) return;
+  let resizeTimer: number | null = null;
+  const resizeCanvas = () => {
+    const parent = canvas.parentElement;
+    const cssWidth = Math.max(parent?.clientWidth || window.innerWidth, 300);
+    const cssHeight = Math.max(parent?.clientHeight || window.innerHeight, 300);
+    const scale = Math.max(0.3, Math.min(1, props.resolutionScale));
 
-  const canvas = canvasRef.value;
+    canvas.width = Math.max(160, Math.round(cssWidth * scale));
+    canvas.height = Math.max(160, Math.round(cssHeight * scale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(iResolutionLoc, canvas.width, canvas.height);
+  };
 
-  const rect = canvas.getBoundingClientRect();
-  if (canvas.width !== rect.width || canvas.height !== rect.height) {
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-    canvas.style.width = rect.width + 'px';
-    canvas.style.height = rect.height + 'px';
+  const handleResize = () => {
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(resizeCanvas, 120);
+  };
+
+  resizeCanvas();
+  window.addEventListener('resize', handleResize);
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const frameInterval = 1000 / Math.max(15, Math.min(60, props.maxFps));
+
+  const startTime = performance.now();
+  let animationId = 0;
+  let lastRenderTime = 0;
+  let isPaused = false;
+
+  const renderFrame = (now: number) => {
+    const timeScaled = ((now - startTime) / 1000) * props.speed;
+    const boltBrightness = (0.07 * hash11Js(timeScaled)) * props.intensity;
+    gl.uniform1f(uTimeScaledLoc, timeScaled);
+    gl.uniform1f(uBoltBrightnessLoc, boltBrightness);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  };
+
+  const render = (now: number) => {
+    if (isPaused) return;
+    animationId = requestAnimationFrame(render);
+    if (lastRenderTime && now - lastRenderTime < frameInterval - 1.5) {
+      return;
+    }
+    lastRenderTime = now;
+    renderFrame(now);
+  };
+
+  if (prefersReducedMotion) {
+    renderFrame(startTime + 1200);
+  } else {
+    animationId = requestAnimationFrame(render);
   }
 
-  gl.viewport(0, 0, canvas.width, canvas.height);
+  const handleVisibilityChange = () => {
+    if (prefersReducedMotion) return;
+    if (document.hidden) {
+      isPaused = true;
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = 0;
+      }
+    } else if (isPaused) {
+      isPaused = false;
+      lastRenderTime = 0;
+      animationId = requestAnimationFrame(render);
+    }
+  };
 
-  const iResolutionLocation = gl.getUniformLocation(program, 'iResolution');
-  const iTimeLocation = gl.getUniformLocation(program, 'iTime');
-  const uHueLocation = gl.getUniformLocation(program, 'uHue');
-  const uXOffsetLocation = gl.getUniformLocation(program, 'uXOffset');
-  const uSpeedLocation = gl.getUniformLocation(program, 'uSpeed');
-  const uIntensityLocation = gl.getUniformLocation(program, 'uIntensity');
-  const uSizeLocation = gl.getUniformLocation(program, 'uSize');
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
-  gl.uniform2f(iResolutionLocation, canvas.width, canvas.height);
-  const currentTime = performance.now();
-  gl.uniform1f(iTimeLocation, (currentTime - startTime) / 1000.0);
-  gl.uniform1f(uHueLocation, props.hue);
-  gl.uniform1f(uXOffsetLocation, props.xOffset);
-  gl.uniform1f(uSpeedLocation, props.speed);
-  gl.uniform1f(uIntensityLocation, props.intensity);
-  gl.uniform1f(uSizeLocation, props.size);
-
-  gl.drawArrays(gl.TRIANGLES, 0, 6);
-  animationId = requestAnimationFrame(render);
+  teardownLightning = () => {
+    isPaused = true;
+    if (animationId) cancelAnimationFrame(animationId);
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    window.removeEventListener('resize', handleResize);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    gl.deleteBuffer(vertexBuffer);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
+    gl.deleteProgram(program);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    updateStaticUniforms = null;
+  };
 };
 
 onMounted(() => {
@@ -254,14 +280,15 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  if (animationId) {
-    cancelAnimationFrame(animationId);
-  }
+  teardownLightning?.();
+  teardownLightning = null;
 });
 
 watch(
-  () => [props.hue, props.xOffset, props.speed, props.intensity, props.size],
-  () => {}
+  () => [props.hue, props.xOffset, props.size],
+  () => {
+    updateStaticUniforms?.();
+  }
 );
 </script>
 

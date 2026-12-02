@@ -42,7 +42,7 @@ uniform bool uTransparent;
 
 varying vec2 vUv;
 
-#define NUM_LAYER 4.0
+#define NUM_LAYER 3.0
 #define STAR_COLOR_CUTOFF 0.2
 #define MAT45 mat2(0.7071, -0.7071, 0.7071, 0.7071)
 #define PERIOD 3.0
@@ -73,14 +73,15 @@ vec3 hsv2rgb(vec3 c) {
   return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
 }
 
-float Star(vec2 uv, float flare) {
-  float d = length(uv);
-  float m = (0.05 * uGlowIntensity) / d;
-  float rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
-  m += rays * flare * uGlowIntensity;
-  uv *= MAT45;
-  rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
-  m += rays * 0.3 * flare * uGlowIntensity;
+float Star(vec2 uv, float d, float flare) {
+  float m = (0.05 * uGlowIntensity) / max(d, 0.001);
+  if (flare > 0.001) {
+    float rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
+    m += rays * flare * uGlowIntensity;
+    vec2 ruv = uv * MAT45;
+    rays = smoothstep(0.0, 1.0, 1.0 - abs(ruv.x * ruv.y * 1000.0));
+    m += rays * 0.3 * flare * uGlowIntensity;
+  }
   m *= smoothstep(1.0, 0.2, d);
   return m;
 }
@@ -88,39 +89,59 @@ float Star(vec2 uv, float flare) {
 vec3 StarLayer(vec2 uv) {
   vec3 col = vec3(0.0);
 
-  vec2 gv = fract(uv) - 0.5; 
+  vec2 gv = fract(uv) - 0.5;
   vec2 id = floor(uv);
+  float tSpeed = uTime * uSpeed;
+  float tSlow10 = tSpeed * 0.1;
+  float tSlow30 = tSpeed * 0.033333;
 
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
       vec2 offset = vec2(float(x), float(y));
-      vec2 si = id + vec2(float(x), float(y));
+      vec2 si = id + offset;
       float seed = Hash21(si);
+      vec2 pad = vec2(tris(seed * 34.0 + tSlow10), tris(seed * 38.0 + tSlow30)) - 0.5;
+      vec2 dUv = gv - offset - pad;
+
+      // 距离早退：d >= 1.0 时 smoothstep(1.0, 0.2, d) 恒为 0，跳过约 60% 无效邻格计算
+      float d2 = dot(dUv, dUv);
+      if (d2 >= 1.0) continue;
+
+      float d = sqrt(d2);
       float size = fract(seed * 345.32);
-      float glossLocal = tri(uStarSpeed / (PERIOD * seed + 1.0));
-      float flareSize = smoothstep(0.9, 1.0, size) * glossLocal;
+      float flareSize = 0.0;
+      if (size > 0.9) {
+        float glossLocal = tri(uStarSpeed / (PERIOD * seed + 1.0));
+        flareSize = smoothstep(0.9, 1.0, size) * glossLocal;
+      }
+
+      float star = Star(dUv, d, flareSize);
+      if (star <= 0.0005) continue;
 
       float red = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 1.0)) + STAR_COLOR_CUTOFF;
       float blu = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 3.0)) + STAR_COLOR_CUTOFF;
       float grn = min(red, blu) * seed;
-      vec3 base = vec3(red, grn, blu);
-      
-      float hue = atan(base.g - base.r, base.b - base.r) / (2.0 * 3.14159) + 0.5;
-      hue = fract(hue + uHueShift / 360.0);
-      float sat = length(base - vec3(dot(base, vec3(0.299, 0.587, 0.114)))) * uSaturation;
-      float val = max(max(base.r, base.g), base.b);
-      base = hsv2rgb(vec3(hue, sat, val));
+      vec3 base;
 
-      vec2 pad = vec2(tris(seed * 34.0 + uTime * uSpeed / 10.0), tris(seed * 38.0 + uTime * uSpeed / 30.0)) - 0.5;
+      // 饱和度为 0 时直接取明度灰度，省去高开销的 atan / hsv2rgb 计算
+      if (uSaturation > 0.001) {
+        vec3 rawBase = vec3(red, grn, blu);
+        float hue = atan(rawBase.g - rawBase.r, rawBase.b - rawBase.r) / (2.0 * 3.14159) + 0.5;
+        hue = fract(hue + uHueShift / 360.0);
+        float sat = length(rawBase - vec3(dot(rawBase, vec3(0.299, 0.587, 0.114)))) * uSaturation;
+        float val = max(max(rawBase.r, rawBase.g), rawBase.b);
+        base = hsv2rgb(vec3(hue, sat, val));
+      } else {
+        float val = max(max(red, grn), blu);
+        base = vec3(val);
+      }
 
-      float star = Star(gv - offset - pad, flareSize);
-      vec3 color = base;
+      if (uTwinkleIntensity > 0.001) {
+        float twinkle = trisn(tSpeed + seed * 6.2831) * 0.5 + 1.0;
+        star *= mix(1.0, twinkle, uTwinkleIntensity);
+      }
 
-      float twinkle = trisn(uTime * uSpeed + seed * 6.2831) * 0.5 + 1.0;
-      twinkle = mix(1.0, twinkle, uTwinkleIntensity);
-      star *= twinkle;
-      
-      col += star * size * color;
+      col += star * size * base;
     }
   }
 
@@ -156,7 +177,8 @@ void main() {
 
   vec3 col = vec3(0.0);
 
-  for (float i = 0.0; i < 1.0; i += 1.0 / NUM_LAYER) {
+  for (int layer = 0; layer < 3; layer++) {
+    float i = float(layer) / NUM_LAYER;
     float depth = fract(i + uStarSpeed * uSpeed);
     float scale = mix(20.0 * uDensity, 0.5 * uDensity, depth);
     float fade = depth * smoothstep(1.0, 0.9, depth);
@@ -191,6 +213,8 @@ interface GalaxyProps {
   repulsionStrength?: number;
   autoCenterRepulsion?: number;
   transparent?: boolean;
+  resolutionScale?: number;
+  maxFps?: number;
 }
 
 const props = withDefaults(defineProps<GalaxyProps>(), {
@@ -209,7 +233,9 @@ const props = withDefaults(defineProps<GalaxyProps>(), {
   rotationSpeed: 0.1,
   repulsionStrength: 2,
   autoCenterRepulsion: 0,
-  transparent: true
+  transparent: true,
+  resolutionScale: 0.72,
+  maxFps: 60
 });
 
 const ctnDom = useTemplateRef('ctnDom');
@@ -225,9 +251,17 @@ const setup = () => {
   const ctn = ctnDom.value;
   const renderer = new Renderer({
     alpha: props.transparent,
-    premultipliedAlpha: false
+    premultipliedAlpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    dpr: 1,
+    powerPreference: 'low-power'
   });
   const gl = renderer.gl;
+  gl.canvas.style.width = '100%';
+  gl.canvas.style.height = '100%';
+  gl.canvas.style.display = 'block';
 
   if (props.transparent) {
     gl.enable(gl.BLEND);
@@ -238,10 +272,15 @@ const setup = () => {
   }
 
   let program: Program;
+  let resizeTimer: number | null = null;
 
   function resize() {
-    const scale = 1;
-    renderer.setSize(ctn.offsetWidth * scale, ctn.offsetHeight * scale);
+    const scale = Math.max(0.4, Math.min(1, props.resolutionScale));
+    const width = Math.max(1, Math.round(ctn.offsetWidth * scale));
+    const height = Math.max(1, Math.round(ctn.offsetHeight * scale));
+    renderer.setSize(width, height);
+    gl.canvas.style.width = '100%';
+    gl.canvas.style.height = '100%';
     if (program) {
       program.uniforms.uResolution.value = new Color(
         gl.canvas.width,
@@ -250,7 +289,13 @@ const setup = () => {
       );
     }
   }
-  window.addEventListener('resize', resize, false);
+
+  function handleResize() {
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(resize, 120);
+  }
+
+  window.addEventListener('resize', handleResize, false);
   resize();
 
   const geometry = new Triangle(gl);
@@ -284,11 +329,17 @@ const setup = () => {
   });
 
   const mesh = new Mesh(gl, { geometry, program });
-  let animateId: number;
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const frameInterval = 1000 / Math.max(10, Math.min(60, props.maxFps));
 
-  function update(t: number) {
-    animateId = requestAnimationFrame(update);
-    if (!props.disableAnimation) {
+  let animateId = 0;
+  let lastRenderTime = 0;
+  let isPaused = false;
+
+  function renderFrame(t: number) {
+    if (!props.disableAnimation && !prefersReducedMotion) {
       program.uniforms.uTime.value = t * 0.001;
       program.uniforms.uStarSpeed.value = (t * 0.001 * props.starSpeed) / 10.0;
     }
@@ -305,8 +356,41 @@ const setup = () => {
 
     renderer.render({ scene: mesh });
   }
-  animateId = requestAnimationFrame(update);
+
+  function update(t: number) {
+    if (isPaused) return;
+    animateId = requestAnimationFrame(update);
+    if (lastRenderTime && t - lastRenderTime < frameInterval - 1.5) {
+      return;
+    }
+    lastRenderTime = t;
+    renderFrame(t);
+  }
+
   ctn.appendChild(gl.canvas);
+
+  if (props.disableAnimation || prefersReducedMotion) {
+    renderFrame(0);
+  } else {
+    animateId = requestAnimationFrame(update);
+  }
+
+  function handleVisibilityChange() {
+    if (props.disableAnimation || prefersReducedMotion) return;
+    if (document.hidden) {
+      isPaused = true;
+      if (animateId) {
+        cancelAnimationFrame(animateId);
+        animateId = 0;
+      }
+    } else if (isPaused) {
+      isPaused = false;
+      lastRenderTime = 0;
+      animateId = requestAnimationFrame(update);
+    }
+  }
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   function handleMouseMove(e: MouseEvent) {
     const rect = ctn.getBoundingClientRect();
@@ -321,18 +405,23 @@ const setup = () => {
   }
 
   if (props.mouseInteraction) {
-    ctn.addEventListener('mousemove', handleMouseMove);
-    ctn.addEventListener('mouseleave', handleMouseLeave);
+    ctn.addEventListener('mousemove', handleMouseMove, { passive: true });
+    ctn.addEventListener('mouseleave', handleMouseLeave, { passive: true });
   }
 
   cleanup = () => {
-    cancelAnimationFrame(animateId);
-    window.removeEventListener('resize', resize);
+    isPaused = true;
+    if (animateId) cancelAnimationFrame(animateId);
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    window.removeEventListener('resize', handleResize);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     if (props.mouseInteraction) {
       ctn.removeEventListener('mousemove', handleMouseMove);
       ctn.removeEventListener('mouseleave', handleMouseLeave);
     }
-    ctn.removeChild(gl.canvas);
+    if (gl.canvas.parentNode === ctn) {
+      ctn.removeChild(gl.canvas);
+    }
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 };

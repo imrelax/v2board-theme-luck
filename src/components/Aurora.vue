@@ -19,6 +19,8 @@ interface AuroraProps {
   intensity?: number;
   className?: string;
   style?: CSSProperties;
+  resolutionScale?: number;
+  maxFps?: number;
 }
 
 const props = withDefaults(defineProps<AuroraProps>(), {
@@ -28,7 +30,9 @@ const props = withDefaults(defineProps<AuroraProps>(), {
   speed: 1.0,
   intensity: 1.0,
   className: '',
-  style: () => ({})
+  style: () => ({}),
+  resolutionScale: 0.45,
+  maxFps: 60
 });
 
 const containerRef = useTemplateRef<HTMLDivElement>('containerRef');
@@ -41,7 +45,7 @@ void main() {
 `;
 
 const FRAG = `#version 300 es
-precision highp float;
+precision mediump float;
 
 uniform float uTime;
 uniform float uAmplitude;
@@ -78,7 +82,7 @@ float snoise(vec2 v){
           dot(x0, x0),
           dot(x12.xy, x12.xy),
           dot(x12.zw, x12.zw)
-      ), 
+      ),
       0.0
   );
   m = m * m;
@@ -96,54 +100,37 @@ float snoise(vec2 v){
   return 130.0 * dot(m, g);
 }
 
-struct ColorStop {
-  vec3 color;
-  float position;
-};
-
-#define COLOR_RAMP(colors, factor, finalColor) {              \
-  int index = 0;                                            \
-  for (int i = 0; i < 2; i++) {                               \
-     ColorStop currentColor = colors[i];                    \
-     bool isInBetween = currentColor.position <= factor;    \
-     index = int(mix(float(index), float(i), float(isInBetween))); \
-  }                                                         \
-  ColorStop currentColor = colors[index];                   \
-  ColorStop nextColor = colors[index + 1];                  \
-  float range = nextColor.position - currentColor.position; \
-  float lerpFactor = (factor - currentColor.position) / range; \
-  finalColor = mix(currentColor.color, nextColor.color, lerpFactor); \
-}
-
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution;
-  
-  ColorStop colors[3];
-  colors[0] = ColorStop(uColorStops[0], 0.0);
-  colors[1] = ColorStop(uColorStops[1], 0.5);
-  colors[2] = ColorStop(uColorStops[2], 1.0);
-  
-  vec3 rampColor;
-  COLOR_RAMP(colors, uv.x, rampColor);
-  
+
+  vec3 rampColor = uv.x < 0.5
+    ? mix(uColorStops[0], uColorStops[1], uv.x * 2.0)
+    : mix(uColorStops[1], uColorStops[2], (uv.x - 0.5) * 2.0);
+
   float height = snoise(vec2(uv.x * 2.0 + uTime * 0.1, uTime * 0.25)) * 0.5 * uAmplitude;
   height = exp(height);
   height = (uv.y * 2.0 - height + 0.2);
   float intensity = 0.6 * height;
-  
+
   float midPoint = 0.20;
   float auroraAlpha = smoothstep(midPoint - uBlend * 0.5, midPoint + uBlend * 0.5, intensity);
-  
-  vec3 auroraColor = rampColor;
-  
   float finalAlpha = auroraAlpha * smoothstep(0.0, 0.5, intensity) * uIntensity;
-  
-  fragColor = vec4(auroraColor * finalAlpha, finalAlpha);
+
+  fragColor = vec4(rampColor * finalAlpha, finalAlpha);
 }
 `;
 
 let renderer: Renderer | null = null;
-let animateId = 0;
+let programRef: Program | null = null;
+let teardownAurora: (() => void) | null = null;
+
+const parseColorStops = (stops?: string[]) => {
+  const list = stops && stops.length >= 3 ? stops : ['#27FF64', '#7cff67', '#27FF64'];
+  return list.slice(0, 3).map(hex => {
+    const c = new Color(hex);
+    return [c.r, c.g, c.b];
+  });
+};
 
 const initAurora = () => {
   const container = containerRef.value;
@@ -152,7 +139,11 @@ const initAurora = () => {
   renderer = new Renderer({
     alpha: true,
     premultipliedAlpha: true,
-    antialias: true
+    antialias: false,
+    depth: false,
+    stencil: false,
+    dpr: 1,
+    powerPreference: 'low-power'
   });
 
   const gl = renderer.gl;
@@ -161,35 +152,48 @@ const initAurora = () => {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.canvas.style.backgroundColor = 'transparent';
 
-  // eslint-disable-next-line prefer-const
   let program: Program | undefined;
+  let resizeTimer: number | null = null;
 
   const resize = () => {
-    if (!container) return;
+    if (!container || !renderer) return;
 
     const parentWidth = container.parentElement?.offsetWidth || container.offsetWidth || window.innerWidth;
     const parentHeight = container.parentElement?.offsetHeight || container.offsetHeight || window.innerHeight;
+    const scale = Math.max(0.25, Math.min(1, props.resolutionScale));
 
-    const width = Math.max(parentWidth, 300);
-    const height = Math.max(parentHeight, 300);
+    const width = Math.max(Math.round(parentWidth * scale), 160);
+    const height = Math.max(Math.round(parentHeight * scale), 160);
 
-    renderer!.setSize(width, height);
+    renderer.setSize(width, height);
+    gl.canvas.style.width = '100%';
+    gl.canvas.style.height = '100%';
     if (program) {
       program.uniforms.uResolution.value = [width, height];
     }
   };
 
-  window.addEventListener('resize', resize);
+  const handleResize = () => {
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(resize, 120);
+  };
+
+  window.addEventListener('resize', handleResize);
 
   const geometry = new Triangle(gl);
   if (geometry.attributes.uv) {
     delete geometry.attributes.uv;
   }
 
-  const colorStopsArray = props.colorStops.map(hex => {
-    const c = new Color(hex);
-    return [c.r, c.g, c.b];
-  });
+  const initScale = Math.max(0.25, Math.min(1, props.resolutionScale));
+  const initWidth = Math.max(
+    Math.round((container.parentElement?.offsetWidth || container.offsetWidth || window.innerWidth) * initScale),
+    160
+  );
+  const initHeight = Math.max(
+    Math.round((container.parentElement?.offsetHeight || container.offsetHeight || window.innerHeight) * initScale),
+    160
+  );
 
   program = new Program(gl, {
     vertex: VERT,
@@ -197,17 +201,13 @@ const initAurora = () => {
     uniforms: {
       uTime: { value: 0 },
       uAmplitude: { value: props.amplitude },
-      uColorStops: { value: colorStopsArray },
-      uResolution: {
-        value: [
-          Math.max(container.parentElement?.offsetWidth || container.offsetWidth || window.innerWidth, 300),
-          Math.max(container.parentElement?.offsetHeight || container.offsetHeight || window.innerHeight, 300)
-        ]
-      },
+      uColorStops: { value: parseColorStops(props.colorStops) },
+      uResolution: { value: [initWidth, initHeight] },
       uBlend: { value: props.blend },
       uIntensity: { value: props.intensity }
     }
   });
+  programRef = program;
 
   const mesh = new Mesh(gl, { geometry, program });
   container.appendChild(gl.canvas);
@@ -219,50 +219,76 @@ const initAurora = () => {
   gl.canvas.style.top = '0';
   gl.canvas.style.left = '0';
 
-  const update = (t: number) => {
-    animateId = requestAnimationFrame(update);
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const frameInterval = 1000 / Math.max(15, Math.min(60, props.maxFps));
+
+  let animateId = 0;
+  let lastRenderTime = 0;
+  let isPaused = false;
+
+  const renderFrame = (t: number) => {
+    if (!program || !renderer) return;
     const time = props.time ?? t * 0.01;
     const speed = props.speed ?? 1.0;
-    if (program) {
-      program.uniforms.uTime.value = time * speed * 0.1;
-      program.uniforms.uAmplitude.value = props.amplitude ?? 1.0;
-      program.uniforms.uBlend.value = props.blend ?? 0.5;
-      program.uniforms.uIntensity.value = props.intensity ?? 1.0;
-      const stops = props.colorStops ?? ['#27FF64', '#7cff67', '#27FF64'];
-      program.uniforms.uColorStops.value = stops.map((hex: string) => {
-        const c = new Color(hex);
-        return [c.r, c.g, c.b];
-      });
-      renderer!.render({ scene: mesh });
-    }
+    program.uniforms.uTime.value = time * speed * 0.1;
+    renderer.render({ scene: mesh });
   };
-  animateId = requestAnimationFrame(update);
+
+  const update = (t: number) => {
+    if (isPaused) return;
+    animateId = requestAnimationFrame(update);
+    if (lastRenderTime && t - lastRenderTime < frameInterval - 1.5) {
+      return;
+    }
+    lastRenderTime = t;
+    renderFrame(t);
+  };
 
   resize();
 
-  return () => {
-    cancelAnimationFrame(animateId);
-    window.removeEventListener('resize', resize);
+  if (prefersReducedMotion) {
+    renderFrame(0);
+  } else {
+    animateId = requestAnimationFrame(update);
+  }
+
+  const handleVisibilityChange = () => {
+    if (prefersReducedMotion) return;
+    if (document.hidden) {
+      isPaused = true;
+      if (animateId) {
+        cancelAnimationFrame(animateId);
+        animateId = 0;
+      }
+    } else if (isPaused) {
+      isPaused = false;
+      lastRenderTime = 0;
+      animateId = requestAnimationFrame(update);
+    }
+  };
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  teardownAurora = () => {
+    isPaused = true;
+    if (animateId) cancelAnimationFrame(animateId);
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    window.removeEventListener('resize', handleResize);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     if (container && gl.canvas.parentNode === container) {
       container.removeChild(gl.canvas);
     }
     gl.getExtension('WEBGL_lose_context')?.loseContext();
+    programRef = null;
+    renderer = null;
   };
 };
 
 const cleanup = () => {
-  if (animateId) {
-    cancelAnimationFrame(animateId);
-  }
-  if (renderer) {
-    const gl = renderer.gl;
-    const container = containerRef.value;
-    if (container && gl.canvas.parentNode === container) {
-      container.removeChild(gl.canvas);
-    }
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-  }
-  renderer = null;
+  teardownAurora?.();
+  teardownAurora = null;
 };
 
 onMounted(() => {
@@ -274,11 +300,22 @@ onUnmounted(() => {
 });
 
 watch(
-  () => [props.amplitude, props.intensity],
-  () => {
-    cleanup();
-    initAurora();
+  () => [props.amplitude, props.blend, props.intensity],
+  ([amplitude, blend, intensity]) => {
+    if (!programRef) return;
+    programRef.uniforms.uAmplitude.value = amplitude ?? 1.0;
+    programRef.uniforms.uBlend.value = blend ?? 0.5;
+    programRef.uniforms.uIntensity.value = intensity ?? 1.0;
   }
+);
+
+watch(
+  () => props.colorStops,
+  (stops) => {
+    if (!programRef) return;
+    programRef.uniforms.uColorStops.value = parseColorStops(stops);
+  },
+  { deep: true }
 );
 </script>
 

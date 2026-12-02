@@ -1,43 +1,45 @@
 <template>
   <div
     class="login-theme relative w-full min-h-screen overflow-x-hidden"
-    :class="{
-      'login-mint-bg': isDefaultBackground,
-      'h-screen overflow-hidden': isInteractiveEffectBackground
-    }"
+    :class="[
+      loginSkinClass,
+      {
+        'login-mint-bg': isDefaultBackground,
+        'h-screen overflow-hidden': isInteractiveEffectBackground
+      }
+    ]"
+    :data-hyperspeed-preset="resolvedHyperspeedPreset"
   >
-    <!-- 右上角主题与语言切换控件 -->
-    <div class="login-floating-controls">
-      <LanguageToggle theme="mint" size="icon" type="dropdown" />
-      <ThemeToggle variant="glass" />
-    </div>
-
     <!-- 淡雅薄荷绿氛围光晕（默认背景显示，与登录后主题呼应） -->
     <div v-if="isDefaultBackground" class="login-ambient-orbs" aria-hidden="true">
       <div class="login-orb login-orb-1"></div>
       <div class="login-orb login-orb-2"></div>
     </div>
     <!-- Galaxy 星空背景 -->
-    <Galaxy
+    <div
       v-if="loginBackgroundType === 'galaxy'"
-      :mouse-interaction="true"
-      :mouse-repulsion="true"
-      :density="1"
-      :glow-intensity="0.5"
-      :saturation="0"
-      :hue-shift="140"
-      :transparent="false"
-      :twinkle-intensity="0.3"
-      :rotation-speed="0.1"
-      :repulsion-strength="2"
-      :star-speed="0.5"
-      :speed="1"
-    />
+      class="absolute inset-0 w-full h-full overflow-hidden bg-black z-0"
+    >
+      <Galaxy
+        :mouse-interaction="true"
+        :mouse-repulsion="true"
+        :density="1"
+        :glow-intensity="0.5"
+        :saturation="0"
+        :hue-shift="140"
+        :transparent="false"
+        :twinkle-intensity="0.3"
+        :rotation-speed="0.1"
+        :repulsion-strength="2"
+        :star-speed="0.5"
+        :speed="1"
+      />
+    </div>
 
     <!-- Aurora 极光背景 -->
     <div
       v-if="loginBackgroundType === 'aurora'"
-      class="absolute inset-0 w-full h-full overflow-hidden bg-black"
+      class="absolute inset-0 w-full h-full overflow-hidden bg-black z-0"
     >
       <Aurora
         :color-stops="['#7cff67', '#171D22', '#7cff67']"
@@ -52,14 +54,14 @@
     <!-- DarkVeil 暗黑面纱背景 -->
     <DarkVeil
       v-if="loginBackgroundType === 'darkveil'"
-      class="absolute inset-0 w-full h-full"
+      class="absolute inset-0 w-full h-full z-0"
     />
 
     <!-- Hyperspeed 超光速背景 -->
     <Hyperspeed
       v-if="loginBackgroundType === 'hyperspeed'"
       :effect-options="currentHyperspeedOptions"
-      class="absolute inset-0 w-full h-full bg-black"
+      class="absolute inset-0 w-full h-full bg-black z-0"
     />
 
     <!-- Lightning 闪电背景 -->
@@ -78,33 +80,42 @@
     </div>
 
     <!-- Particles 粒子背景 -->
-    <Particles
+    <div
       v-if="loginBackgroundType === 'particles'"
-      :particle-count="200"
-      :particle-spread="10"
-      :speed="0.1"
-      :particle-base-size="100"
-      :move-particles-on-hover="true"
-      :particle-hover-factor="2"
-      :alpha-particles="true"
-      :disable-rotation="false"
-      class="absolute inset-0 w-full h-full bg-black z-0"
-    />
+      class="absolute inset-0 w-full h-full overflow-hidden bg-black z-0"
+    >
+      <Particles
+        :particle-count="200"
+        :particle-spread="10"
+        :speed="0.1"
+        :particle-base-size="100"
+        :move-particles-on-hover="true"
+        :particle-hover-factor="2"
+        :alpha-particles="true"
+        :disable-rotation="false"
+        class="w-full h-full"
+      />
+    </div>
 
     <!-- LightRays 光线背景 -->
-    <LightRays
+    <div
       v-if="loginBackgroundType === 'lightrays'"
-      :rays-speed="1"
-      :light-spread="0.5"
-      :ray-length="1"
-      :fade-distance="1"
-      :saturation="1"
-      :mouse-influence="0.5"
-      :noise-amount="0"
-      :distortion="0"
-      :pulsating="true"
-      class="absolute inset-0 w-full h-full bg-black z-0"
-    />
+      class="absolute inset-0 w-full h-full overflow-hidden bg-black z-0"
+    >
+      <LightRays
+        rays-color="#9ef5de"
+        :rays-speed="1"
+        :light-spread="0.95"
+        :ray-length="2.0"
+        :fade-distance="1.35"
+        :saturation="1.1"
+        :mouse-influence="0.35"
+        :noise-amount="0"
+        :distortion="0"
+        :pulsating="true"
+        class="w-full h-full"
+      />
+    </div>
 
     <!-- 自定义图片背景（custom / image / image-api） -->
     <div
@@ -134,11 +145,10 @@
 
     <!-- 主要内容区域 -->
     <div
-      class="relative flex items-center justify-center p-4 z-10"
-      :class="{
-        'absolute inset-0 overflow-y-auto pointer-events-none': isInteractiveEffectBackground,
-        'min-h-screen': !isInteractiveEffectBackground
-      }"
+      class="flex items-center justify-center p-4 z-10"
+      :class="isInteractiveEffectBackground
+        ? 'absolute inset-0 overflow-y-auto pointer-events-none'
+        : 'relative min-h-screen'"
     >
       <div
         class="w-full max-w-md space-y-4 my-auto"
@@ -148,7 +158,13 @@
       >
       <!-- 主卡片容器 -->
       <Card class="login-glass-card w-full py-0 gap-0 overflow-hidden">
-        <CardContent class="p-7 sm:p-8 space-y-6">
+        <!-- 卡片右上角语言与深浅色快捷切换 -->
+        <div class="login-card-controls">
+          <LanguageToggle theme="mint" size="icon" type="dropdown" />
+          <ThemeToggle variant="default" />
+        </div>
+
+        <CardContent class="login-card-body px-7 pb-7 pt-12 sm:px-8 sm:pb-8 sm:pt-12 space-y-6">
           <!-- Logo和标题区域（全站统一：图片URL渲染图片，文字/字母渲染文字Logo，SIZE控制大小） -->
           <div class="text-center space-y-3">
             <!-- 图片Logo区域 -->
@@ -190,8 +206,8 @@
             <TabsContent value="login" class="login-tab-panel space-y-4 mt-5">
               <div class="space-y-4">
                 <div class="text-center space-y-1">
-                  <h3 class="text-[17px] font-semibold text-[#1d1d1f] tracking-tight">{{ tString('auth.loginForm.title') }}</h3>
-                  <p class="text-[13px] text-[#86868b]">
+                  <h3 class="login-form-title text-[17px] font-semibold tracking-tight">{{ tString('auth.loginForm.title') }}</h3>
+                  <p class="login-form-subtitle text-[13px]">
                     {{ tString('auth.loginForm.subtitle') }}
                   </p>
                 </div>
@@ -258,7 +274,7 @@
                     id="remember"
                     v-model="loginForm.remember"
                   />
-                  <Label for="remember" class="text-[13px] text-slate-600 dark:text-slate-300 font-normal cursor-pointer select-none">{{ tString('auth.loginForm.rememberMeLabel') }}</Label>
+                  <Label for="remember" class="login-checkbox-label text-[13px] font-normal cursor-pointer select-none">{{ tString('auth.loginForm.rememberMeLabel') }}</Label>
                 </div>
 
                 <!-- 验证码（登录） -->
@@ -291,8 +307,8 @@
             <TabsContent value="register" class="login-tab-panel space-y-4 mt-5">
               <div class="space-y-4">
                 <div class="text-center space-y-1">
-                  <h3 class="text-[17px] font-semibold text-[#1d1d1f] tracking-tight">{{ tString('auth.registerForm.title') }}</h3>
-                  <p class="text-[13px] text-[#86868b]">
+                  <h3 class="login-form-title text-[17px] font-semibold tracking-tight">{{ tString('auth.registerForm.title') }}</h3>
+                  <p class="login-form-subtitle text-[13px]">
                     {{ tString('auth.registerForm.subtitle') }}
                   </p>
                 </div>
@@ -318,7 +334,7 @@
                         required
                       />
                     </div>
-                    <div class="flex items-center px-2.5 text-slate-400 text-sm bg-slate-100/80 border-x border-slate-200/70 select-none">@</div>
+                    <div class="login-email-at flex items-center px-2.5 text-sm border-x select-none">@</div>
                     <button
                       ref="suffixTriggerRef"
                       type="button"
@@ -483,7 +499,7 @@
                     v-model="registerForm.agreeTerms"
                     required
                   />
-                  <Label for="agree-terms" class="text-[13px] text-slate-600 dark:text-slate-300 font-normal cursor-pointer select-none">
+                  <Label for="agree-terms" class="login-checkbox-label text-[13px] font-normal cursor-pointer select-none">
                     {{ tString('auth.registerForm.agreeTermsText') }}
                     <button
                       type="button"
@@ -847,6 +863,7 @@ import Lightning from '@/components/Lightning.vue'
 import Particles from '@/components/Particles.vue'
 import LightRays from '@/components/LightRays.vue'
 import { hyperspeedPresets } from '@/components/HyperspeedPresets'
+import '@/styles/login-skins.css'
 
 
 // 全站统一Logo解析（图片URL自动显示图片，文字/字母自动显示文字Logo，SIZE控制大小）
@@ -907,26 +924,83 @@ const isDefaultBackground = computed(() => {
 
 // Hyperspeed 预设配置
 const hyperspeedPreset = ref(
-  (window as any).V2BOARD_CONFIG?.LOGIN_PAGE?.HYPERSPEED_PRESET ||
-  (window as any).V2BOARD_CONFIG?.HYPERSPEED_PRESET ||
-  (window as any).V2BOARD_CONFIG?.LOGIN_LOGO?.HYPERSPEED_PRESET ||
-  'cyberpunk'
+  String(
+    (window as any).V2BOARD_CONFIG?.LOGIN_PAGE?.HYPERSPEED_PRESET ||
+    (window as any).V2BOARD_CONFIG?.HYPERSPEED_PRESET ||
+    (window as any).V2BOARD_CONFIG?.LOGIN_LOGO?.HYPERSPEED_PRESET ||
+    'cyberpunk'
+  ).trim().toLowerCase()
 )
 
-// Hyperspeed 预设映射
-const hyperspeedPresetMap: Record<string, string> = {
-  'cyberpunk': 'one',
-  'akira': 'two',
-  'golden': 'three',
-  'split': 'four',
-  'highway': 'five',
-  'deep': 'six'
+// Hyperspeed 预设映射（同时兼容语义名、官方预设名 one~six 与数字 1~6）
+const hyperspeedPresetMap: Record<string, keyof typeof hyperspeedPresets> = {
+  cyberpunk: 'one',
+  one: 'one',
+  '1': 'one',
+  akira: 'two',
+  two: 'two',
+  '2': 'two',
+  golden: 'three',
+  three: 'three',
+  '3': 'three',
+  split: 'four',
+  four: 'four',
+  '4': 'four',
+  highway: 'five',
+  five: 'five',
+  '5': 'five',
+  deep: 'six',
+  six: 'six',
+  '6': 'six'
 }
 
-// 获取当前预设配置
+// 获取当前 Hyperspeed 预设键与配置
+const resolvedHyperspeedPreset = computed(() => {
+  return hyperspeedPresetMap[hyperspeedPreset.value] || 'one'
+})
+
 const currentHyperspeedOptions = computed(() => {
-  const presetKey = hyperspeedPresetMap[hyperspeedPreset.value] || 'one'
-  return (hyperspeedPresets as any)[presetKey] || (hyperspeedPresets as any).one
+  return hyperspeedPresets[resolvedHyperspeedPreset.value] || hyperspeedPresets.one
+})
+
+// 登录组件专属皮肤标识（自动跟随 BACKGROUND_TYPE）
+const loginSkinName = computed(() => {
+  if (isInteractiveEffectBackground.value) {
+    return loginBackgroundType.value
+  }
+  if (
+    ['custom', 'image', 'image-api', 'video', 'video-api'].includes(loginBackgroundType.value) &&
+    Boolean(customBackgroundUrl.value)
+  ) {
+    return 'custom'
+  }
+  return 'default'
+})
+
+const loginSkinClass = computed(() => {
+  if (isInteractiveEffectBackground.value) {
+    return ['login-skin--themed', `login-skin--${loginSkinName.value}`]
+  }
+  return [`login-skin--${loginSkinName.value}`]
+})
+
+// 同步当前登录皮肤到 body，使 Teleport 到 body 的语言/主题/邮箱后缀下拉菜单实时跟随换肤
+const syncBodyLoginSkin = () => {
+  if (typeof document === 'undefined') return
+  document.body.dataset.loginSkin = loginSkinName.value
+  if (loginSkinName.value === 'hyperspeed') {
+    document.body.dataset.hyperspeedPreset = resolvedHyperspeedPreset.value
+  } else {
+    delete document.body.dataset.hyperspeedPreset
+  }
+}
+
+watch([loginSkinName, resolvedHyperspeedPreset], syncBodyLoginSkin, { immediate: true })
+
+onUnmounted(() => {
+  if (typeof document === 'undefined') return
+  delete document.body.dataset.loginSkin
+  delete document.body.dataset.hyperspeedPreset
 })
 
 // 从API获取背景URL（自动识别常见API格式）
@@ -1795,20 +1869,40 @@ onMounted(async () => {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.login-floating-controls {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 30;
+.login-card-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
+.login-card-controls .language-trigger,
+.login-card-controls .theme-toggle-trigger {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+.login-card-controls .language-trigger-icon,
+.login-card-controls .theme-toggle-trigger svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
 @media (max-width: 640px) {
-  .login-floating-controls {
-    top: 14px;
-    right: 14px;
+  .login-card-controls {
+    top: 12px;
+    right: 12px;
   }
 }
 

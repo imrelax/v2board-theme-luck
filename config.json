@@ -44,30 +44,53 @@
     // Telegram 用户名或链接（支持 @username、username 或 https://t.me/username）
     "TELEGRAM": "@support_bot"
   },
-  // 落地页配置 - 控制首页显示方式（禁用时默认跳转登录页）
+  // 落地页配置 - 控制首页显示方式（禁用时访问首页默认跳转登录页）
   "LANDING_PAGE": {
-    // 是否启用落地页
+    // 是否启用落地页：true=启用落地页, false=禁用并直达登录页
     "ENABLED": true,
 
-    // 落地页主题选择：'malio', 'zhujike', 'cool', 'wukong'
+    // 落地页主题可选值：
+    // - "malio"   : Malio 经典现代落地页（默认）
+    // - "zhujike" : 主机壳风格落地页（别名 "zujike"）
+    // - "cool"    : Cool 极简科技风落地页
+    // - "wukong"  : 悟空风格落地页
     "THEME": "malio"
   },
 
-  // 桌面端导航布局配置（移动端固定使用底部导航栏）
+  // 桌面端导航布局配置（移动端固定使用底部横向滑动胶囊导航栏）
   "LAYOUT": {
-    // 导航栏模式：sidebar=左侧导航栏模式（默认）, top=顶部导航栏模式
+    // 导航栏模式可选值：
+    // - "sidebar" : 左侧边栏导航模式（默认）
+    // - "top"     : 顶部悬浮胶囊导航栏模式
     "MODE": "sidebar"
   },
 
   // 登录页背景配置
   "LOGIN_PAGE": {
-    // 背景类型：default=默认背景, custom=自定义背景图片, galaxy=星空背景, aurora=极光背景, darkveil=暗黑面纱背景, hyperspeed=超光速背景, lightning=闪电背景, particles=粒子背景, lightrays=光线背景
+    // 背景类型可选值：
+    // - "default"    : 默认淡雅薄荷绿氛围光晕背景
+    // - "custom"     : 自定义图片背景（配合下方 BACKGROUND_IMAGE 使用）
+    // - "video"      : 自定义视频背景（配合下方 BACKGROUND_IMAGE 填视频直链）
+    // - "galaxy"     : 互动星空背景
+    // - "aurora"     : 动态极光背景
+    // - "darkveil"   : 暗黑面纱流体背景
+    // - "hyperspeed" : 超光速流光公路背景（配合下方 HYPERSPEED_PRESET 使用）
+    // - "lightning"  : 动态闪电背景
+    // - "particles"  : 互动粒子背景
+    // - "lightrays"  : 光束射线背景
     "BACKGROUND_TYPE": "default",
 
-    // 自定义背景图片地址（当 BACKGROUND_TYPE 为 "custom" 时生效，支持图片URL或相对路径如 "/bg.jpg"）
+    // 自定义背景图片/视频地址（当 BACKGROUND_TYPE 为 "custom" 或 "video" 时生效，留空则回退为默认背景）
+    // 支持图片直链 URL、本地相对路径（如 "/bg.jpg"）以及 Bing / Unsplash 壁纸 API
     "BACKGROUND_IMAGE": "",
 
-    // Hyperspeed超光速背景预设：cyberpunk, akira, golden, split, highway, deep
+    // 超光速背景预设（当 BACKGROUND_TYPE 为 "hyperspeed" 时生效），可选 6 套预设（亦兼容 one~six / 1~6）：
+    // - "cyberpunk" (one/1) : 赛博朋克紫粉青蓝霓虹 · 湍流弯道（默认）
+    // - "akira"     (two/2) : 阿基拉烈红淡紫流光 · 山岭起伏弯道
+    // - "golden"  (three/3) : 暗红流金极速光轨 · XY 交叉弯道
+    // - "split"    (four/4) : 珊瑚粉冰蓝双道分屏 · 长直竞速赛道
+    // - "highway"  (five/5) : 琥珀橙红幽蓝夜间高速 · 湍流弯道
+    // - "deep"      (six/6) : 炽红暖白宽路深空 · 深邃下潜弯道
     "HYPERSPEED_PRESET": "cyberpunk"
   },
 
