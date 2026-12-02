@@ -4,7 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_MODE="default"
 CREATE_ZIP=1
-ARCHIVE_NAME="Clover.zip"
+ARCHIVE_NAME=""
+PUBLISH_RELEASE=0
+RELEASE_REPLACE=0
 
 usage() {
   cat <<'EOF'
@@ -17,14 +19,18 @@ usage() {
                                    secure  : 安全混淆构建（npm run build:secure）
                                    extreme : 强混淆构建（npm run build:extreme）
   --no-zip                         仅生成 dist/ 目录，不打包 zip 压缩包
-  --name <文件名>                  指定压缩包文件名（默认 Clover.zip，输出到 dist/<文件名>）
+  --name <文件名>                  指定压缩包文件名（默认 Clover-v<版本号>.zip，输出到 dist/<文件名>）
+  --release                        打包完成后按当前版本号自动发布到 GitHub Releases
+  --replace                        配合 --release 使用，若同版本 Release 已存在则覆盖替换附件
   -h, --help                       显示帮助信息
 
 示例:
   ./build.sh
   ./build.sh --mode secure
   ./build.sh --no-zip
-  ./build.sh --name Clover-v1.0.3.zip
+  ./build.sh --name Clover-v2.0.1.zip
+  ./build.sh --release
+  ./build.sh --release --replace
 EOF
 }
 
@@ -48,6 +54,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --name=*)
       ARCHIVE_NAME="${1#*=}"
+      shift
+      ;;
+    --release)
+      PUBLISH_RELEASE=1
+      shift
+      ;;
+    --replace)
+      RELEASE_REPLACE=1
       shift
       ;;
     -h|--help)
@@ -78,10 +92,6 @@ case "$BUILD_MODE" in
     ;;
 esac
 
-if [[ "$ARCHIVE_NAME" != *.zip ]]; then
-  ARCHIVE_NAME="${ARCHIVE_NAME}.zip"
-fi
-
 cd "$SCRIPT_DIR"
 
 if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
@@ -95,6 +105,12 @@ if [[ ! -d "$SCRIPT_DIR/node_modules" ]]; then
 fi
 
 PKG_VERSION="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("./package.json","utf8")).version || "1.0.0")')"
+
+if [[ -z "$ARCHIVE_NAME" ]]; then
+  ARCHIVE_NAME="Clover-v${PKG_VERSION}.zip"
+elif [[ "$ARCHIVE_NAME" != *.zip ]]; then
+  ARCHIVE_NAME="${ARCHIVE_NAME}.zip"
+fi
 
 echo "========================================"
 echo "V2Board Theme Clover 打包脚本"
@@ -114,6 +130,7 @@ required_outputs=(
   "$SCRIPT_DIR/dist/index.html"
   "$SCRIPT_DIR/dist/config.json"
   "$SCRIPT_DIR/dist/package.json"
+  "$SCRIPT_DIR/dist/version.json"
   "$SCRIPT_DIR/dist/server/api-server.js"
   "$SCRIPT_DIR/dist/server/clients.json"
   "$SCRIPT_DIR/dist/start.sh"
@@ -191,3 +208,13 @@ echo ""
 echo "🚀 部署提示："
 echo "   - Docker 一键部署：上传 ${ARCHIVE_NAME} 解压后运行 bash deploy.sh（详见 Docker部署指南.md）"
 echo "   - 宝塔/PM2 传统部署：上传解压到站点根目录，配置 Nginx 后运行 ./start.sh（详见 部署指南.md）"
+
+if [[ "$PUBLISH_RELEASE" -eq 1 ]]; then
+  echo ""
+  echo "🚀 正在按版本 v${PKG_VERSION} 发布到 GitHub Releases..."
+  RELEASE_ARGS=(--skip-build)
+  if [[ "$RELEASE_REPLACE" -eq 1 ]]; then
+    RELEASE_ARGS+=(--replace)
+  fi
+  node "$SCRIPT_DIR/scripts/release.js" "${RELEASE_ARGS[@]}"
+fi

@@ -28,6 +28,7 @@
 | 维度 | 特性说明 |
 | :--- | :--- |
 | **🎨 薄荷绿玻璃拟态** | 悬浮胶囊顶栏、细腻磨砂层次与柔和阴影体系，提供无缝 **浅色 / 深色** 双主题切换，长时间浏览依旧舒适清晰 |
+| **🔐 场景化多背景登录页** | 内置默认薄荷、自定义图片/视频及 7 款低占用 WebGL 特效背景（`hyperspeed` / `galaxy` / `aurora` / `darkveil` / `lightning` / `particles` / `lightrays`），登录卡片与下拉菜单自动匹配专属皮肤 |
 | **📱 原生级移动端体验** | 专属移动端布局，内置动态磨砂顶栏、一体化玻璃工具胶囊、**横向滑动底部胶囊 Dock**、精简账户概览弹窗与单列卡片流 |
 | **🔌 V2Board / Xboard 双适配** | 全面兼容 V2Board 与 Xboard 接口，原生支持 Xboard `BagDrawer` JSON 活动促销公告（倒计时、多主题配色、一键复制优惠码） |
 | **🌍 全球节点与流媒体识别** | 可视化全球节点分布地图、实时在线状态与流量倍率标识，自动渲染 Netflix、Disney+、YouTube、OpenAI、Gemini、TikTok 等官方流媒体解锁字标 |
@@ -55,6 +56,73 @@
     </td>
   </tr>
 </table>
+
+### 🔐 多背景登录页面 · 场景化专属皮肤
+
+在 `config.json` 中切换 `LOGIN_PAGE.BACKGROUND_TYPE` 即可一键更换登录背景，登录卡片与菜单会自动联动对应的专属视觉皮肤（支持 `default`、`custom`、`video` 与 7 套低占用 60 FPS WebGL 动态特效背景）：
+
+<table>
+  <tr>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-hyperspeed.jpg" alt="hyperspeed 超光速流光公路登录页" />
+      <br />
+      <sub><b><code>hyperspeed</code> · 超光速流光公路</b><br />支持 6 套 <code>HYPERSPEED_PRESET</code> 霓虹配色联动</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-galaxy.jpg" alt="galaxy 互动星空登录页" />
+      <br />
+      <sub><b><code>galaxy</code> · 互动星空</b><br />鼠标跟随星海 + 星云黑曜石蓝紫玻璃卡</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-aurora.jpg" alt="aurora 动态极光登录页" />
+      <br />
+      <sub><b><code>aurora</code> · 动态极光</b><br />流动翡翠极光 + 北境松林暗夜玻璃卡</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-darkveil.jpg" alt="darkveil 暗黑面纱流体登录页" />
+      <br />
+      <sub><b><code>darkveil</code> · 暗黑面纱流体</b><br />丝绒幻紫波纹 + 紫黑丝绒暗玻卡</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-lightning.jpg" alt="lightning 动态闪电登录页" />
+      <br />
+      <sub><b><code>lightning</code> · 动态闪电</b><br />实时分形电弧 + 高能青电光晕卡</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-lightrays.jpg" alt="lightrays 光束射线登录页" />
+      <br />
+      <sub><b><code>lightrays</code> · 光束射线</b><br />顶部柔和薄荷青白光束 + 柔光透玻卡</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-particles.jpg" alt="particles 互动粒子登录页" />
+      <br />
+      <sub><b><code>particles</code> · 互动粒子</b><br />3D 悬停星尘粒子 + 极简银质单色暗卡</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-custom.jpg" alt="custom 自定义壁纸登录页" />
+      <br />
+      <sub><b><code>custom</code> / <code>video</code> · 自定义壁纸或视频</b><br />任意直链壁纸/视频 + 高通透液态毛玻璃卡</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="screenshots/login-default.jpg" alt="default 默认薄荷光晕登录页" />
+      <br />
+      <sub><b><code>default</code> · 默认薄荷光晕</b><br />清新薄荷绿呼吸氛围，支持浅 / 深色切换</sub>
+    </td>
+  </tr>
+</table>
+
+```jsonc
+// server/config.json 登录页背景配置示例
+"LOGIN_PAGE": {
+  "BACKGROUND_TYPE": "hyperspeed",   // default | custom | video | galaxy | aurora | darkveil | hyperspeed | lightning | particles | lightrays
+  "BACKGROUND_IMAGE": "",            // custom / video 模式时填写图片或视频直链
+  "HYPERSPEED_PRESET": "cyberpunk"   // hyperspeed 预设：cyberpunk | akira | golden | split | highway | deep
+}
+```
 
 ### 🖥️ 桌面端 · 核心功能页面
 
