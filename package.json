@@ -1,6 +1,6 @@
 {
   "name": "v2board-theme-clover",
-  "version": "1.0.3",
+  "version": "2.0.1",
   "description": "V2Board独立前端项目",
   "type": "module",
   "scripts": {
@@ -9,6 +9,8 @@
     "api:dev": "node server/api-server.js",
     "api:start": "node server/api-server.js",
     "build": "vite build && node scripts/copy-server-files.js",
+    "pack:dist": "node scripts/release.js --pack-only",
+    "release": "node scripts/release.js",
     "build:production": "node scripts/build-production.js",
     "build:secure": "vite build --mode production.secure && node scripts/copy-server-files.js",
     "build:extreme": "vite build --mode production.extreme && node scripts/copy-server-files.js",

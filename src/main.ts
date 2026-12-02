@@ -9,7 +9,10 @@ import router, { initializeAdminRoute } from './router'
 import { useAuthStore } from './stores/auth'
 import { apiClient } from './api/client'
 import { initializeConfig, getLogoConfig } from './utils/configLoader'
+import { exposeAppVersion } from './utils/appVersion'
 import { useGlobalI18n } from './i18n'
+
+exposeAppVersion()
 
 // 引入本地字体库
 import '@fontsource/inter/400.css'

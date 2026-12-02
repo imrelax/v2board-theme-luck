@@ -1060,13 +1060,65 @@ app.get('/api/cache/status', (req, res) => {
   }
 });
 
+// 读取应用版本信息（生产优先读 dist/version.json，开发环境回退读 package.json）
+function readVersionInfo() {
+  const candidates = [
+    path.join(__dirname, '../version.json'),
+    path.join(process.cwd(), 'version.json')
+  ];
+  for (const filePath of candidates) {
+    if (fs.existsSync(filePath)) {
+      try {
+        return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      } catch {
+        // 忽略损坏文件继续回退
+      }
+    }
+  }
+  const pkgCandidates = [
+    path.join(__dirname, '../package.json'),
+    path.join(process.cwd(), 'package.json')
+  ];
+  for (const pkgPath of pkgCandidates) {
+    if (fs.existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+        const version = pkg.version || '0.0.0';
+        return {
+          name: pkg.name || 'v2board-theme-clover',
+          version,
+          tag: version.startsWith('v') ? version : `v${version}`,
+          commit: 'dev',
+          buildTime: null
+        };
+      } catch {
+        // 继续回退
+      }
+    }
+  }
+  return { name: 'v2board-theme-clover', version: '0.0.0', tag: 'v0.0.0', commit: 'unknown', buildTime: null };
+}
+
+// 版本信息查询接口
+app.get('/api/version', (req, res) => {
+  res.json({
+    success: true,
+    data: readVersionInfo()
+  });
+});
+
 // 健康检查
 app.get('/api/health', (req, res) => {
   try {
+    const versionInfo = readVersionInfo();
     // 检查关键组件状态
     const health = {
       success: true,
       message: 'API服务器运行正常',
+      version: versionInfo.version,
+      tag: versionInfo.tag,
+      commit: versionInfo.commit,
+      buildTime: versionInfo.buildTime,
       timestamp: new Date().toISOString(),
       environment: isProduction ? 'production' : 'development',
       uptime: process.uptime(),

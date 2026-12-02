@@ -10,6 +10,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -120,6 +121,43 @@ function copyDockerSuite() {
   }
 }
 
+function getGitShortCommit() {
+  try {
+    return execSync('git rev-parse --short HEAD', { cwd: rootDir, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
+function generateVersionManifest() {
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const version = rootPkg.version || '0.0.0';
+  const manifest = {
+    name: rootPkg.name || 'v2board-theme-clover',
+    version,
+    tag: version.startsWith('v') ? version : `v${version}`,
+    commit: getGitShortCommit(),
+    buildTime: new Date().toISOString()
+  };
+  const destPath = path.join(distDir, 'version.json');
+  fs.writeFileSync(destPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  console.log(`✅ 生成版本清单: dist/version.json（${manifest.tag} @ ${manifest.commit}）`);
+}
+
+function removeDsStoreRecursive(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      removeDsStoreRecursive(fullPath);
+    } else if (entry.name === '.DS_Store') {
+      fs.unlinkSync(fullPath);
+    }
+  }
+}
+
 function main() {
   try {
     console.log('🚀 开始整理生产部署文件...');
@@ -131,8 +169,9 @@ function main() {
     // 2. 复制根目录生产配置模板（不包含 config.local.json / clients.local.json）
     copyFileIfExists(path.join(rootDir, 'config.json'), path.join(distDir, 'config.json'));
 
-    // 3. 生成极简运行时 package.json（仅 4 个后端依赖）
+    // 3. 生成极简运行时 package.json（仅 4 个后端依赖）与版本清单 version.json
     generateRuntimePackageJson();
+    generateVersionManifest();
 
     // 4. 复制传统 PM2 启动文件
     copyFileIfExists(path.join(rootDir, 'start.sh'), path.join(distDir, 'start.sh'), true);
@@ -144,6 +183,9 @@ function main() {
     // 6. 复制部署指南文档
     copyFileIfExists(path.join(rootDir, '部署指南.md'), path.join(distDir, '部署指南.md'));
     copyFileIfExists(path.join(rootDir, 'Docker部署指南.md'), path.join(distDir, 'Docker部署指南.md'));
+
+    // 7. 清理 macOS 隐藏文件 .DS_Store，保持发布包纯净
+    removeDsStoreRecursive(distDir);
 
     console.log('');
     console.log('✅ 生产部署文件整理完成');
