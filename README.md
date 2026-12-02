@@ -15,7 +15,7 @@
 [![Naive UI](https://img.shields.io/badge/Naive_UI-2.38+-18A058?style=for-the-badge)](https://www.naiveui.com/)
 [![Telegram](https://img.shields.io/badge/Telegram-交流频道-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/fluentboard666)
 
-[界面预览](#-界面预览) · [快速部署](#-快速开始与部署) · [流媒体脚本](#-流媒体解锁检测脚本) · [问题反馈](https://github.com/q42602736/v2board-theme-clover/issues) · [TG 频道](https://t.me/fluentboard666)
+[界面预览](#界面预览) · [快速部署](#快速开始与部署) · [流媒体脚本](#流媒体解锁检测脚本) · [问题反馈](https://github.com/q42602736/v2board-theme-clover/issues) · [TG 频道](https://t.me/fluentboard666)
 
 </div>
 
@@ -23,24 +23,24 @@
 
 ---
 
-## ✨ 核心特性
+## <img src="docs/icons/sparkles.svg" width="20" height="20" align="absmiddle" alt="" /> 核心特性
 
 | 维度 | 特性说明 |
 | :--- | :--- |
-| **🎨 薄荷绿玻璃拟态** | 悬浮胶囊顶栏、细腻磨砂层次与柔和阴影体系，提供无缝 **浅色 / 深色** 双主题切换，长时间浏览依旧舒适清晰 |
-| **🔐 场景化多背景登录页** | 内置默认薄荷、自定义图片/视频及 7 款低占用 WebGL 特效背景（`hyperspeed` / `galaxy` / `aurora` / `darkveil` / `lightning` / `particles` / `lightrays`），登录卡片与下拉菜单自动匹配专属皮肤 |
-| **📱 原生级移动端体验** | 专属移动端布局，内置动态磨砂顶栏、一体化玻璃工具胶囊、**横向滑动底部胶囊 Dock**、精简账户概览弹窗与单列卡片流 |
-| **🔌 V2Board / Xboard 双适配** | 全面兼容 V2Board 与 Xboard 接口，原生支持 Xboard `BagDrawer` JSON 活动促销公告（倒计时、多主题配色、一键复制优惠码） |
-| **🌍 全球节点与流媒体识别** | 可视化全球节点分布地图、实时在线状态与流量倍率标识，自动渲染 Netflix、Disney+、YouTube、OpenAI、Gemini、TikTok 等官方流媒体解锁字标 |
-| **💼 全链路业务闭环** | 涵盖仪表板、自适应多列套餐页、多端一键订阅导入、30 天流量趋势图表、订单中心、全新 KPI 工单系统、邀请返利、每日签到与礼品卡兑换 |
-| **🌐 多语言 & 多落地页** | 内置 5 国语言包（简体中文 / 繁體中文 / English / 日本語 / 한국어），支持 Malio、Zhujike、Cool、Wukong 等多套落地页风格 |
-| **🔒 API 配置安全隐藏** | 通过本地 Node 代理服务动态下发 `server/config.json`，不向前端明文暴露后端 API 地址与敏感配置，支持热改重启生效 |
+| <img src="docs/icons/palette.svg" width="16" height="16" align="absmiddle" alt="" /> **薄荷绿玻璃拟态** | 悬浮胶囊顶栏、细腻磨砂层次与柔和阴影体系，提供无缝 **浅色 / 深色** 双主题切换，长时间浏览依旧舒适清晰 |
+| <img src="docs/icons/wand-sparkles.svg" width="16" height="16" align="absmiddle" alt="" /> **场景化多背景登录页** | 内置默认薄荷、自定义图片/视频及 7 款低占用 WebGL 特效背景（`hyperspeed` / `galaxy` / `aurora` / `darkveil` / `lightning` / `particles` / `lightrays`），登录卡片与下拉菜单自动匹配专属皮肤 |
+| <img src="docs/icons/smartphone.svg" width="16" height="16" align="absmiddle" alt="" /> **原生级移动端体验** | 专属移动端布局，内置动态磨砂顶栏、一体化玻璃工具胶囊、**横向滑动底部胶囊 Dock**、精简账户概览弹窗与单列卡片流 |
+| <img src="docs/icons/plug-zap.svg" width="16" height="16" align="absmiddle" alt="" /> **V2Board / Xboard 双适配** | 全面兼容 V2Board 与 Xboard 接口，原生支持 Xboard `BagDrawer` JSON 活动促销公告（倒计时、多主题配色、一键复制优惠码） |
+| <img src="docs/icons/globe.svg" width="16" height="16" align="absmiddle" alt="" /> **全球节点与流媒体识别** | 可视化全球节点分布地图、实时在线状态与流量倍率标识，自动渲染 Netflix、Disney+、YouTube、OpenAI、Gemini、TikTok 等官方流媒体解锁字标 |
+| <img src="docs/icons/layout-dashboard.svg" width="16" height="16" align="absmiddle" alt="" /> **全链路业务闭环** | 涵盖仪表板、自适应多列套餐页、多端一键订阅导入、30 天流量趋势图表、订单中心、全新 KPI 工单系统、邀请返利、每日签到与礼品卡兑换 |
+| <img src="docs/icons/languages.svg" width="16" height="16" align="absmiddle" alt="" /> **多语言 & 多落地页** | 内置 5 国语言包（简体中文 / 繁體中文 / English / 日本語 / 한국어），支持 Malio、Zhujike、Cool、Wukong 等多套落地页风格 |
+| <img src="docs/icons/shield-check.svg" width="16" height="16" align="absmiddle" alt="" /> **API 配置安全隐藏** | 通过本地 Node 代理服务动态下发 `server/config.json`，不向前端明文暴露后端 API 地址与敏感配置，支持热改重启生效 |
 
 ---
 
-## 📸 界面预览
+## <img src="docs/icons/image.svg" width="20" height="20" align="absmiddle" alt="" /> 界面预览
 
-### 🌓 桌面端 · 浅色 / 深色双主题对比
+### <img src="docs/icons/contrast.svg" width="18" height="18" align="absmiddle" alt="" /> 桌面端 · 浅色 / 深色双主题对比
 
 <table>
   <tr>
@@ -57,7 +57,7 @@
   </tr>
 </table>
 
-### 🔐 多背景登录页面 · 场景化专属皮肤
+### <img src="docs/icons/wand-sparkles.svg" width="18" height="18" align="absmiddle" alt="" /> 多背景登录页面 · 场景化专属皮肤
 
 在 `config.json` 中切换 `LOGIN_PAGE.BACKGROUND_TYPE` 即可一键更换登录背景，登录卡片与菜单会自动联动对应的专属视觉皮肤（支持 `default`、`custom`、`video` 与 7 套低占用 60 FPS WebGL 动态特效背景）：
 
@@ -124,7 +124,7 @@
 }
 ```
 
-### 🖥️ 桌面端 · 核心功能页面
+### <img src="docs/icons/monitor.svg" width="18" height="18" align="absmiddle" alt="" /> 桌面端 · 核心功能页面
 
 <table>
   <tr>
@@ -165,7 +165,7 @@
   </tr>
 </table>
 
-### 🎁 Xboard 营销活动公告弹窗
+### <img src="docs/icons/megaphone.svg" width="18" height="18" align="absmiddle" alt="" /> Xboard 营销活动公告弹窗
 
 <div align="center">
   <img src="screenshots/promo-notice.png" alt="Xboard 活动促销公告弹窗" width="88%" />
@@ -173,7 +173,7 @@
   <sub>自动识别 Xboard <code>BagDrawer</code> 结构化 JSON 公告，支持多套主题配色、实时倒计时、优惠码一键复制与携带优惠码直达购买</sub>
 </div>
 
-### 📱 移动端 · 胶囊交互体验
+### <img src="docs/icons/smartphone.svg" width="18" height="18" align="absmiddle" alt="" /> 移动端 · 胶囊交互体验
 
 <table>
   <tr>
@@ -197,12 +197,12 @@
 
 ---
 
-## 🛠️ 商务合作与定制服务
+## <img src="docs/icons/briefcase.svg" width="20" height="20" align="absmiddle" alt="" /> 商务合作与定制服务
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>🎨 V2Board NexGen 全新商业主题</h4>
+      <h4><img src="docs/icons/palette.svg" width="16" height="16" align="absmiddle" alt="" /> V2Board NexGen 全新商业主题</h4>
       <p>全新一代 V2Board 商业前端主题已正式发布，拥有更具表现力的设计语言、极致移动端响应体验与全量定制能力，欢迎各位站长咨询体验！</p>
       <ul>
         <li>项目仓库：<a href="https://github.com/q42602736/V2board-theme-NexGen-">V2board-theme-NexGen</a></li>
@@ -210,7 +210,7 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h4>🔧 面板魔改与新协议对接服务</h4>
+      <h4><img src="docs/icons/wrench.svg" width="16" height="16" align="absmiddle" alt="" /> 面板魔改与新协议对接服务</h4>
       <p>承接各类老旧面板与后端深度定制魔改，价格实惠，按需交付：</p>
       <ul>
         <li>支持协议：<b>VLESS + Reality</b>、<b>Hysteria2</b>、<b>AnyTLS</b> 等最新主流协议</li>
@@ -223,7 +223,7 @@
 
 ---
 
-## 🚀 快速开始与部署
+## <img src="docs/icons/rocket.svg" width="20" height="20" align="absmiddle" alt="" /> 快速开始与部署
 
 ### 1. 本地开发与源码构建
 
@@ -312,7 +312,7 @@ pm2 delete v2board-api    # 删除进程
 
 ---
 
-## 🎬 流媒体解锁检测脚本
+## <img src="docs/icons/tv.svg" width="20" height="20" align="absmiddle" alt="" /> 流媒体解锁检测脚本
 
 仓库内置流媒体解锁自动检测脚本 `v2board.sh`，支持为不同平台指定解锁 DNS、定时检测并将结果自动同步到面板节点标签，配合本主题前端即可自动呈现精美的流媒体解锁字标。
 
@@ -377,7 +377,7 @@ echo "0 */6 * * * /bin/bash /root/v2board.sh -S" >> /var/spool/cron/root
 
 ---
 
-## 💬 社区与致谢
+## <img src="docs/icons/message-square.svg" width="20" height="20" align="absmiddle" alt="" /> 社区与致谢
 
 - **问题反馈**：欢迎在 [GitHub Issues](https://github.com/q42602736/v2board-theme-clover/issues) 提交 Bug 或功能建议
 - **技术交流**：加入 [Telegram 频道](https://t.me/fluentboard666) 获取最新动态与讨论支持
@@ -387,8 +387,8 @@ echo "0 */6 * * * /bin/bash /root/v2board.sh -S" >> /var/spool/cron/root
 
 <div align="center">
 
-**如果这个项目对你有帮助，欢迎点一颗 ⭐️ Star 支持！**
+**如果这个项目对你有帮助，欢迎点一颗 <img src="docs/icons/star.svg" width="15" height="15" align="absmiddle" alt="Star" /> Star 支持！**
 
-Made with ❤️ by [q42602736](https://github.com/q42602736)
+Made with <img src="docs/icons/heart.svg" width="15" height="15" align="absmiddle" alt="Love" /> by [q42602736](https://github.com/q42602736)
 
 </div>
